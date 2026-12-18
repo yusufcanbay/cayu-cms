@@ -8,9 +8,23 @@
 #   CAYU_ADMIN_OUTSIDE (j/n), CAYU_COUNTRY (e.g. DE, AT, US), CAYU_TIME_ZONE (e.g. Europe/Berlin), CAYU_INSTALL_DOCKER (j/n, if Docker
 #   is missing), CAYU_SECURE_SERVER (j/n: automatic security updates, SSH only with a key — scripts/secure-server.sh),
 #   CAYU_SHARED (j/n: more websites on this server — each its own folder, all behind one entrance, scripts/docker.sh edge).
-#   CAYU_SMTP_HOST=- skips the mail server.
+#   CAYU_SMTP_HOST=- skips the mail server. CAYU_CHANNEL=main: every new commit instead of released versions (scripts/docker.sh channel).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+# A new website starts on the newest released version (git tag v0.1.0 …), not on what is in work on main — and its updates bring only released
+# versions (CAYU_CHANNEL in docker/.env). The script goes on with the one of that version: it may ask other questions.
+CAYU_CHANNEL=${CAYU_CHANNEL:-release}
+if [ "$CAYU_CHANNEL" = release ] && [ -d .git ] && [ ! -f docker/.env ]; then
+    git fetch --quiet --tags origin 2> /dev/null || true
+    # tags v<number>.<number>.<number> (✓ v0.1.0 ✗ v0.2.0-rc1), the highest first — the same as scripts/docker.sh newest_release
+    release=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+    if [ -n "$release" ] && [ "$(git rev-parse HEAD)" != "$(git rev-parse "$release^{commit}")" ]; then
+        printf 'CaYu CMS %s wird installiert (die neueste freigegebene Version).\n' "$release"
+        git checkout --quiet --detach "$release"
+        exec scripts/install.sh "$@"
+    fi
+fi
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
@@ -254,6 +268,7 @@ trap 'rm -f docker/.env.new' EXIT
     envLine CAYU_SMTP_USER "$CAYU_SMTP_USER"
     envLine CAYU_MAIL_FROM "$CAYU_MAIL_FROM"
     envLine CAYU_ADMIN_FROM "$adminFrom"
+    envLine CAYU_CHANNEL "$CAYU_CHANNEL"
     if [ -n "$instance" ]; then
         envLine CAYU_INSTANCE "$instance"
     fi

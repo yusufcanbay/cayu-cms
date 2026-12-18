@@ -30,6 +30,11 @@ Eine Schule darf nie vor der Wahl stehen „Update mit Risiko“ oder „alte Ve
 `pg_dump` verglichen). Bestehende Datenbanken behalten alles: `docker.sh up`/`update` schreiben nur Flyways Liste um
 (`merge_migrations`, nur bei genau V13), der Rückweg bringt mit der Sicherung die alte Liste zurück.
 
+**Kanäle (18.12.2026, Teil 2 von #25):** `CAYU_CHANNEL` in `docker/.env`. `release` (neue Installationen): `update` holt die
+neueste freigegebene Version (Tag `v0.1.0` …) und wechselt dorthin, nie zurück auf eine ältere; `install.sh` installiert gleich
+die neueste Version. `main` (Demo, Entwicklung, alle Installationen von vorher): jeder neue Commit wie bisher. Umschalten:
+`scripts/docker.sh channel release|main`. Freigeben: `scripts/release.sh 0.1.0` (Image, dann Tag; Abschnitt im CHANGELOG nötig).
+
 ### 2. Ein sicherer Update-Ablauf
 
 `scripts/docker.sh update` (und später automatisch) macht immer dasselbe:

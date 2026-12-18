@@ -3,6 +3,7 @@
 # On a server first scripts/install.sh — afterwards the same commands work there.
 #   scripts/docker.sh up      build core (inside Docker) and start (default)
 #   scripts/docker.sh update  the newest version, safely: backup first, back to it if the new one is not ready (--no-pull: the code here)
+#   scripts/docker.sh channel [release|main]   which code an update brings: released versions or every new commit (shows it without a value)
 #   scripts/docker.sh admin-access on|off   admin reachable from everywhere / only from private networks
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
@@ -248,6 +249,24 @@ fetch_core_image() {
     echo "Fertiges Image geladen (${CAYU_REVISION:0:8}) — nichts zu bauen."
 }
 
+# Which code an update brings (CAYU_CHANNEL in docker/.env): "release" — the newest released version (git tag v0.1.0 …, scripts/release.sh),
+# what install.sh sets; "main" — every new commit (the demo, development). Not set: "main", as every installation before versions.
+channel() {
+    local value
+    value=$(env_value CAYU_CHANNEL)
+    echo "${value:-main}"
+}
+
+# the newest released version: tags v<number>.<number>.<number> (✓ v0.1.0, v1.12.3 ✗ v0.1, v0.2.0-rc1), the highest number first
+newest_release() {
+    git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1
+}
+
+# what runs here, for messages: the version, or the commit between two versions
+current_version() {
+    git describe --tags --exact-match HEAD 2> /dev/null || git rev-parse --short HEAD
+}
+
 # Before version 0.1 the steps V1 to V13 of the database became one V1 (services/core/src/main/resources/db/migration). A database that ran them
 # keeps its tables — they are the same — only Flyway's list of steps is told: V1 with the checksum of the new file, V2 to V13 gone. Without this
 # Flyway would stop core ("checksum mismatch"). Only a database at exactly V13 (older ones would lack tables): else update to 9266e2f1 first.
@@ -462,32 +481,62 @@ case "${1:-up}" in
             exit 1
         fi
         # without an upstream (e.g. a copy for development, pushed by hand) git does not know where the new version comes from
-        if [ -n "$pull" ] && ! git rev-parse --abbrev-ref '@{u}' > /dev/null 2>&1; then
-            echo "Dieser Zweig ($(git branch --show-current)) holt von nirgends (kein Upstream) — entweder einmal:" >&2
-            echo "  git branch -u origin/main" >&2
+        if [ -n "$pull" ] && [ "$(channel)" = main ] && ! git rev-parse --abbrev-ref '@{u}' > /dev/null 2>&1; then
+            if [ -z "$(git branch --show-current)" ]; then
+                echo "Hier ist eine Version ausgecheckt (Kanal release vorher?) — zurück auf main: git checkout main" >&2
+            else
+                echo "Dieser Zweig ($(git branch --show-current)) holt von nirgends (kein Upstream) — entweder einmal:" >&2
+                echo "  git branch -u origin/main" >&2
+            fi
             echo "oder den Stand hier bauen: scripts/docker.sh update --no-pull" >&2
             exit 1
         fi
+        target="$old"
+        release=""
         if [ -n "$pull" ]; then
-            git fetch --quiet
+            case "$(channel)" in
+                main)
+                    git fetch --quiet
+                    target=$(git rev-parse '@{u}')
+                    ;;
+                release)
+                    # --force: a tag moved on the server (should not happen) is taken as it is there
+                    git fetch --quiet --tags --force origin
+                    release=$(newest_release)
+                    if [ -z "$release" ]; then
+                        echo "Es gibt noch keine freigegebene Version (Tag v…) — nichts zu tun." >&2
+                        exit 1
+                    fi
+                    target=$(git rev-parse "$release^{commit}")
+                    # code newer than the newest version (e.g. from main before the switch): never back to an older one by an update
+                    if [ "$target" != "$old" ] && git merge-base --is-ancestor "$target" "$old"; then
+                        echo "Hier läuft ein neuerer Stand ($(git rev-parse --short HEAD)) als die neueste Version $release — sie kommt mit der nächsten Version."
+                        target="$old"
+                    fi
+                    ;;
+                *)
+                    echo "CAYU_CHANNEL in docker/.env: release oder main (scripts/docker.sh channel release|main)." >&2
+                    exit 1
+                    ;;
+            esac
             echo "Hole die neuesten Images (Sicherheits-Updates von PostgreSQL, Caddy, Java) …"
             newImages=""
             pull_images && newImages=yes
             behind=""
             [ "$(running_revision)" != "$old" ] && behind=yes
-            if [ "$old" = "$(git rev-parse '@{u}')" ]; then
+            if [ "$old" = "$target" ]; then
                 if [ -n "$behind" ]; then
                     echo "Der Code ist aktuell ($(git rev-parse --short HEAD)), läuft aber noch nicht (voriges Update abgebrochen?) — das Update baut ihn."
                 elif [ -n "$newImages" ]; then
                     echo "Der Code ist aktuell, aber es gibt neue Images — das Update baut damit neu."
                 else
-                    echo "CaYu ist schon auf dem neuesten Stand ($(git rev-parse --short HEAD)), die Images auch."
+                    echo "CaYu ist schon auf dem neuesten Stand ($(current_version)), die Images auch."
                     warn_admin_token
                     exit 0
                 fi
             else
-                echo "Neu seit $(git rev-parse --short HEAD):"
-                git log --oneline "HEAD..@{u}" | sed 's/^/  /'
+                echo "Neu seit $(current_version)${release:+ — Version $release}:"
+                git log --oneline "HEAD..$target" | sed 's/^/  /'
             fi
         fi
         echo "Verwaltung gesperrt — Ansehen geht, Ändern erst nach dem Update."
@@ -499,8 +548,13 @@ case "${1:-up}" in
         backup=${backup%% (*}
         # the image running now: the way back
         docker tag "cayu/core:$CAYU_CORE_TAG" "cayu/core:$PREVIOUS_TAG"
-        # a fast-forward also when only the images are new (then nothing to merge)
-        [ -n "$pull" ] && git merge --ff-only --quiet "@{u}"
+        # a fast-forward also when only the images are new (then nothing to merge); a version: just that state (no branch)
+        if [ -n "$pull" ] && [ "$target" != "$old" ]; then
+            case "$(channel)" in
+                main)    git merge --ff-only --quiet "$target" ;;
+                release) git checkout --quiet --detach "$target" ;;
+            esac
+        fi
         # Go on with the new version of this script: bash keeps reading the file it started with, so without this the script of the
         # version before would build the new one — and know nothing of what the new one changed here (e.g. docker/secrets/ in 8741c24)
         trap - EXIT
@@ -530,7 +584,7 @@ case "${1:-up}" in
             docker image prune -f --filter "label=org.opencontainers.image.title=cayu-core" >/dev/null
             forget_moved_secrets
             refresh_edge
-            echo "Update fertig: $(git rev-parse --short HEAD) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
+            echo "Update fertig: $(current_version) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
             warn_admin_token
             exit 0
         fi
@@ -554,6 +608,19 @@ case "${1:-up}" in
             echo "Auch die vorige Version wird nicht bereit — die Sicherung von vorher ist $backup (scripts/docker.sh restore)." >&2
         fi
         exit 1
+        ;;
+    channel)
+        # Which code an update brings (channel(), above): the next update switches — never back to an older state
+        case "${2:-}" in
+            release|main) set_env CAYU_CHANNEL "$2" ;;
+            "")           echo "Kanal: $(channel) — läuft: $(current_version)"; exit 0 ;;
+            *)            echo "usage: scripts/docker.sh channel [release|main]" >&2; exit 1 ;;
+        esac
+        if [ "$2" = release ]; then
+            echo "Kanal release: Updates bringen nur noch freigegebene Versionen. Jetzt umsteigen: scripts/docker.sh update"
+        else
+            echo "Kanal main: Updates bringen jeden neuen Stand. Jetzt umsteigen: git checkout main && scripts/docker.sh update"
+        fi
         ;;
     admin-access)
         case "${2:-}" in

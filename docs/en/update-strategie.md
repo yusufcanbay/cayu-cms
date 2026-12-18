@@ -32,6 +32,11 @@ A school must never face the choice between "update with risk" and "old version 
 Existing databases keep everything: `docker.sh up`/`update` only rewrite Flyway's list (`merge_migrations`, only at exactly
 V13), the way back restores the old list with the backup.
 
+**Channels (2026-12-18, part 2 of #25):** `CAYU_CHANNEL` in `docker/.env`. `release` (new installations): `update` fetches the
+newest released version (tag `v0.1.0` …) and switches to it, never back to an older one; `install.sh` installs the newest version
+right away. `main` (demo, development, every installation from before): every new commit as before. Switch:
+`scripts/docker.sh channel release|main`. Release: `scripts/release.sh 0.1.0` (image, then tag; a part in the CHANGELOG is needed).
+
 ### 2. A safe update process
 
 `scripts/docker.sh update` (and later automatically) always does the same:

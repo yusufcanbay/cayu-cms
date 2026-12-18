@@ -7,6 +7,13 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 
 Noch nichts.
 
+## 0.1.1 — 18.12.2026
+
+- Neue Installationen bekommen nur noch freigegebene Versionen: `scripts/docker.sh update` holt die neueste Version, nie den
+  Stand, an dem gerade gearbeitet wird. Wer jeden neuen Stand möchte: `scripts/docker.sh channel main`.
+- Installation und Update laden CaYu fertig gebaut von Codeberg, statt es auf dem Server zu bauen — in Sekunden statt
+  Minuten, auch auf kleinen Servern.
+
 ## 0.1.0 — 18.12.2026
 
 Die erste Version mit Nummer. CaYu ist seit dem 23. Oktober 2026 in Arbeit; hier steht, was bis dahin entstanden ist,
