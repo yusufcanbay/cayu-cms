@@ -5,10 +5,14 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unreleased — the road to v0.1
+## Unreleased
 
-CaYu has been in development since 23 October 2026. There is no numbered version yet; until v0.1, this lists what
-has been built so far, sorted by area.
+Nothing yet.
+
+## 0.1.0 — 2026-12-18
+
+The first numbered version. CaYu has been in development since 23 October 2026; this lists what has been built up to
+then, sorted by area.
 
 ### Basic idea
 

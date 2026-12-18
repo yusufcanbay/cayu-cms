@@ -3,10 +3,14 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unveröffentlicht — der Weg zu v0.1
+## Unveröffentlicht
 
-CaYu ist seit dem 23. Oktober 2026 in Arbeit. Noch gibt es keine Version mit Nummer; bis v0.1 steht hier, was bisher
-entstanden ist, nach Bereichen geordnet.
+Noch nichts.
+
+## 0.1.0 — 18.12.2026
+
+Die erste Version mit Nummer. CaYu ist seit dem 23. Oktober 2026 in Arbeit; hier steht, was bis dahin entstanden ist,
+nach Bereichen geordnet.
 
 ### Grundidee
 

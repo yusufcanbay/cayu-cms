@@ -25,7 +25,9 @@ COPY services/themes/ services/themes/
 # the names core and the admin share (lists.json, social.json — read by core at runtime)
 COPY services/contracts/ services/contracts/
 COPY --from=admin-gui /src/services/core/src/main/resources/META-INF/resources/ services/core/src/main/resources/META-INF/resources/
-RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x test -q --no-daemon
+# the version of a release (scripts/release.sh 0.1.0) — empty between two versions: Gradle then takes its own (…-SNAPSHOT)
+ARG CAYU_VERSION=
+RUN --mount=type=cache,target=/root/.gradle ./gradlew :services:core:build -x test -q --no-daemon ${CAYU_VERSION:+-PcayuVersion=$CAYU_VERSION}
 
 # 3) runtime: JRE + libwebp (WebP versions of uploaded images, see WebpEncoder)
 FROM eclipse-temurin:25-jre

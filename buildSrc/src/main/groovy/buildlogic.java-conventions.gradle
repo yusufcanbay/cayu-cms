@@ -5,7 +5,8 @@ plugins {
 }
 
 group = 'de.cayu.cms'
-version = '0.1.0-SNAPSHOT'
+// a released version comes in from scripts/release.sh (docker/Dockerfile: -PcayuVersion=0.1.0); else the state between two versions
+version = findProperty('cayuVersion') ?: '0.1.0-SNAPSHOT'
 
 repositories {
     mavenLocal()
