@@ -208,7 +208,8 @@ wait_core_ready() {
 images() {
     echo postgres:18
     echo caddy:2
-    sed -n 's/^FROM \([^ ]*\).*/\1/p' docker/Dockerfile
+    # FROM [--platform=…] image AS name — the image, without the option
+    sed -n 's/^FROM \(--platform=[^ ]* \)\{0,1\}\([^ ]*\).*/\2/p' docker/Dockerfile
 }
 
 image_ids() {
@@ -226,6 +227,24 @@ pull_images() {
         docker pull --quiet "$image" > /dev/null
     done
     [ "$before" != "$(image_ids)" ]
+}
+
+# Ready-made images of core (scripts/release.sh): one per commit, named after it. Another place (GitLab, GitHub, an own registry):
+# CAYU_IMAGE_REGISTRY in docker/.env — scripts/release.sh takes the same.
+REGISTRY=$(env_value CAYU_IMAGE_REGISTRY)
+REGISTRY=${REGISTRY:-codeberg.org/cayu-cms}
+
+# Fetches the ready-made image of the code here instead of building it — 0 if there is one, 1 if this must build: changed files
+# (own development, a hand-made change) or no image for this commit yet (just pushed, not released, no network).
+fetch_core_image() {
+    local ready="$REGISTRY/core:$CAYU_REVISION"
+    # untracked files count too: the build copies whole folders (services/, docker/)
+    [ -z "$(git status --porcelain -- services docker/Dockerfile buildSrc gradle 2> /dev/null)" ] || return 1
+    docker pull --quiet "$ready" > /dev/null 2>&1 || return 1
+    docker tag "$ready" "cayu/core:$CAYU_CORE_TAG"
+    # only the second name goes, the image stays (cayu/core:… has it) — else every update left one more name behind
+    docker rmi "$ready" > /dev/null
+    echo "Fertiges Image geladen (${CAYU_REVISION:0:8}) — nichts zu bauen."
 }
 
 # The commit the running core was built from ("" if none runs or it is from before the label): differs from git after an update
@@ -377,7 +396,9 @@ case "${1:-up}" in
         # admin-gui and core are built inside Docker (docker/Dockerfile)
         before=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         # a build that fails must say so — else the old version keeps running and this said "läuft" all the same
-        if ! "${COMPOSE[@]}" up -d --build; then
+        build=(--build)
+        fetch_core_image && build=(--no-build)
+        if ! "${COMPOSE[@]}" up -d "${build[@]}"; then
             echo "Bauen fehlgeschlagen — es läuft weiter der Stand davor." >&2
             exit 1
         fi
@@ -462,12 +483,14 @@ case "${1:-up}" in
         backup="$3"
         pull="${4:-}"
         trap unlock_admin EXIT
-        echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
-        if ! "${COMPOSE[@]}" build core; then
-            # the old version still runs: only git goes back, else the next update would find nothing new
-            [ -n "$pull" ] && git reset --hard --quiet "$old"
-            echo "Die neue Version ließ sich nicht bauen — die vorige läuft weiter, nichts geändert. Sicherung: $backup" >&2
-            exit 1
+        if ! fetch_core_image; then
+            echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
+            if ! "${COMPOSE[@]}" build core; then
+                # the old version still runs: only git goes back, else the next update would find nothing new
+                [ -n "$pull" ] && git reset --hard --quiet "$old"
+                echo "Die neue Version ließ sich nicht bauen — die vorige läuft weiter, nichts geändert. Sicherung: $backup" >&2
+                exit 1
+            fi
         fi
         # anew from now: the lock counts 30 minutes from its start, a slow build on a small server must not end it before the switch
         lock_admin

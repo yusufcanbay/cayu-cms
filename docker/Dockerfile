@@ -1,8 +1,10 @@
 # CaYu CMS core, built entirely inside Docker — a server needs nothing but Docker (no Java, Gradle or Node).
 # Build context = repository root (see docker-compose.yml).
+# Ready-made images for amd64 and arm64 (scripts/release.sh): steps 1 and 2 run once on the machine that builds ($BUILDPLATFORM) — their
+# result (JavaScript, Java bytecode) is the same for every processor — only step 3 is built per processor.
 
 # 1) admin-gui → core's static resources
-FROM node:24-alpine AS admin-gui
+FROM --platform=$BUILDPLATFORM node:24-alpine AS admin-gui
 WORKDIR /src/services/admin-gui
 COPY services/admin-gui/package.json services/admin-gui/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -12,7 +14,7 @@ COPY services/contracts/ /src/services/contracts/
 RUN npm run build --silent
 
 # 2) core (Quarkus) with the admin-gui, design system and themes
-FROM eclipse-temurin:25-jdk AS core
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS core
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle gradle.properties ./
 COPY gradle/ gradle/

@@ -71,6 +71,15 @@ Version amd64 + arm64, Tags `0.1.0` und `latest`, (3) `docker-compose.yml` lädt
 in Sekunden statt Minuten, kleine Server (1 GB) scheitern nicht am Bau, alle haben dasselbe geprüfte Image. Proben mit
 `scripts/install-test.sh`.
 
+**Fertige Images gebaut (18.12.2026, #17):** Ein Image je Commit statt Versionen: `scripts/release.sh` baut auf dem eigenen
+Rechner für amd64 und arm64 und legt es als `codeberg.org/cayu-cms/core:<commit>` ab (einmal vorher `docker login codeberg.org`
+mit einem Token „package: write“). `docker.sh up` und `update` laden das Image zum Commit, der gerade ausgecheckt ist; gibt es
+keins (noch nicht gebaut, Dateien von Hand geändert, kein Netz), bauen sie wie bisher selbst. Rückweg, Sperre und Sicherung
+bleiben gleich. Admin-Oberfläche und Java werden nur einmal gebaut (`--platform=$BUILDPLATFORM`), nur die letzte Stufe je
+Prozessor. Eine Version (`scripts/release.sh 0.1.0`) ist ein zweiter Name am selben Image. Andere Registry (GitLab, GitHub):
+`CAYU_IMAGE_REGISTRY` in `docker/.env` und beim Aufruf von `release.sh`. Noch offen: Bau durch Codeberg-CI statt von Hand,
+Signatur.
+
 ### 3. Alte Inhalte bleiben gültig
 
 - **Seiteninhalte bekommen eine eigene Formatversion** (wie die Vorlagen): Wird ein Baustein geändert (Option

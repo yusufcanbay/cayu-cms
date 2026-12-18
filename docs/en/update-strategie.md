@@ -73,6 +73,14 @@ for every version, tags `0.1.0` and `latest`, (3) `docker-compose.yml` pulls the
 in seconds instead of minutes, small servers (1 GB) do not fail at the build, everyone has the same tested image. Try it out with
 `scripts/install-test.sh`.
 
+**Ready-made images built (18.12.2026, #17):** One image per commit instead of versions: `scripts/release.sh` builds on one's own
+machine for amd64 and arm64 and stores it as `codeberg.org/cayu-cms/core:<commit>` (once before `docker login codeberg.org` with a
+token "package: write"). `docker.sh up` and `update` fetch the image of the commit that is checked out; if there is none (not built
+yet, files changed by hand, no network) they build themselves as before. Rollback, lock and backup stay the same. Admin GUI and Java
+are built only once (`--platform=$BUILDPLATFORM`), only the last stage per processor. A version (`scripts/release.sh 0.1.0`) is a
+second name on the same image. Another registry (GitLab, GitHub): `CAYU_IMAGE_REGISTRY` in `docker/.env` and when calling
+`release.sh`. Still open: building by Codeberg CI instead of by hand, signing.
+
 ### 3. Old content stays valid
 
 - **Page content gets its own format version** (like the templates): if a block changes (option
