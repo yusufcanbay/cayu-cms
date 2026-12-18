@@ -202,14 +202,15 @@ wait_core_ready() {
     return 1
 }
 
-# The images CaYu runs on: PostgreSQL and Caddy (docker-compose.yml) and the bases core is built from (FROM in docker/Dockerfile).
-# Docker never fetches a newer one by itself — without this the security fixes of PostgreSQL, Caddy, Java and the system in them
-# would never arrive (secure-server.sh only updates the server itself).
+# The images CaYu runs on: PostgreSQL and Caddy (docker-compose.yml) and the base core runs on (the last FROM in docker/Dockerfile:
+# Java and the system). Docker never fetches a newer one by itself — without this the security fixes in them would never arrive
+# (secure-server.sh only updates the server itself). Not the bases of the build steps (Node, JDK): nothing of them is in the image that
+# runs, and a server with ready-made images does not need them at all.
 images() {
     echo postgres:18
     echo caddy:2
     # FROM [--platform=…] image AS name — the image, without the option
-    sed -n 's/^FROM \(--platform=[^ ]* \)\{0,1\}\([^ ]*\).*/\2/p' docker/Dockerfile
+    sed -n 's/^FROM \(--platform=[^ ]* \)\{0,1\}\([^ ]*\).*/\2/p' docker/Dockerfile | tail -1
 }
 
 image_ids() {

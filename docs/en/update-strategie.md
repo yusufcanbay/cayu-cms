@@ -79,7 +79,9 @@ token "package: write"). `docker.sh up` and `update` fetch the image of the comm
 yet, files changed by hand, no network) they build themselves as before. Rollback, lock and backup stay the same. Admin GUI and Java
 are built only once (`--platform=$BUILDPLATFORM`), only the last stage per processor. A version (`scripts/release.sh 0.1.0`) is a
 second name on the same image. Another registry (GitLab, GitHub): `CAYU_IMAGE_REGISTRY` in `docker/.env` and when calling
-`release.sh`. Still open: building by Codeberg CI instead of by hand, signing.
+`release.sh`. Test: `scripts/install-test.sh start --clone` (code from Codeberg with `.git`, as a real server). On `update`
+the servers only check the base core runs on (Java), not the build images (Node, JDK). Still open: building by Codeberg CI instead
+of by hand, signing.
 
 ### 3. Old content stays valid
 

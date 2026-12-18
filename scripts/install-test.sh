@@ -5,6 +5,8 @@
 # this computer, Caddy gives it a certificate of its own — the browser asks once whether to trust it).
 #
 #   scripts/install-test.sh start   the "server" made and started, the code copied in
+#   scripts/install-test.sh start --clone   the code with git clone from origin instead, as a real server gets it — then docker.sh
+#                                   fetches the ready-made image of that commit (scripts/release.sh) instead of building
 #   scripts/install-test.sh shell   into it: then  cd /opt/cayu && scripts/install.sh   (domain: cayu.localhost, SMTP: -)
 #   scripts/install-test.sh stop    everything of the test away again (the container and all in it)
 set -euo pipefail
@@ -34,8 +36,15 @@ case "${1:-}" in
         done
         # what install.sh needs on a server besides Docker (Alpine: bash, ss from iproute2, getent, crontab)
         docker exec "$NAME" apk add --no-cache bash git curl iproute2 coreutils tzdata > /dev/null
-        # the committed state, as git clone gives it — not what is changed here and not yet committed
-        git archive --format=tar --prefix=cayu/ HEAD | docker exec -i "$NAME" tar -x -C /opt
+        if [ "${2:-}" = --clone ]; then
+            # what is pushed, with .git: docker.sh knows the commit and loads its ready-made image
+            docker exec "$NAME" git clone --quiet "$(git remote get-url origin)" /opt/cayu
+            echo "Geklont: $(docker exec "$NAME" git -C /opt/cayu log --oneline -1)"
+        else
+            # the committed state, as git clone gives it — not what is changed here and not yet committed. Without .git: docker.sh
+            # does not know the commit and always builds
+            git archive --format=tar --prefix=cayu/ HEAD | docker exec -i "$NAME" tar -x -C /opt
+        fi
         echo "Test-Server bereit. Weiter:"
         echo "  scripts/install-test.sh shell"
         echo "  cd /opt/cayu && scripts/install.sh"
@@ -49,7 +58,7 @@ case "${1:-}" in
         echo "Test-Server entfernt (mit allem darin)."
         ;;
     *)
-        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
         exit 1
         ;;
 esac
