@@ -44,6 +44,7 @@ scripts/secure-server.sh              # Server absichern (install.sh bietet es a
 scripts/release.sh [0.1.0]            # fertiges Image des Commits (amd64 + arm64) nach Codeberg — Server laden es statt zu bauen; mit Nummer: Version freigeben (Tag v0.1.0, CHANGELOG-Abschnitt nötig)
 scripts/docker.sh channel [release|main]   # was update bringt: nur freigegebene Versionen (neue Installationen) oder jeden Commit (Demo)
 scripts/docker.sh auto-update on|off  # jede Nacht 4:15 die Fehlerkorrekturen der laufenden Version (nur Kanal release, 0.1.0 → 0.1.x), fehlgeschlagene nicht erneut
+scripts/docker.sh update-requests on|off   # Updates aus der Verwaltung (Einstellungen → Version, „Jetzt aktualisieren“): alle 5 Min nachsehen, sicher einspielen
 scripts/docker.sh update              # neue Version sicher: Verwaltung gesperrt, Sicherung, bauen, bereit? sonst automatisch zurück (--no-pull: der Stand hier)
 scripts/update-test.sh                # gutes und kaputtes Update gegen das laufende Docker ausprobieren (Rückweg, Sperre, Inhalte)
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)

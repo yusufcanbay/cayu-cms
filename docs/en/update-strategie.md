@@ -42,6 +42,15 @@ right away. `main` (demo, development, every installation from before): every ne
 (`0.1.0` → `0.1.2`, never `0.2.0`), with the whole safe process below. If an update fails, the version goes to
 `docker/update-failed` and is not tried again at night — `scripts/docker.sh update` by hand still works. Log: `backups/update.log`.
 
+**Notice in the admin (2026-12-21, part 4 of #25):** After each update, each night and each `up`, `docker.sh`
+(`publish_update_status`, channel `release` only) writes plain text files to `/srv/state/update/`: the running version, the
+newest newer version, its CHANGELOG part (de + en), failed versions. core reads them (`UpdateState`) and shows under
+Settings → "Version" what runs and what is new. An admin starts new features with "Update now" (passkey confirmation): core
+only writes `/srv/state/update-wanted` and runs nothing itself; `docker.sh update-requested` looks every 5 minutes (crontab,
+`update-requests on|off`, turned on by `install.sh`), checks the version once more and starts the safe update. `UpdateNotice`
+mails to the address for warnings, once each: a version with new features and a failed update (noted in
+`/srv/state/update-mailed`). A fix that worked gets no mail.
+
 ### 2. A safe update process
 
 `scripts/docker.sh update` (and later automatically) always does the same:

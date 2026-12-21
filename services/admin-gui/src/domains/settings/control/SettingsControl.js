@@ -35,6 +35,8 @@ export const loadCountry          = ()        => get('/api/admin/settings/countr
 export const saveCountry          = (country) => put('/api/admin/settings/country', country).then(response => response.data);
 export const loadCountryChoices   = ()        => get('/api/admin/settings/country/choices').then(response => response.data);
 export const loadHealth           = ()        => get('/api/admin/health').then(response => response.data);
+export const loadVersion          = ()        => get('/api/admin/update').then(response => response.data);
+export const askForUpdate         = (version) => post('/api/admin/update', { version }).then(response => response.data);
 export const loadTimeZones        = ()        => get('/api/admin/settings/country/time-zones').then(response => response.data.all);
 /** An export (ZIP) brought back — replaces the website; the report { pages, forms, media, webhooks }. */
 export function importExport(file) {

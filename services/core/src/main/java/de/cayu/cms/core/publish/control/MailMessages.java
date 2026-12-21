@@ -67,6 +67,20 @@ public interface MailMessages {
     @Message
     String warningFooter(String admin);
 
+    /** Mail of a new version with new features (UpdateNotice): a person starts it in the admin. */
+    @Message
+    String updateAvailableSubject(String site, String version);
+
+    @Message
+    String updateAvailableText(String site, String version, String running, String admin);
+
+    /** Mail of an update that did not work (UpdateNotice): the version before runs on. */
+    @Message
+    String updateFailedSubject(String site, String version);
+
+    @Message
+    String updateFailedText(String site, String version, String running, String admin);
+
     /** The parts of the server, as the mail names them (HealthPart). */
     @Message
     String warningPartDatabase();

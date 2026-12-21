@@ -5,6 +5,7 @@
 #   scripts/docker.sh update  the newest version, safely: backup first, back to it if the new one is not ready (--no-pull: the code here)
 #   scripts/docker.sh channel [release|main]   which code an update brings: released versions or every new commit (shows it without a value)
 #   scripts/docker.sh auto-update on|off   every night the fixes of the running version (v0.1.0 → v0.1.1, channel release); without a value: that run
+#   scripts/docker.sh update-requests on|off   updates a person starts in the admin (Settings → Version), looked for every 5 minutes
 #   scripts/docker.sh admin-access on|off   admin reachable from everywhere / only from private networks
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
@@ -292,6 +293,49 @@ patch_release() {
     fi
 }
 
+# What core shows the admin (Settings → Version, UpdateState in core): plain files in /srv/state/update/ — the version running here, the newest
+# released one newer than it with what is new (CHANGELOG, German and English) and the versions whose update failed. Plain text, no JSON: the
+# server needs no tool for it. Written after each update and each night; only in channel release (main has no versions to offer).
+UPDATE_STATE=/srv/state/update
+# A person in the admin asked for an update (UpdateAdminResource writes the version there); update-requested takes it up
+UPDATE_WANTED=/srv/state/update-wanted
+# every 5 minutes the server looks whether someone asked for an update in the admin — so it starts soon, without core running commands here
+UPDATE_REQUESTS_TIME="*/5 * * * *"
+update_requests_line() {
+    echo "$UPDATE_REQUESTS_TIME cd '$PWD' && scripts/docker.sh update-requested >> backups/update.log 2>&1"
+}
+
+# the sections of a CHANGELOG (of version $1) from version $2 (without "v") down to — not with — version $3: what is new since $3
+changes_between() {
+    git show "$1:$4" 2> /dev/null | awk -v from="## ${2#v} " -v to="## ${3#v} " '
+        index($0, to) == 1 { exit }
+        index($0, from) == 1 { on = 1 }
+        on { print }'
+}
+
+publish_update_status() {
+    local dir base newest
+    [ "$(channel)" = release ] || return 0
+    dir=$(mktemp -d)
+    current_version > "$dir/running"
+    : > "$dir/available"
+    # no version below this code: everything of the CHANGELOG down to its end
+    base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD 2> /dev/null || echo none)
+    newest=$(newest_release)
+    if [ -n "$newest" ] && [ "$(git rev-parse "$newest^{commit}")" != "$(git rev-parse HEAD)" ] \
+        && git merge-base --is-ancestor HEAD "$newest^{commit}"; then
+        echo "$newest" > "$dir/available"
+        changes_between "$newest" "$newest" "$base" CHANGELOG.md > "$dir/changes.de.md"
+        changes_between "$newest" "$newest" "$base" docs/en/CHANGELOG.md > "$dir/changes.en.md"
+    fi
+    cp "$UPDATE_FAILED" "$dir/failed" 2> /dev/null || : > "$dir/failed"
+    chmod 644 "$dir"/*
+    # through a one-off container, as lock_admin: also when core does not run
+    tar -C "$dir" -c . | "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c "mkdir -p $UPDATE_STATE && tar -x -C $UPDATE_STATE" \
+        > /dev/null || echo "Stand der Versionen für die Verwaltung nicht geschrieben." >&2
+    rm -rf "$dir"
+}
+
 # Before version 0.1 the steps V1 to V13 of the database became one V1 (services/core/src/main/resources/db/migration). A database that ran them
 # keeps its tables — they are the same — only Flyway's list of steps is told: V1 with the checksum of the new file, V2 to V13 gone. Without this
 # Flyway would stop core ("checksum mismatch"). Only a database at exactly V13 (older ones would lack tables): else update to 9266e2f1 first.
@@ -488,6 +532,8 @@ case "${1:-up}" in
         if [ -n "$("${COMPOSE[@]}" ps -q core 2>/dev/null)" ]; then
             forget_moved_secrets
         fi
+        # what the admin shows under Settings → Version (channel release only)
+        publish_update_status
         url=$(sed -n 's/^CAYU_BASE_URL=//p' docker/.env | tr -d "'")
         echo "CaYu CMS läuft: ${url:-http://localhost:8480}"
         warn_admin_token
@@ -611,6 +657,7 @@ case "${1:-up}" in
             forget_moved_secrets
             refresh_edge
             echo "Update fertig: $(current_version) läuft, die Verwaltung ist wieder frei. Sicherung von vorher: $backup"
+            publish_update_status
             warn_admin_token
             exit 0
         fi
@@ -630,6 +677,7 @@ case "${1:-up}" in
             unlock_admin
             trap - EXIT
             echo "Zurück auf $(git rev-parse --short "$old"): alles wie vor dem Update, die Verwaltung ist wieder frei. Sicherung: $backup" >&2
+            publish_update_status
         else
             echo "Auch die vorige Version wird nicht bereit — die Sicherung von vorher ist $backup (scripts/docker.sh restore)." >&2
         fi
@@ -676,6 +724,8 @@ case "${1:-up}" in
         fix=$(patch_release)
         if [ -z "$fix" ]; then
             echo "Keine neue Fehlerkorrektur für $(current_version)."
+            # a newer version with new features is shown in the admin (and mailed by core)
+            publish_update_status
             exit 0
         fi
         echo "Fehlerkorrektur $fix für $(current_version) — Update mit Sicherung und Rückweg …"
@@ -685,6 +735,45 @@ case "${1:-up}" in
         # never again at night: a person looks first (scripts/docker.sh update tries it by hand)
         echo "$fix" >> "$UPDATE_FAILED"
         echo "Update auf $fix fehlgeschlagen — wird nachts nicht noch einmal versucht (Liste: $UPDATE_FAILED)." >&2
+        publish_update_status
+        exit 1
+        ;;
+    update-requests)
+        # on|off: the look every 5 minutes whether a person asked for an update in the admin (Settings → Version)
+        case "${2:-}" in
+            on|off) ;;
+            *) echo "usage: scripts/docker.sh update-requests on|off" >&2; exit 1 ;;
+        esac
+        command -v crontab > /dev/null || { echo "crontab fehlt — Updates aus der Verwaltung gehen hier nicht." >&2; exit 1; }
+        { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh update-requested" || true
+          [ "$2" = on ] && update_requests_line
+        } | crontab -
+        echo "Updates aus der Verwaltung: $2"
+        ;;
+    update-requested)
+        # The update a person asked for in the admin: only a released version newer than the one running here (whatever the file says)
+        wanted=$("${COMPOSE[@]}" exec -T core cat "$UPDATE_WANTED" 2> /dev/null || true)
+        [ -n "$wanted" ] || exit 0
+        "${COMPOSE[@]}" exec -T core rm -f "$UPDATE_WANTED" > /dev/null 2>&1 || true
+        echo "== $(date '+%Y-%m-%d %H:%M') Update aus der Verwaltung: $wanted"
+        # a version as release.sh names it (✓ v0.2.0 ✗ v0.2, ✗ main, ✗ anything else)
+        if ! [[ "$wanted" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$(channel)" != release ]; then
+            echo "Keine freigegebene Version oder nicht im Kanal release — nichts getan." >&2
+            exit 1
+        fi
+        git fetch --quiet --tags --force origin
+        if ! git rev-parse --verify --quiet "$wanted^{commit}" > /dev/null || ! git merge-base --is-ancestor HEAD "$wanted^{commit}" \
+            || [ "$(git rev-parse "$wanted^{commit}")" = "$(git rev-parse HEAD)" ]; then
+            echo "$wanted ist keine neuere Version als $(current_version) — nichts getan." >&2
+            publish_update_status
+            exit 1
+        fi
+        if CAYU_UPDATE_TO="$wanted" "$SELF" update; then
+            exit 0
+        fi
+        # the admin shows it; the night does not try it again either
+        echo "$wanted" >> "$UPDATE_FAILED"
+        publish_update_status
         exit 1
         ;;
     admin-access)

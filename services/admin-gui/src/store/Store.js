@@ -13,6 +13,7 @@ import formTargets from '../domains/forms/entity/FormTargetsSlice.js';
 import formBuilder from '../domains/forms/entity/FormBuilderSlice.js';
 import forms from '../domains/forms/entity/FormsSlice.js';
 import health from '../domains/settings/entity/HealthSlice.js';
+import version from '../domains/settings/entity/VersionSlice.js';
 import mail from '../domains/settings/entity/MailSlice.js';
 import media from '../domains/media/entity/MediaSlice.js';
 import menu from '../domains/menu/entity/MenuSlice.js';
@@ -58,6 +59,7 @@ const store = configureStore({
         forms,
         formTargets,
         health,
+        version,
         mail,
         media,
         menu,

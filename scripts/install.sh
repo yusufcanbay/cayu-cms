@@ -296,6 +296,8 @@ if command -v crontab > /dev/null; then
     } | crontab -
     # and the fixes of the installed version every night after it (scripts/docker.sh auto-update) — for a school without IT the normal case
     scripts/docker.sh auto-update on > /dev/null
+    # and the updates an admin starts in the administration (new features need a person)
+    scripts/docker.sh update-requests on > /dev/null
     backupNote="$backupNote Fehlerkorrekturen kommen nachts automatisch (aus: scripts/docker.sh auto-update off)."
 else
     backupNote="Keine automatische Sicherung (crontab fehlt) — von Hand: scripts/docker.sh backup"

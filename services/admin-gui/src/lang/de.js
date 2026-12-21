@@ -1196,6 +1196,19 @@ export default {
             invalidField: 'Bitte prüfen Sie das Feld „{{field}}“.',
             fieldNames:   { code: 'Land', phone: 'Telefon', addressOrder: 'Adresse', timeZone: 'Zeitzone' },
         },
+        version: {
+            title: 'Version',
+            running: 'Hier läuft CaYu {{version}}.',
+            current: 'Das ist die neueste Version.',
+            available: 'Version {{version}} mit neuen Funktionen ist da.',
+            howItGoes: 'Neue Funktionen kommen erst, wenn Sie es hier bestätigen. Der Server sichert vorher alles, spielt die neue Version ein und geht von selbst zurück, wenn sie nicht läuft. Das beginnt innerhalb von 5 Minuten und dauert einige Minuten; so lange geht Ansehen, Ändern erst danach.',
+            updateNow: 'Jetzt aktualisieren',
+            asking: 'Wird angefragt …',
+            requested: 'Update auf {{version}} ist angefragt und beginnt in wenigen Minuten. Laden Sie die Seite danach neu.',
+            fixTonight: 'Fehlerkorrektur {{version}} ist da und wird heute Nacht automatisch eingespielt.',
+            failed: 'Das Update auf {{version}} hat nicht geklappt. Es läuft die vorige Version weiter, nichts ist verloren. Bitte sagen Sie der Person Bescheid, die den Server betreut.',
+            changes: 'Was neu ist',
+        },
         health: {
             title:    'Zustand des Servers',
             intro:    'Was hinter der Website läuft: ob die Datenbank antwortet, ob in den Ordnern der Website und der Medien geschrieben werden kann, ob sich die Website zuletzt erstellen ließ und wie viel Platz frei ist. Auf dem Server auch, ob die nächtliche Sicherung geklappt hat, ob die Website von außen erreichbar ist und wie lange ihr HTTPS-Zertifikat gilt.',
@@ -1998,6 +2011,7 @@ export default {
         },
         generic: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
         update: {
+            notOffered: 'Diese Version wird gerade nicht angeboten (vielleicht ist sie schon eingespielt). Der aktuelle Stand ist neu geladen.',
             running: 'Gerade wird die Verwaltung aktualisiert. Ansehen geht, Änderungen erst in ein paar Minuten wieder — bitte dann noch einmal speichern.',
         },
         load:    'Die Seiten konnten nicht geladen werden.',

@@ -1196,6 +1196,19 @@ export default {
             invalidField: 'Please check the field "{{field}}".',
             fieldNames:   { code: 'Country', phone: 'Phone', addressOrder: 'Address', timeZone: 'Time zone' },
         },
+        version: {
+            title: 'Version',
+            running: 'This is CaYu {{version}}.',
+            current: 'This is the newest version.',
+            available: 'Version {{version}} with new features is available.',
+            howItGoes: 'New features only arrive once you confirm here. The server first backs everything up, installs the new version and goes back by itself if it does not run. It starts within 5 minutes and takes a few minutes; meanwhile viewing works, changes only afterwards.',
+            updateNow: 'Update now',
+            asking: 'Asking …',
+            requested: 'The update to {{version}} is requested and starts in a few minutes. Reload the page afterwards.',
+            fixTonight: 'Fix {{version}} is available and will be installed automatically tonight.',
+            failed: 'The update to {{version}} did not work. The previous version keeps running, nothing is lost. Please tell the person looking after the server.',
+            changes: 'What is new',
+        },
         health: {
             title:    'State of the server',
             intro:    'What runs behind the website: whether the database answers, whether the folders of the website and of the media can be written to, whether the website could be built the last time and how much room is left. On a server also whether the nightly backup worked, whether the website can be reached from outside and how long its HTTPS certificate is valid.',
@@ -1998,6 +2011,7 @@ export default {
         },
         generic: 'That did not work. Please try again.',
         update: {
+            notOffered: 'This version is not offered right now (perhaps it is already installed). The current state has been reloaded.',
             running: 'The admin is being updated right now. You can look at everything, changes only again in a few minutes — please save again then.',
         },
         load:    'The pages could not be loaded.',

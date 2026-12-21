@@ -13,6 +13,7 @@ import { homePageChoices } from '../entity/SettingsDraft.js';
 import './MailSettings.js';
 import './CountrySettings.js';
 import './ServerHealth.js';
+import './ServerVersion.js';
 import './SiteImport.js';
 import '../../review/boundary/ReviewSettings.js';
 import './FrameSettings.js';
@@ -125,6 +126,7 @@ class SettingsPage extends BaseElement {
                 <cayu-registration-settings></cayu-registration-settings>
                 <cayu-frame-settings></cayu-frame-settings>
                 <cayu-server-health></cayu-server-health>
+                <cayu-server-version></cayu-server-version>
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-settings-export">
                     <h2 class="pf-section__title" id="cayu-settings-export">${get('settings.export.title')}</h2>

@@ -41,6 +41,16 @@ Fehlerkorrekturen der laufenden Version (`0.1.0` → `0.1.2`, nie `0.2.0`), mit 
 Update nicht, kommt die Version nach `docker/update-failed` und wird nachts nicht noch einmal versucht — von Hand geht
 `scripts/docker.sh update` weiter. Protokoll: `backups/update.log`.
 
+**Hinweis in der Verwaltung (21.12.2026, Teil 4 von #25):** Nach jedem Update, jeder Nacht und jedem `up` schreibt
+`docker.sh` (`publish_update_status`, nur Kanal `release`) einfache Textdateien nach `/srv/state/update/`: laufende
+Version, neueste neuere Version, ihr CHANGELOG-Abschnitt (de + en), fehlgeschlagene Versionen. core liest sie
+(`UpdateState`) und zeigt unter Einstellungen → „Version“, was läuft und was neu ist. Neue Funktionen startet eine
+Admin-Person mit „Jetzt aktualisieren“ (Passkey-Bestätigung): core legt nur `/srv/state/update-wanted` ab, führt selbst
+nichts aus; `docker.sh update-requested` schaut alle 5 Minuten nach (crontab, `update-requests on|off`, `install.sh`
+schaltet es ein), prüft die Version noch einmal und startet das sichere Update. `UpdateNotice` mailt an die Adresse für
+Warnungen, je einmal: eine Version mit neuen Funktionen und ein fehlgeschlagenes Update (gemerkt in
+`/srv/state/update-mailed`). Eine geglückte Fehlerkorrektur bekommt keine Mail.
+
 ### 2. Ein sicherer Update-Ablauf
 
 `scripts/docker.sh update` (und später automatisch) macht immer dasselbe:

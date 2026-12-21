@@ -9,6 +9,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 - Fixes arrive by themselves at night (new installations): only fixes of the running version, with backup and way back; a
   version that fails is not tried again. Turn on and off: `scripts/docker.sh auto-update on|off`.
+- Settings → "Version" shows which version runs and what is new. New features arrive when an admin chooses "Update now"; the
+  server backs up first and goes back by itself if something fails. A new version and a failed update also come by mail.
+  Existing installations: once `scripts/docker.sh channel release`, `scripts/docker.sh auto-update on` and
+  `scripts/docker.sh update-requests on`.
 
 ## 0.1.1 — 2026-12-18
 
