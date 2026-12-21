@@ -1,17 +1,12 @@
 package de.cayu.cms.core.publish.control;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
 
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.Test;
 
 import io.quarkus.test.junit.QuarkusTest;
-
-import de.cayu.cms.core.footer.control.FooterColumns;
-import de.cayu.cms.core.footer.control.FooterTone;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,8 +22,7 @@ class SiteThemesTest {
 
     @Test
     void aThemeThatIsNotThereBecomesTheDefault() {
-        final SiteModel model = new SiteModel(1, "gibt-es-nicht", null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, false, Map.of(),
-                List.of(), null, Map.of(), List.of(), List.of(), List.of(), FooterColumns.NONE, FooterTone.LIGHT);
+        final SiteModel model = new SiteModel().setSequence(1).setTheme("gibt-es-nicht").setSearchEngines(true);
 
         assertThat(this.siteThemes.themeOf(model)).isEqualTo(ThemeRegistry.DEFAULT_THEME);
     }

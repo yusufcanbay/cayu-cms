@@ -37,6 +37,7 @@ import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.content.entity.PageStatus;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.country.control.CountryService;
 import de.cayu.cms.core.event.control.EventRepository;
 import de.cayu.cms.core.event.control.RegistrationRepository;
@@ -278,17 +279,36 @@ public class SiteModelLoader {
         }
         final String name = this.text(site, SiteJson.NAME);
         final DesignDto design = this.siteSettingsService.toDesign(settings.design());
-        return new SiteModel(sequence, design.theme(), name != null ? name : FALLBACK_NAME, SiteSettingsService.searchEngines(site),
-                languages.defaultLanguage(), views, homeHrefs, mainMenus, footerMenus, mediaFiles,
-                design,
-                forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
-                        form -> new FormData(form.getId().toString(), form.getDefinition()))),
-                this.postsPerView(views), this.footerTexts(site, languages), this.signLanguagePage(settings.signLanguage()),
-                SiteModel.SiteCountry.of(this.countryService.toCountry(settings.country())), AddressService.book(settings.addresses()),
-                FrameSettings.enabled(settings.frame()), FrameSettings.legalPages(settings.frame()), events,
-                RegistrationSettings.toDto(settings.registration()), Map.of(), List.of(), socialOf(settings, storedFooter, drafts),
-                this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths), footerColumns(storedFooter),
-                footerTone(storedFooter));
+        final Map<String, FormData> formData = forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
+                form -> new FormData(form.getId().toString(), form.getDefinition())));
+        final CountryDto country = this.countryService.toCountry(settings.country());
+        final List<FooterPart> footerParts = this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths);
+        return new SiteModel()
+                .setSequence(sequence)
+                .setTheme(design.theme())
+                .setSiteName(name != null ? name : FALLBACK_NAME)
+                .setSearchEngines(SiteSettingsService.searchEngines(site))
+                .setDefaultLanguage(languages.defaultLanguage())
+                .setPages(views)
+                .setHomeHrefs(homeHrefs)
+                .setMainMenus(mainMenus)
+                .setFooterMenus(footerMenus)
+                .setMedia(mediaFiles)
+                .setDesign(design)
+                .setForms(formData)
+                .setPosts(this.postsPerView(views))
+                .setFooterTexts(this.footerTexts(site, languages))
+                .setSignLanguagePageId(this.signLanguagePage(settings.signLanguage()))
+                .setCountry(SiteModel.SiteCountry.of(country))
+                .setAddresses(AddressService.book(settings.addresses()))
+                .setFrames(FrameSettings.enabled(settings.frame()))
+                .setLegalPages(FrameSettings.legalPages(settings.frame()))
+                .setEvents(events)
+                .setRegistration(RegistrationSettings.toDto(settings.registration()))
+                .setSocial(socialOf(settings, storedFooter, drafts))
+                .setFooter(footerParts)
+                .setFooterColumns(footerColumns(storedFooter))
+                .setFooterTone(footerTone(storedFooter));
     }
 
     /**

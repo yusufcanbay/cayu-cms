@@ -14,6 +14,7 @@ import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.country.boundary.CountryDto;
 import de.cayu.cms.core.event.boundary.RegistrationSettingsDto;
+import de.cayu.cms.core.footer.control.FooterColumns;
 import de.cayu.cms.core.footer.control.FooterTone;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.social.boundary.SocialLinkDto;
@@ -22,49 +23,324 @@ import de.cayu.cms.core.social.boundary.SocialLinkDto;
  * Detached snapshot of everything the generator needs, loaded in one database session. Everything per
  * language view ({@code "de"}, {@code "de-x-easy"}, {@code "en"} …). {@code footerTexts}: the short text of the footer
  * with columns, per view; {@code addresses}: those the contact boxes show, the main one (the footer's) first;
- * {@code searchEngines}: whether search engines may take up the website (robots.txt, {@code noindex}).
+ * {@code searchEngines}: whether search engines may take up the website (robots.txt, {@code noindex}). A class with a setter per part (not a record:
+ * more than twenty parts are not readable as arguments of a constructor); filled once after loading, then only read — copy() for a changed one.
  */
-public record SiteModel(
-        long sequence,
-        String theme,
-        String siteName,
-        boolean searchEngines,
-        String defaultLanguage,
-        List<PageView> pages,
-        Map<String, String> homeHrefs,
-        Map<String, List<MenuLink>> mainMenus,
-        Map<String, List<MenuLink>> footerMenus,
-        Map<String, MediaFile> media,
-        DesignDto design,
-        Map<String, FormData> forms,
-        Map<String, List<PostLink>> posts,
-        Map<String, String> footerTexts,
-        String signLanguagePageId,
-        SiteCountry country,
-        AddressBook addresses,
-        // the frame for other programs under the same domain (assets/frame-<lang>.json) — only when switched on (FrameSettings)
-        boolean frames,
-        // the pages of the legal texts for such a program (assets/legal-<lang>.json) by kind (terms, withdrawal, privacy) — empty when off
-        Map<String, String> legalPages,
-        // the dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too
-        List<CalendarEvents.CalendarEvent> events,
-        // the settings of the registration for dates (ticket #31): how long the people are kept and the privacy page the form links to
-        RegistrationSettingsDto registration,
-        // the HTML of the blocks of programs next to CaYu (ExtensionContent), cleaned, by block and view (ExtensionContent.key) — empty while the frame
-        // for other programs is off; a block without HTML here is left out
-        Map<String, String> extensions,
-        // the links of programs next to CaYu in the header of the website (e.g. "Shop" beside "Suche") — empty while the frame is off
-        List<ExtensionLink> extensionLinks,
-        // the links to the website's social media profiles in the footer (ticket #28), in their order
-        List<SocialLinkDto> social,
-        // the blocks of the footer (ticket #45) in their order, ready for every view — the editor preview shows the draft, the website what is online
-        List<FooterPart> footer,
-        // how many columns the footer has side by side on wide screens: 1 to FooterColumns.MAX, FooterColumns.NONE for as many as fit
-        int footerColumns,
-        // the colour of the footer: light like the page, dark (M3 inverse surface) or black — chosen in the editor, online with the footer
-        FooterTone footerTone
-) {
+public final class SiteModel {
 
+    private long sequence;
+    private String theme;
+    private String siteName;
+    private boolean searchEngines;
+    private String defaultLanguage;
+    private List<PageView> pages;
+    private Map<String, String> homeHrefs;
+    private Map<String, List<MenuLink>> mainMenus;
+    private Map<String, List<MenuLink>> footerMenus;
+    private Map<String, MediaFile> media;
+    private DesignDto design;
+    private Map<String, FormData> forms;
+    private Map<String, List<PostLink>> posts;
+    private Map<String, String> footerTexts;
+    private String signLanguagePageId;
+    private SiteCountry country;
+    private AddressBook addresses;
+    /** The frame for other programs under the same domain (assets/frame-<lang>.json) — only when switched on (FrameSettings). */
+    private boolean frames;
+    /** The pages of the legal texts for such a program (assets/legal-<lang>.json) by kind (terms, withdrawal, privacy) — empty when off. */
+    private Map<String, String> legalPages = Map.of();
+    /** The dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too. */
+    private List<CalendarEvents.CalendarEvent> events = List.of();
+    /** The settings of the registration for dates (ticket #31): how long the people are kept and the privacy page the form links to. */
+    private RegistrationSettingsDto registration;
+    /** The HTML of the blocks of programs next to CaYu (ExtensionContent), cleaned, by block and view (ExtensionContent.key) — empty while the frame for other programs is off; a block without HTML here is left out. */
+    private Map<String, String> extensions = Map.of();
+    /** The links of programs next to CaYu in the header of the website (e.g. "Shop" beside "Suche") — empty while the frame is off. */
+    private List<ExtensionLink> extensionLinks = List.of();
+    /** The links to the website's social media profiles in the footer (ticket #28), in their order. */
+    private List<SocialLinkDto> social = List.of();
+    /** The blocks of the footer (ticket #45) in their order, ready for every view — the editor preview shows the draft, the website what is online. */
+    private List<FooterPart> footer = List.of();
+    /** How many columns the footer has side by side on wide screens: 1 to FooterColumns.MAX, FooterColumns.NONE for as many as fit. */
+    private int footerColumns = FooterColumns.NONE;
+    /** The colour of the footer: light like the page, dark (M3 inverse surface) or black — chosen in the editor, online with the footer. */
+    private FooterTone footerTone = FooterTone.LIGHT;
+
+    public long sequence() {
+        return this.sequence;
+    }
+
+    public SiteModel setSequence(long sequence) {
+        this.sequence = sequence;
+        return this;
+    }
+
+    public String theme() {
+        return this.theme;
+    }
+
+    public SiteModel setTheme(final String theme) {
+        this.theme = theme;
+        return this;
+    }
+
+    public String siteName() {
+        return this.siteName;
+    }
+
+    public SiteModel setSiteName(final String siteName) {
+        this.siteName = siteName;
+        return this;
+    }
+
+    public boolean searchEngines() {
+        return this.searchEngines;
+    }
+
+    public SiteModel setSearchEngines(boolean searchEngines) {
+        this.searchEngines = searchEngines;
+        return this;
+    }
+
+    public String defaultLanguage() {
+        return this.defaultLanguage;
+    }
+
+    public SiteModel setDefaultLanguage(final String defaultLanguage) {
+        this.defaultLanguage = defaultLanguage;
+        return this;
+    }
+
+    public List<PageView> pages() {
+        return this.pages;
+    }
+
+    public SiteModel setPages(final List<PageView> pages) {
+        this.pages = pages;
+        return this;
+    }
+
+    public Map<String, String> homeHrefs() {
+        return this.homeHrefs;
+    }
+
+    public SiteModel setHomeHrefs(final Map<String, String> homeHrefs) {
+        this.homeHrefs = homeHrefs;
+        return this;
+    }
+
+    public Map<String, List<MenuLink>> mainMenus() {
+        return this.mainMenus;
+    }
+
+    public SiteModel setMainMenus(final Map<String, List<MenuLink>> mainMenus) {
+        this.mainMenus = mainMenus;
+        return this;
+    }
+
+    public Map<String, List<MenuLink>> footerMenus() {
+        return this.footerMenus;
+    }
+
+    public SiteModel setFooterMenus(final Map<String, List<MenuLink>> footerMenus) {
+        this.footerMenus = footerMenus;
+        return this;
+    }
+
+    public Map<String, MediaFile> media() {
+        return this.media;
+    }
+
+    public SiteModel setMedia(final Map<String, MediaFile> media) {
+        this.media = media;
+        return this;
+    }
+
+    public DesignDto design() {
+        return this.design;
+    }
+
+    public SiteModel setDesign(final DesignDto design) {
+        this.design = design;
+        return this;
+    }
+
+    public Map<String, FormData> forms() {
+        return this.forms;
+    }
+
+    public SiteModel setForms(final Map<String, FormData> forms) {
+        this.forms = forms;
+        return this;
+    }
+
+    public Map<String, List<PostLink>> posts() {
+        return this.posts;
+    }
+
+    public SiteModel setPosts(final Map<String, List<PostLink>> posts) {
+        this.posts = posts;
+        return this;
+    }
+
+    public Map<String, String> footerTexts() {
+        return this.footerTexts;
+    }
+
+    public SiteModel setFooterTexts(final Map<String, String> footerTexts) {
+        this.footerTexts = footerTexts;
+        return this;
+    }
+
+    public String signLanguagePageId() {
+        return this.signLanguagePageId;
+    }
+
+    public SiteModel setSignLanguagePageId(final String signLanguagePageId) {
+        this.signLanguagePageId = signLanguagePageId;
+        return this;
+    }
+
+    public SiteCountry country() {
+        return this.country;
+    }
+
+    public SiteModel setCountry(final SiteCountry country) {
+        this.country = country;
+        return this;
+    }
+
+    public AddressBook addresses() {
+        return this.addresses;
+    }
+
+    public SiteModel setAddresses(final AddressBook addresses) {
+        this.addresses = addresses;
+        return this;
+    }
+
+    public boolean frames() {
+        return this.frames;
+    }
+
+    public SiteModel setFrames(boolean frames) {
+        this.frames = frames;
+        return this;
+    }
+
+    public Map<String, String> legalPages() {
+        return this.legalPages;
+    }
+
+    public SiteModel setLegalPages(final Map<String, String> legalPages) {
+        this.legalPages = legalPages;
+        return this;
+    }
+
+    public List<CalendarEvents.CalendarEvent> events() {
+        return this.events;
+    }
+
+    public SiteModel setEvents(final List<CalendarEvents.CalendarEvent> events) {
+        this.events = events;
+        return this;
+    }
+
+    public RegistrationSettingsDto registration() {
+        return this.registration;
+    }
+
+    public SiteModel setRegistration(final RegistrationSettingsDto registration) {
+        this.registration = registration;
+        return this;
+    }
+
+    public Map<String, String> extensions() {
+        return this.extensions;
+    }
+
+    public SiteModel setExtensions(final Map<String, String> extensions) {
+        this.extensions = extensions;
+        return this;
+    }
+
+    public List<ExtensionLink> extensionLinks() {
+        return this.extensionLinks;
+    }
+
+    public SiteModel setExtensionLinks(final List<ExtensionLink> extensionLinks) {
+        this.extensionLinks = extensionLinks;
+        return this;
+    }
+
+    public List<SocialLinkDto> social() {
+        return this.social;
+    }
+
+    public SiteModel setSocial(final List<SocialLinkDto> social) {
+        this.social = social;
+        return this;
+    }
+
+    public List<FooterPart> footer() {
+        return this.footer;
+    }
+
+    public SiteModel setFooter(final List<FooterPart> footer) {
+        this.footer = footer;
+        return this;
+    }
+
+    public int footerColumns() {
+        return this.footerColumns;
+    }
+
+    public SiteModel setFooterColumns(int footerColumns) {
+        this.footerColumns = footerColumns;
+        return this;
+    }
+
+    public FooterTone footerTone() {
+        return this.footerTone;
+    }
+
+    public SiteModel setFooterTone(final FooterTone footerTone) {
+        this.footerTone = footerTone;
+        return this;
+    }
+
+    /** The same website once more, its own object: what is set on the copy does not change this one (a model used for many previews). */
+    public SiteModel copy() {
+        final SiteModel copy = new SiteModel();
+        copy.sequence = this.sequence;
+        copy.theme = this.theme;
+        copy.siteName = this.siteName;
+        copy.searchEngines = this.searchEngines;
+        copy.defaultLanguage = this.defaultLanguage;
+        copy.pages = this.pages;
+        copy.homeHrefs = this.homeHrefs;
+        copy.mainMenus = this.mainMenus;
+        copy.footerMenus = this.footerMenus;
+        copy.media = this.media;
+        copy.design = this.design;
+        copy.forms = this.forms;
+        copy.posts = this.posts;
+        copy.footerTexts = this.footerTexts;
+        copy.signLanguagePageId = this.signLanguagePageId;
+        copy.country = this.country;
+        copy.addresses = this.addresses;
+        copy.frames = this.frames;
+        copy.legalPages = this.legalPages;
+        copy.events = this.events;
+        copy.registration = this.registration;
+        copy.extensions = this.extensions;
+        copy.extensionLinks = this.extensionLinks;
+        copy.social = this.social;
+        copy.footer = this.footer;
+        copy.footerColumns = this.footerColumns;
+        copy.footerTone = this.footerTone;
+        return copy;
+    }
     /**
      * A block of the footer: {@code id} as stored (the editor finds it by it), {@code texts} its text per view (footer-text), {@code links} its links per view (footer-links,
      * footer-button: pages as far as they are online in the view, the legal notice and privacy policy added where missing), {@code data}/{@code options} as stored.
@@ -76,12 +352,9 @@ public record SiteModel(
     public record ExtensionLink(Map<String, String> name, String href, String icon) {
     }
 
-    /** The same website with the HTML of the blocks of programs next to CaYu and their links in the header. */
+    /** The same website with the HTML of the blocks of programs next to CaYu and their links in the header — a copy, this one stays as it is. */
     public SiteModel withExtensions(final Map<String, String> html, final List<ExtensionLink> links) {
-        return new SiteModel(this.sequence, this.theme, this.siteName, this.searchEngines, this.defaultLanguage, this.pages, this.homeHrefs, this.mainMenus,
-                this.footerMenus, this.media, this.design, this.forms, this.posts, this.footerTexts, this.signLanguagePageId, this.country, this.addresses,
-                this.frames, this.legalPages, this.events, this.registration, html, links, this.social, this.footer, this.footerColumns,
-                this.footerTone);
+        return this.copy().setExtensions(html).setExtensionLinks(links);
     }
 
     /**

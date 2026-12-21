@@ -171,11 +171,31 @@ public class SiteTemplatePreview {
         // the preview shows the template as it comes, with the country it is made for
         final SiteModel.SiteCountry country = SiteModel.SiteCountry.of(this.countrySuggestions.fallback());
         final List<CalendarEvents.CalendarEvent> events = this.templateCalendar.preview(template, language);
-        return new SiteModel(0, design.theme(), name, true, language, pages, home, Map.of(language, mainMenu), Map.of(language, footerMenu), media, design,
-                forms, posts, Map.of(), null, country, new AddressBook(addresses, () -> {
-                    throw new IllegalStateException("the preview adds no address");
-                }), false, Map.of(), events, RegistrationSettings.DEFAULTS, Map.of(), List.of(), List.of(),
-                this.footer(template, design, footerMenu, pages, ids), this.footerColumns(template), this.footerTone(template));
+        final AddressBook book = new AddressBook(addresses, () -> {
+            throw new IllegalStateException("the preview adds no address");
+        });
+        // what is not set stays as for a new website: no frame for other programs, no social media links, no own CSS
+        return new SiteModel()
+                .setTheme(design.theme())
+                .setSiteName(name)
+                .setSearchEngines(true)
+                .setDefaultLanguage(language)
+                .setPages(pages)
+                .setHomeHrefs(home)
+                .setMainMenus(Map.of(language, mainMenu))
+                .setFooterMenus(Map.of(language, footerMenu))
+                .setMedia(media)
+                .setDesign(design)
+                .setForms(forms)
+                .setPosts(posts)
+                .setFooterTexts(Map.of())
+                .setCountry(country)
+                .setAddresses(book)
+                .setEvents(events)
+                .setRegistration(RegistrationSettings.DEFAULTS)
+                .setFooter(this.footer(template, design, footerMenu, pages, ids))
+                .setFooterColumns(this.footerColumns(template))
+                .setFooterTone(this.footerTone(template));
     }
 
     /** The footer the template brings (ticket #45) — one without gets the footer made from its footer menu, as the website would. */
