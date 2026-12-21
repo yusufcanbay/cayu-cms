@@ -34,6 +34,7 @@ import review from '../domains/review/entity/ReviewSlice.js';
 import reviewSettings from '../domains/review/entity/ReviewSettingsSlice.js';
 import frameSettings from '../domains/settings/entity/FrameSettingsSlice.js';
 import customCss from '../domains/design/entity/CustomCssSlice.js';
+import cssSiteCheck from '../domains/accessibility/entity/CssSiteCheckSlice.js';
 import extensions from '../domains/extensions/entity/ExtensionsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 import signInWays from '../domains/users/entity/SignInWaysSlice.js';
@@ -50,6 +51,7 @@ const store = configureStore({
         aiSettings,
         audit,
         country,
+        cssSiteCheck,
         customCss,
         design,
         editor,

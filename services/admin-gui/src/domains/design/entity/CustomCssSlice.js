@@ -4,10 +4,14 @@ import { previewChoice } from './DesignDraft.js';
 
 /**
  * Own CSS for experts (ticket #20): saved = as on the server, draft = as typed, shown = the CSS the preview shows (taken with „Vorschau
- * aktualisieren“, not on every key), preview = page and view of the preview, message: text key, error: errorInfo (details.line: where).
+ * aktualisieren“, not on every key), preview = page and view of the preview, message: text key, error: errorInfo (details.line: where),
+ * check = the accessibility check of the preview with the CSS shown: state (CHECK), problems (entity/cssCheck.js newProblems).
  */
+/** Where the check of the preview is: nothing to check (no CSS shown), running, done, failed (axe-core could not run). */
+export const CHECK = { NONE: 'none', RUNNING: 'running', DONE: 'done', FAILED: 'failed' };
+
 const initialState = { loading: true, saved: null, draft: null, shown: '', preview: { pageId: null, view: null }, saving: false, message: null,
-    error: null };
+    error: null, check: { state: CHECK.NONE, problems: [] } };
 
 /** Something typed or switched that is not saved yet. */
 export const isDirty = (state) => Boolean(state.draft && state.saved)
@@ -42,6 +46,19 @@ const customCssSlice = createSlice({
             state.message = null;
             state.error = null;
         },
+        cssCheckStarted: (state) => {
+            state.check = { state: CHECK.RUNNING, problems: [] };
+        },
+        cssCheckFinished: (state, { payload: problems }) => {
+            state.check = { state: CHECK.DONE, problems };
+        },
+        cssCheckFailed: (state) => {
+            state.check = { state: CHECK.FAILED, problems: [] };
+        },
+        /** No CSS in the preview (empty or switched off): nothing to check. */
+        cssCheckCleared: (state) => {
+            state.check = { state: CHECK.NONE, problems: [] };
+        },
         /** A link of the website clicked in the preview: that page in that view. */
         cssPreviewMoved: (state, { payload: { pageId, view } }) => {
             state.preview = { pageId, view };
@@ -72,5 +89,6 @@ const customCssSlice = createSlice({
     },
 });
 
-export const { cssTyped, cssSwitchToggled, cssPreviewed, cssDiscarded, cssPreviewMoved } = customCssSlice.actions;
+export const { cssTyped, cssSwitchToggled, cssPreviewed, cssDiscarded, cssPreviewMoved, cssCheckStarted, cssCheckFinished, cssCheckFailed, cssCheckCleared }
+    = customCssSlice.actions;
 export default customCssSlice.reducer;

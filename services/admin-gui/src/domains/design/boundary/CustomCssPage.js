@@ -10,7 +10,11 @@ import { infoText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
 import { loadWebsitePreview } from '../../pages/control/PageControl.js';
 import { openCustomCss, saveCustomCss } from '../control/CustomCssRequests.js';
-import { cssDiscarded, cssPreviewed, cssPreviewMoved, cssSwitchToggled, cssTyped, errorLine, isDirty } from '../entity/CustomCssSlice.js';
+import { checkPreview } from '../../../shared/services/AxeCheck.js';
+import { cssCheckCleared, cssCheckFailed, cssCheckFinished, cssCheckStarted, cssDiscarded, cssPreviewed, cssPreviewMoved, cssSwitchToggled, cssTyped, errorLine,
+    isDirty } from '../entity/CustomCssSlice.js';
+import { newProblems } from '../../../shared/utils/axeProblems.js';
+import { cssCheckView } from './CssCheckResult.js';
 import { pageOfLink } from '../entity/PreviewLinks.js';
 
 /** Rows of the field: the column is as high as the window, the field fills it (style.css), this is only the start. */
@@ -66,10 +70,12 @@ class CustomCssPage extends BaseElement {
         const { preview } = this.state;
         const frame = this.querySelector('.cayu-design__frame');
         const key = `${preview.pageId}|${preview.view}|${this.state.saved?.css}|${this.state.saved?.active}`;
-        if (!frame || !preview.pageId || key === this._previewKey) {
+        // the same page shown, unless the frame is a new one: the router may use this element again, its frame drawn anew while loading
+        if (!frame || !preview.pageId || (key === this._previewKey && frame === this._previewFrame)) {
             return;
         }
         this._previewKey = key;
+        this._previewFrame = frame;
         if (!frame.dataset.wired) {
             frame.dataset.wired = 'true';
             frame.addEventListener('load', () => this._previewLoaded(frame.contentDocument));
@@ -77,17 +83,31 @@ class CustomCssPage extends BaseElement {
         frame.srcdoc = await loadWebsitePreview(preview.pageId, preview.view);
     }
 
-    _previewLoaded(doc) {
+    async _previewLoaded(doc) {
         keepInPreview(doc, (href) => this._openInPreview(href));
         // the stored custom.css is not what is typed: switched off, the typed one comes as a stylesheet of its own
         doc.querySelectorAll('link[href*="/custom.css"]').forEach((link) => { link.disabled = true; });
-        this._sheet = new doc.defaultView.CSSStyleSheet();
-        doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, this._sheet];
+        const sheet = new doc.defaultView.CSSStyleSheet();
+        doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+        this._doc = doc;
+        this._sheet = null;
         this._shownCss = null;
+        // the page as CaYu makes it, before any own CSS: what is found already there is not the CSS's doing
+        this._baseline = null;
+        store.dispatch(cssCheckStarted());
+        try {
+            this._baseline = await checkPreview(doc);
+        } catch {
+            // no baseline: the check of the CSS then says it could not run (_check), the preview works on
+        }
+        if (this._doc !== doc) {
+            return;
+        }
+        this._sheet = sheet;
         this._showCss();
     }
 
-    /** What the preview shows: the CSS taken last, while the switch is on. */
+    /** What the preview shows: the CSS taken last, while the switch is on — then checked again. */
     _showCss() {
         const { shown, draft } = this.state;
         const css = draft?.active ? shown : '';
@@ -97,6 +117,33 @@ class CustomCssPage extends BaseElement {
         this._shownCss = css;
         // CSS the browser does not understand is left out by it, as on the website — the server checks the rest when saving
         this._sheet.replaceSync(css);
+        this._check(css);
+    }
+
+    /** What the CSS adds to the findings of axe-core on the page in the preview; only the newest check counts. */
+    async _check(css) {
+        const run = (this._checkRun ?? 0) + 1;
+        this._checkRun = run;
+        if (!css.trim()) {
+            store.dispatch(cssCheckCleared());
+            return;
+        }
+        if (!this._baseline) {
+            store.dispatch(cssCheckFailed());
+            return;
+        }
+        store.dispatch(cssCheckStarted());
+        try {
+            const after = await checkPreview(this._doc);
+            if (run === this._checkRun) {
+                store.dispatch(cssCheckFinished(newProblems(this._baseline, after)));
+            }
+        } catch {
+            // shown as „could not check“ — the CSS itself is fine to save, the server checks its rules
+            if (run === this._checkRun) {
+                store.dispatch(cssCheckFailed());
+            }
+        }
     }
 
     _openInPreview(href) {
@@ -151,6 +198,7 @@ class CustomCssPage extends BaseElement {
                     <cayu-code-input class="cayu-design__code" .label="${get('design.css.field')}" .hint="${get('design.css.fieldHint')}"
                         .value="${draft.css}" .error="${fieldError}" rows="${ROWS}"
                         @field-change="${(event) => store.dispatch(cssTyped(event.detail.value))}"></cayu-code-input>
+                    ${cssCheckView(this.state.check)}
                     <div class="pf-page__footer-actions">
                         <button type="button" class="pf-btn pf-btn--outlined" @click="${() => store.dispatch(cssPreviewed())}">${get('design.css.preview')}</button>
                         <button type="button" class="pf-btn pf-btn--text" ?disabled="${!dirty}" @click="${() => store.dispatch(cssDiscarded())}">

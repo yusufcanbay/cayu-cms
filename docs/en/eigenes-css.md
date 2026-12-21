@@ -163,10 +163,18 @@ Questions and answers with a line on the left:
 
 ## Accessibility
 
-CaYu checks the accessibility of its own styles. That check does not see what your CSS changes. Mind:
+The page "Own CSS" checks the preview with your CSS, each time after "Update preview". It checks with axe-core against
+WCAG 2.2 AA (the same tool as in the tests of CaYu): contrast of text, structure, labels, hidden content. Only what your
+CSS adds is shown, with the place as a selector and, for contrast, the numbers. The page in the preview is checked. The check gives hints, it does not stop saving.
 
-- Contrast at least 4.5:1 for text, 3:1 for large text and controls (WCAG 2.1, 1.4.3 and 1.4.11).
+Check all pages at once under **Accessibility**: while own CSS is switched on, the card "Own CSS" there has "Check all
+pages with own CSS". Every page is checked in the browser without and with your saved CSS (about a second per page), the
+result is listed per page below. The rest of the check there reads only the content and sees no colours, hence this card.
+
+Not everything can be checked automatically. This stays your task:
+
+- Contrast of controls and borders at least 3:1 (WCAG 2.1, 1.4.11); the contrast of text (1.4.3) is checked by CaYu.
 - Never remove the focus ring (`outline: none` only with an equally clear replacement).
 - Respect "reduce motion": new animations only inside `@media (prefers-reduced-motion: no-preference)`.
 - Text must be enlargeable to 200 % without anything cut off; avoid fixed heights.
-- Check yourself, e.g. with axe DevTools in the browser or the WebAIM contrast checker.
+- Tools for the rest: the WebAIM contrast checker, the keyboard (Tab through the page) and the browser's zoom.

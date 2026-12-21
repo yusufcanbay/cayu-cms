@@ -51,3 +51,8 @@ export function viewName(view) {
     const [language] = view.split('-');
     return view.endsWith('-x-easy') ? `${language.toUpperCase()} ${get('views.easy')}` : language.toUpperCase();
 }
+
+/** Address of a page as people see it: "/kontakt/", the home page "/". */
+export function pagePath(slug) {
+    return slug ? `/${slug}/` : '/';
+}

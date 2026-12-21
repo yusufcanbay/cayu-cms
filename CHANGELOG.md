@@ -13,7 +13,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   `scripts/docker.sh auto-update on` und `scripts/docker.sh update-requests on`.
 - Eigenes CSS für Fachleute: unter Design → „Eigenes CSS bearbeiten“ auf einer eigenen Seite mit Vorschau, nur für
   Admin-Personen und mit Ausschalter. Nichts von fremden Adressen (kein `url(`, `@import`, `@font-face`), höchstens 20 KB.
-  Die Klassen, auf die man sich verlassen kann, und Beispiele stehen in `project_md/eigenes-css.md`.
+  Die Klassen, auf die man sich verlassen kann, und Beispiele stehen in `project_md/eigenes-css.md`. Die Vorschau wird
+  mit dem CSS auf Barrierefreiheit geprüft (axe-core, WCAG 2.2 AA); gezeigt wird, was das CSS neu an Problemen bringt.
+  Unter Barrierefreiheit prüft „Alle Seiten mit eigenem CSS prüfen“ jede Seite auf dieselbe Weise.
 
 ## 0.1.1 — 18.12.2026
 

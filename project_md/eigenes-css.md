@@ -164,10 +164,20 @@ Fragen und Antworten mit Linie links:
 
 ## Barrierefreiheit
 
-CaYu prüft die Barrierefreiheit seiner eigenen Stile. Was Ihr CSS ändert, sieht diese Prüfung nicht. Achten Sie darauf:
+Die Seite „Eigenes CSS“ prüft die Vorschau mit Ihrem CSS, jedes Mal nach „Vorschau aktualisieren“. Geprüft wird mit
+axe-core nach WCAG 2.2 AA (dasselbe Werkzeug wie in den Tests von CaYu): Kontrast der Schrift, Aufbau, Beschriftungen,
+versteckte Inhalte. Gezeigt wird nur, was Ihr CSS neu dazubringt, mit der Stelle als Selektor und beim Kontrast mit den
+Zahlen. Geprüft wird die Seite in der Vorschau. Die Prüfung gibt Hinweise, sie hält das Speichern nicht auf.
 
-- Kontrast mindestens 4,5:1 für Text, 3:1 für große Schrift und Bedienelemente (WCAG 2.1, 1.4.3 und 1.4.11).
+Alle Seiten auf einmal prüfen Sie unter **Barrierefreiheit**: Ist eigenes CSS eingeschaltet, steht dort die Karte „Eigenes
+CSS“ mit „Alle Seiten mit eigenem CSS prüfen“. Jede Seite wird im Browser ohne und mit Ihrem gespeicherten CSS geprüft
+(etwa eine Sekunde je Seite), das Ergebnis steht je Seite darunter. Die übrige Prüfung dort liest nur die Inhalte und
+sieht keine Farben, deshalb gibt es diese Karte.
+
+Nicht alles lässt sich automatisch prüfen. Das bleibt Ihre Aufgabe:
+
+- Kontrast von Bedienelementen und Rahmen mindestens 3:1 (WCAG 2.1, 1.4.11); den Kontrast der Schrift (1.4.3) prüft CaYu.
 - Den Fokus-Rahmen nie entfernen (`outline: none` nur, wenn ein gleich deutlicher Ersatz da ist).
 - „Bewegung reduzieren“ respektieren: neue Animationen nur in `@media (prefers-reduced-motion: no-preference)`.
 - Text muss sich auf 200 % vergrößern lassen, ohne dass etwas abgeschnitten wird; feste Höhen vermeiden.
-- Selbst prüfen, z. B. mit axe DevTools im Browser oder dem Kontrast-Rechner von WebAIM.
+- Hilfsmittel für den Rest: der Kontrast-Rechner von WebAIM, die Tastatur (Tab durch die Seite) und der Zoom des Browsers.

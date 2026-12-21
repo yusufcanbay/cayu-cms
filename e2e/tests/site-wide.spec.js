@@ -1987,6 +1987,8 @@ test('wordPressExportBecomesATemplateAndTheWebsiteStays', async ({ page, request
 
 // Ticket #20: own CSS on a page of its own beside the design — checked when saved, shown in the preview before, loaded by the website after the theme
 test('ownCssIsCheckedPreviewedAndLoadedAfterTheTheme', async ({ page, request }) => {
+    // every page is checked with axe-core twice on the accessibility page
+    test.setTimeout(180000);
     const before = await loadCustomCss();
     // a width no theme uses, so the preview shows it is this rule
     const rule = '.cayu-main { border-top: 7px solid rgb(1, 2, 3); }';
@@ -2022,6 +2024,17 @@ test('ownCssIsCheckedPreviewedAndLoadedAfterTheTheme', async ({ page, request })
         await page.getByRole('button', { name: 'Vorschau aktualisieren' }).click();
         const main = page.frameLocator('.cayu-design__frame').locator('.cayu-main');
         await expect.poll(() => main.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('7px');
+        // checked with axe-core in the preview: a border changes nothing for accessibility
+        const check = page.getByRole('region', { name: 'Prüfung der Barrierefreiheit' });
+        await expect(check.getByText('Ihr CSS bringt auf dieser Seite keine neuen Probleme.')).toBeVisible({ timeout: 20000 });
+        // light grey text on the light page: too little contrast, named with its place and numbers — only shown, saving is not stopped
+        await field.fill(`${rule}\n.cayu-page-title, .cayu-text p { color: #c8c8c8; }`);
+        await page.getByRole('button', { name: 'Vorschau aktualisieren' }).click();
+        await expect(check.getByText(/Neue Probleme durch Ihr CSS auf dieser Seite: \d+/)).toBeVisible({ timeout: 20000 });
+        await expect(check.getByRole('listitem').filter({ hasText: /Kontrast 1,\d:1, nötig 4,5:1|Kontrast 1:1, nötig 4,5:1/ }).first()).toBeVisible();
+        await field.fill(rule);
+        await page.getByRole('button', { name: 'Vorschau aktualisieren' }).click();
+        await expect(check.getByText('Ihr CSS bringt auf dieser Seite keine neuen Probleme.')).toBeVisible({ timeout: 20000 });
 
         await page.getByRole('button', { name: 'Speichern' }).click();
         await expect(page.getByText('Gespeichert. Die Website nutzt jetzt Ihr eigenes CSS.')).toBeVisible();
@@ -2041,6 +2054,30 @@ test('ownCssIsCheckedPreviewedAndLoadedAfterTheTheme', async ({ page, request })
         await expect(page.getByText('Eingeschaltet: Die Website nutzt Ihr eigenes CSS.')).toBeVisible();
         // what was saved stays
         expect(await (await request.get('/assets/custom.css')).text()).toBe(rule);
+
+        // the accessibility page checks every page with the CSS saved: a harmless one adds nothing …
+        await page.goto('/admin/accessibility');
+        const card = page.getByRole('region', { name: 'Eigenes CSS' });
+        await card.getByRole('button', { name: 'Alle Seiten mit eigenem CSS prüfen' }).click();
+        await expect(card.getByText(/Ihr CSS bringt auf keiner der \d+ Seiten neue Probleme\./)).toBeVisible({ timeout: 60000 });
+        // the mouse away from the button: under it a tonal button has less contrast (a finding of its own, outside ticket #20)
+        await page.mouse.move(0, 0);
+        expect(await violations(page)).toEqual([]);
+        // … light grey text is found on the pages, with its place
+        await saveCustomCss({ css: '.cayu-page-title, .cayu-text p { color: #c8c8c8; }', active: true });
+        await page.reload();
+        await card.getByRole('button', { name: 'Alle Seiten mit eigenem CSS prüfen' }).click();
+        await expect(card.getByText(/Neue Probleme durch Ihr CSS: \d+, auf \d+ Seiten\./)).toBeVisible({ timeout: 60000 });
+        await expect(card.getByRole('listitem').filter({ hasText: 'nötig 4,5:1' }).first()).toBeVisible();
+        // back to the own CSS from here: the page was open before in this tab — its preview must come again
+        await card.getByRole('link', { name: 'Eigenes CSS bearbeiten' }).click();
+        await expect(page.frameLocator('.cayu-design__frame').locator('.cayu-main')).toBeVisible();
+        await page.goto('/admin/accessibility');
+        // switched off: no card, nothing to check
+        await saveCustomCss({ css: '', active: false });
+        await page.reload();
+        await expect(page.getByRole('heading', { name: 'Barrierefreiheit', level: 1 })).toBeVisible();
+        await expect(card).toHaveCount(0);
     } finally {
         await saveCustomCss(before);
     }

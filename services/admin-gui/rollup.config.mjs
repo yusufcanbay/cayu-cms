@@ -31,7 +31,10 @@ export default {
                 { src: 'src/css/style.css',        dest: `${SERVER_RES}/css` },
                 { src: 'src/css/media.css',        dest: `${SERVER_RES}/css` },
                 { src: 'src/favicon.svg',          dest: SERVER_RES },
-                { src: 'src/css/editor-frame.css', dest: `${SERVER_RES}/css` }
+                { src: 'src/css/editor-frame.css', dest: `${SERVER_RES}/css` },
+                // axe-core (MPL-2.0) for the accessibility check of own CSS in the preview — loaded only on that page, into the preview frame
+                { src: 'node_modules/axe-core/axe.min.js', dest: `${SERVER_RES}/axe` },
+                { src: 'node_modules/axe-core/locales/de.json', dest: `${SERVER_RES}/axe` }
             ],
             hook: 'writeBundle'
         })

@@ -15,7 +15,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   `scripts/docker.sh update-requests on`.
 - Own CSS for experts: under Design → "Edit own CSS", on a page of its own with a preview, admins only and with a switch to
   turn it off. Nothing from other addresses (no `url(`, `@import`, `@font-face`), at most 20 KB. The classes you can rely on
-  and examples are in `docs/en/eigenes-css.md`.
+  and examples are in `docs/en/eigenes-css.md`. The preview is checked for accessibility with the CSS (axe-core,
+  WCAG 2.2 AA); what the CSS adds as problems is shown. Under Accessibility, "Check all pages with own CSS" checks every
+  page the same way.
 
 ## 0.1.1 — 2026-12-18
 

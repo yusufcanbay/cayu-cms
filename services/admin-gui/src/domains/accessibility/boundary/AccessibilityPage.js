@@ -7,12 +7,13 @@ import store from '../../../store/Store.js';
 import { askAiStatus, checkSite, ignoreWord } from '../control/AccessibilityRequests.js';
 import { hintHref, withHints } from '../entity/AccessibilityModel.js';
 import { aiCheckDialog } from './AiCheckDialog.js';
-import { describeHint, hintList, viewName } from './HintList.js';
+import { describeHint, hintList, pagePath, viewName } from './HintList.js';
 import { isAdmin } from '../../../shared/session.js';
 import './StatementSection.js';
 import './SignLanguageSection.js';
 import './AiSettingsSection.js';
 import './WordsSection.js';
+import './CustomCssCheck.js';
 
 /**
  * Accessibility of the whole website: the pages whose content has hints, each hint with the way to its place in the
@@ -71,6 +72,7 @@ class AccessibilityPage extends BaseElement {
                 <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 ${errorBanner(infoText(error))}
                 ${this._hints()}
+                ${isAdmin() ? html`<cayu-custom-css-check></cayu-custom-css-check>` : ''}
                 ${ai.enabled && !checking && pages.length ? this._aiPages(pages) : ''}
                 ${isAdmin() ? html`<cayu-accessibility-words></cayu-accessibility-words>
                     <cayu-statement></cayu-statement><cayu-sign-language></cayu-sign-language><cayu-ai-settings></cayu-ai-settings>` : ''}
@@ -111,10 +113,6 @@ class AccessibilityPage extends BaseElement {
 
 customElements.define('cayu-accessibility-page', AccessibilityPage);
 
-/** Address of a page as people see it: "/kontakt/", the home page "/". */
-function pagePath(slug) {
-    return slug ? `/${slug}/` : '/';
-}
 
 /** German and English need the singular for one page and one hint ("1 Seite mit 1 Hinweis"); several hints always mean "Hinweisen". */
 function summaryText(pages, hints) {

@@ -49,10 +49,12 @@ class DesignPage extends BaseElement {
         const { preview, savedAt } = this.state;
         const frame = this.querySelector('.cayu-design__frame');
         const key = `${preview.pageId}|${preview.view}|${savedAt}`;
-        if (!frame || !preview.pageId || key === this._previewKey) {
+        // the same page shown, unless the frame is a new one: the router may use this element again, its frame drawn anew while loading
+        if (!frame || !preview.pageId || (key === this._previewKey && frame === this._previewFrame)) {
             return;
         }
         this._previewKey = key;
+        this._previewFrame = frame;
         if (!frame.dataset.wired) {
             frame.dataset.wired = 'true';
             frame.addEventListener('load', () => this._stayInPreview(frame.contentDocument));
