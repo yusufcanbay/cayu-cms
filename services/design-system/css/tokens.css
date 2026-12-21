@@ -352,7 +352,7 @@
     --md-sys-color-secondary: #475e8c;
     --md-sys-color-on-secondary: #ffffff;
     --md-sys-color-secondary-container: #b2c9fe;
-    --md-sys-color-on-secondary-container: #3d5481;
+    --md-sys-color-on-secondary-container: #334b77; /* M3 tone 32 instead of 36: still 4.5:1 under the hover and pressed layers (buttonStateContrast.test.js) */
     --md-sys-color-tertiary: #9e4300;
     --md-sys-color-on-tertiary: #ffffff;
     --md-sys-color-tertiary-container: #c55500;

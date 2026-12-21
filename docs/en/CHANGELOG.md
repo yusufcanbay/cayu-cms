@@ -7,6 +7,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 ## Unreleased
 
+- Admin: the text on light buttons is a little darker and stays easy to read under the mouse pointer and while clicking
+  (contrast 4.5:1 after WCAG 2.2 AA in every state).
 - Fixes arrive by themselves at night (new installations): only fixes of the running version, with backup and way back; a
   version that fails is not tried again. Turn on and off: `scripts/docker.sh auto-update on|off`.
 - Settings → "Version" shows which version runs and what is new. New features arrive when an admin chooses "Update now"; the

@@ -5,6 +5,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 
 ## Unveröffentlicht
 
+- Verwaltung: die Schrift auf hellen Knöpfen ist etwas dunkler und bleibt auch unter dem Mauszeiger und beim Klicken gut
+  lesbar (Kontrast 4,5:1 nach WCAG 2.2 AA in jedem Zustand).
 - Fehlerkorrekturen kommen nachts von selbst (neue Installationen): nur Korrekturen der laufenden Version, mit Sicherung und
   Rückweg; eine Version, die nicht klappt, wird nicht noch einmal versucht. Ein- und ausschalten: `scripts/docker.sh auto-update on|off`.
 - Unter Einstellungen → „Version“ steht, welche Version läuft und was neu ist. Neue Funktionen kommen, wenn eine Admin-Person
