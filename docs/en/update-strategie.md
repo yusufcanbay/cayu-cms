@@ -37,6 +37,11 @@ newest released version (tag `v0.1.0` …) and switches to it, never back to an 
 right away. `main` (demo, development, every installation from before): every new commit as before. Switch:
 `scripts/docker.sh channel release|main`. Release: `scripts/release.sh 0.1.0` (image, then tag; a part in the CHANGELOG is needed).
 
+**Automatic fixes (2026-12-21, part 3 of #25):** `scripts/docker.sh auto-update` runs every night at 4:15 (after the backup at
+3:30, crontab; `install.sh` turns it on, `auto-update on|off`). Only in channel `release` and only fixes of the running version
+(`0.1.0` → `0.1.2`, never `0.2.0`), with the whole safe process below. If an update fails, the version goes to
+`docker/update-failed` and is not tried again at night — `scripts/docker.sh update` by hand still works. Log: `backups/update.log`.
+
 ### 2. A safe update process
 
 `scripts/docker.sh update` (and later automatically) always does the same:

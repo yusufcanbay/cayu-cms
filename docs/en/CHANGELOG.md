@@ -7,7 +7,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 ## Unreleased
 
-Nothing yet.
+- Fixes arrive by themselves at night (new installations): only fixes of the running version, with backup and way back; a
+  version that fails is not tried again. Turn on and off: `scripts/docker.sh auto-update on|off`.
 
 ## 0.1.1 — 2026-12-18
 

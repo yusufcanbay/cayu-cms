@@ -294,6 +294,9 @@ if command -v crontab > /dev/null; then
     { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh backup" || true
       echo "30 3 * * * cd '$PWD' && scripts/docker.sh backup 14 >> backups/backup.log 2>&1"
     } | crontab -
+    # and the fixes of the installed version every night after it (scripts/docker.sh auto-update) — for a school without IT the normal case
+    scripts/docker.sh auto-update on > /dev/null
+    backupNote="$backupNote Fehlerkorrekturen kommen nachts automatisch (aus: scripts/docker.sh auto-update off)."
 else
     backupNote="Keine automatische Sicherung (crontab fehlt) — von Hand: scripts/docker.sh backup"
 fi

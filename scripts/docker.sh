@@ -4,6 +4,7 @@
 #   scripts/docker.sh up      build core (inside Docker) and start (default)
 #   scripts/docker.sh update  the newest version, safely: backup first, back to it if the new one is not ready (--no-pull: the code here)
 #   scripts/docker.sh channel [release|main]   which code an update brings: released versions or every new commit (shows it without a value)
+#   scripts/docker.sh auto-update on|off   every night the fixes of the running version (v0.1.0 → v0.1.1, channel release); without a value: that run
 #   scripts/docker.sh admin-access on|off   admin reachable from everywhere / only from private networks
 #   scripts/docker.sh demo    fill with demo content (start first)
 #   scripts/docker.sh logs    follow core's log
@@ -267,6 +268,30 @@ current_version() {
     git describe --tags --exact-match HEAD 2> /dev/null || git rev-parse --short HEAD
 }
 
+# Automatic updates at night (scripts/docker.sh auto-update): only fixes of the version running here — v0.1.0 → v0.1.2, never v0.2.0 (new
+# features need a person, project_md/update-strategie.md §4). A version whose update failed is written to this file and not tried again.
+UPDATE_FAILED=docker/update-failed
+# 4:15 every night: after the nightly backup at 3:30 (install.sh), when hardly anyone edits
+AUTO_UPDATE_TIME="15 4 * * *"
+# the crontab line of this folder (other websites of the server keep theirs)
+auto_update_line() {
+    echo "$AUTO_UPDATE_TIME cd '$PWD' && scripts/docker.sh auto-update >> backups/update.log 2>&1"
+}
+
+# the newest fix of the version running here that was not tried in vain, or nothing: tags v<major>.<minor>.<patch> of the same major and
+# minor as the newest version in the code here (✓ v0.1.0 → v0.1.3, ✗ v0.2.0, ✗ v0.1.3 in update-failed)
+patch_release() {
+    local base series newest
+    base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD 2> /dev/null) || return 0
+    series=${base%.*}
+    newest=$(git tag -l "$series.*" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF -f <(cat "$UPDATE_FAILED" 2> /dev/null; echo "$base") \
+        | head -1 || true)
+    # only a newer one: a fix contains the version running here
+    if [ -n "$newest" ] && git merge-base --is-ancestor HEAD "$newest^{commit}" && [ "$(git rev-parse "$newest^{commit}")" != "$(git rev-parse HEAD)" ]; then
+        echo "$newest"
+    fi
+}
+
 # Before version 0.1 the steps V1 to V13 of the database became one V1 (services/core/src/main/resources/db/migration). A database that ran them
 # keeps its tables — they are the same — only Flyway's list of steps is told: V1 with the checksum of the new file, V2 to V13 gone. Without this
 # Flyway would stop core ("checksum mismatch"). Only a database at exactly V13 (older ones would lack tables): else update to 9266e2f1 first.
@@ -502,7 +527,8 @@ case "${1:-up}" in
                 release)
                     # --force: a tag moved on the server (should not happen) is taken as it is there
                     git fetch --quiet --tags --force origin
-                    release=$(newest_release)
+                    # auto-update names the version (a fix only), else the newest
+                    release=${CAYU_UPDATE_TO:-$(newest_release)}
                     if [ -z "$release" ]; then
                         echo "Es gibt noch keine freigegebene Version (Tag v…) — nichts zu tun." >&2
                         exit 1
@@ -621,6 +647,45 @@ case "${1:-up}" in
         else
             echo "Kanal main: Updates bringen jeden neuen Stand. Jetzt umsteigen: git checkout main && scripts/docker.sh update"
         fi
+        ;;
+    auto-update)
+        # on|off: the nightly run in the crontab of this user; without a value: the nightly run itself (patch_release, above)
+        case "${2:-}" in
+            on|off)
+                command -v crontab > /dev/null || { echo "crontab fehlt — automatische Updates gehen hier nicht." >&2; exit 1; }
+                { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh auto-update" || true
+                  [ "$2" = on ] && auto_update_line
+                } | crontab -
+                if [ "$2" = on ]; then
+                    echo "Automatische Updates an: jede Nacht die Fehlerkorrekturen der laufenden Version (Kanal release), Protokoll backups/update.log."
+                else
+                    echo "Automatische Updates aus — von Hand: scripts/docker.sh update"
+                fi
+                exit 0
+                ;;
+            "") ;;
+            *) echo "usage: scripts/docker.sh auto-update [on|off]" >&2; exit 1 ;;
+        esac
+        echo "== $(date '+%Y-%m-%d %H:%M') automatisches Update"
+        # every commit (main) is for development and the demo: a person updates there
+        if [ "$(channel)" != release ]; then
+            echo "Kanal $(channel): automatische Updates nur im Kanal release — nichts zu tun."
+            exit 0
+        fi
+        git fetch --quiet --tags --force origin
+        fix=$(patch_release)
+        if [ -z "$fix" ]; then
+            echo "Keine neue Fehlerkorrektur für $(current_version)."
+            exit 0
+        fi
+        echo "Fehlerkorrektur $fix für $(current_version) — Update mit Sicherung und Rückweg …"
+        if CAYU_UPDATE_TO="$fix" "$SELF" update; then
+            exit 0
+        fi
+        # never again at night: a person looks first (scripts/docker.sh update tries it by hand)
+        echo "$fix" >> "$UPDATE_FAILED"
+        echo "Update auf $fix fehlgeschlagen — wird nachts nicht noch einmal versucht (Liste: $UPDATE_FAILED)." >&2
+        exit 1
         ;;
     admin-access)
         case "${2:-}" in

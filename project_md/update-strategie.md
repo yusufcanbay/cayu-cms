@@ -35,6 +35,12 @@ neueste freigegebene Version (Tag `v0.1.0` …) und wechselt dorthin, nie zurüc
 die neueste Version. `main` (Demo, Entwicklung, alle Installationen von vorher): jeder neue Commit wie bisher. Umschalten:
 `scripts/docker.sh channel release|main`. Freigeben: `scripts/release.sh 0.1.0` (Image, dann Tag; Abschnitt im CHANGELOG nötig).
 
+**Automatische Fehlerkorrekturen (21.12.2026, Teil 3 von #25):** `scripts/docker.sh auto-update` läuft jede Nacht um 4:15
+(nach der Sicherung um 3:30, crontab; `install.sh` schaltet es ein, `auto-update on|off`). Nur im Kanal `release` und nur
+Fehlerkorrekturen der laufenden Version (`0.1.0` → `0.1.2`, nie `0.2.0`), mit dem ganzen sicheren Ablauf unten. Klappt ein
+Update nicht, kommt die Version nach `docker/update-failed` und wird nachts nicht noch einmal versucht — von Hand geht
+`scripts/docker.sh update` weiter. Protokoll: `backups/update.log`.
+
 ### 2. Ein sicherer Update-Ablauf
 
 `scripts/docker.sh update` (und später automatisch) macht immer dasselbe:
