@@ -61,9 +61,10 @@ public class ExportService {
 
     /**
      * The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. 9: the registration of a date
-     * may have {@code "waitlist"} (ticket #42); older versions read as without one (RegistrationDto) — nothing to change.
+     * may have {@code "waitlist"} (ticket #42); older versions read as without one (RegistrationDto) — nothing to change. 10: the setting
+     * {@code "customCss"} (own CSS for experts, ticket #20); older versions have none — nothing to change.
      */
-    static final int FORMAT_VERSION = 9;
+    static final int FORMAT_VERSION = 10;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */
@@ -73,6 +74,8 @@ public class ExportService {
      * made from its footer menu, short text and social media links, as on the website it came from. Nothing else to change.
      */
     static final int WITHOUT_FOOTER = 7;
+    /** The last version without the own CSS of experts (ticket #20): such an export says nothing about it — the own CSS here stays. */
+    static final int WITHOUT_CUSTOM_CSS = 9;
 
     /** Settings that belong to this installation, not to the content: never exported. */
     private static final Set<String> INSTALLATION_ONLY = Set.of(MailSettingsService.KEY, AiSettingsService.KEY, SignInWays.KEY, OidcSettingsService.KEY);
@@ -83,7 +86,7 @@ public class ExportService {
 
             content.json — alle Inhalte als JSON:
               contentVersion Version des Formats der Blöcke (content, publishedContent, pageTemplates)
-              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media); footer = Fußzeile
+              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media, customCss = eigenes CSS); footer = Fußzeile
                              als Entwurf, footerPublished = die Fußzeile online: blocks (wie die Blöcke einer Seite), legal
                              (Seiten-Id von Impressum, Datenschutz, Barrierefreiheitserklärung), columns, social
               pages          Seiten und Beiträge; translations = je Sprachansicht (z. B. "de", "en",

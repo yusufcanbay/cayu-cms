@@ -105,6 +105,11 @@ export const loadDesign = () => call('GET', '/api/admin/settings/design');
 
 export const saveDesign = (design) => call('PUT', '/api/admin/settings/design', design);
 
+/** Own CSS for experts (ticket #20): { css, active }. */
+export const loadCustomCss = () => call('GET', '/api/admin/settings/custom-css');
+
+export const saveCustomCss = (customCss) => call('PUT', '/api/admin/settings/custom-css', customCss);
+
 export const createUser = (name, role) => call('POST', '/api/admin/users', { name, role });
 
 export const deleteUser = (id) => call('DELETE', `/api/admin/users/${id}`);

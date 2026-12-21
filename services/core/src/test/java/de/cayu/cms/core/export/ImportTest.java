@@ -61,6 +61,9 @@ class ImportTest {
     /** The last version of the export without the footer of blocks (ExportService.WITHOUT_FOOTER). */
     private static final int WITHOUT_FOOTER = 7;
     private static final String FOOTER = "/api/admin/footer";
+    /** The last version of the export without own CSS (ExportService.WITHOUT_CUSTOM_CSS). */
+    private static final int WITHOUT_CUSTOM_CSS = 9;
+    private static final String CUSTOM_CSS = "/api/admin/settings/custom-css";
 
     /** The website of the other tests — an import replaces it, so it is brought back afterwards. */
     private byte[] before;
@@ -406,6 +409,30 @@ class ImportTest {
         this.imported(this.changed(export, content -> content.put("version", WITHOUT_FOOTER))).statusCode(200);
         assertThat(TestSettings.get(FooterJson.DRAFT)).isNull();
         assertThat(TestSettings.get(FooterJson.PUBLISHED)).isNull();
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theOwnCssComesBackCheckedAnExportWithoutItEmptiesItAnOlderOneLeavesIt() throws IOException {
+        final String css = "a { color: red; }";
+        given().contentType(ContentType.JSON).body(Map.of("css", css, "active", true)).when().put(CUSTOM_CSS).then().statusCode(200);
+        final byte[] export = this.exported("");
+        given().contentType(ContentType.JSON).body(Map.of("css", "", "active", false)).when().put(CUSTOM_CSS).then().statusCode(200);
+
+        this.imported(export).statusCode(200);
+        given().when().get(CUSTOM_CSS).then().statusCode(200).body("css", is(css)).body("active", is(true));
+        // a hand-made file with what the admin would refuse
+        this.imported(this.changed(export, content -> ((ObjectNode) content.path("settings").path("customCss")).put("css", "@import 'x.css';")))
+                .statusCode(400).body("code", is("import.badExport"));
+        // written before there was own CSS: it says nothing about it, the own CSS here stays
+        this.imported(this.changed(export, content -> {
+            content.put("version", WITHOUT_CUSTOM_CSS);
+            content.withObjectProperty("settings").remove("customCss");
+        })).statusCode(200);
+        given().when().get(CUSTOM_CSS).then().statusCode(200).body("css", is(css));
+        // a website without own CSS: the imported one looks as it did there
+        this.imported(this.changed(export, content -> content.withObjectProperty("settings").remove("customCss"))).statusCode(200);
+        given().when().get(CUSTOM_CSS).then().statusCode(200).body("css", is("")).body("active", is(false));
     }
 
     @Test

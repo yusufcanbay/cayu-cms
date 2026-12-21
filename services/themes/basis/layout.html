@@ -51,6 +51,9 @@
 <link rel="stylesheet" href="{assetBase}design-system/css/tokens.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}design.css?v={assetVersion}">
 <link rel="stylesheet" href="{assetBase}theme.css?v={assetVersion}">
+{#if customCss}
+<link rel="stylesheet" href="{assetBase}custom.css?v={assetVersion}">
+{/if}
 {#for script in scripts}
 <script src="{assetBase}{script}?v={assetVersion}" defer></script>
 {/for}

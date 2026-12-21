@@ -13,6 +13,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   server backs up first and goes back by itself if something fails. A new version and a failed update also come by mail.
   Existing installations: once `scripts/docker.sh channel release`, `scripts/docker.sh auto-update on` and
   `scripts/docker.sh update-requests on`.
+- Own CSS for experts: under Design → "Edit own CSS", on a page of its own with a preview, admins only and with a switch to
+  turn it off. Nothing from other addresses (no `url(`, `@import`, `@font-face`), at most 20 KB. The classes you can rely on
+  and examples are in `docs/en/eigenes-css.md`.
 
 ## 0.1.1 — 2026-12-18
 

@@ -14,6 +14,8 @@ public final class SiteAssets {
     public static final String DESIGN_CSS = "design.css";
     /** The stylesheet of the theme, with the one it builds on — the file in the theme and below {@code assets/} of the website. */
     public static final String THEME_CSS = "theme.css";
+    /** The own CSS of the experts (ticket #20), after the theme — only while switched on; the preview serves the stored one under the same name. */
+    public static final String CUSTOM_CSS = "custom.css";
     /** The only script of the public site, on the search page. */
     static final String SEARCH_SCRIPT = "search.js";
     /** Steps and conditions of forms — only on pages with such a form. */

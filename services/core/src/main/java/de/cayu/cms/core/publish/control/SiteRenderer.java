@@ -154,6 +154,9 @@ public class SiteRenderer {
         files.put(ASSETS + SiteAssets.FORMS_SCRIPT, this.themes.readAsset(SiteAssets.FORMS_SCRIPT));
         final String designCss = this.layout.designCss(model.design());
         files.put(ASSETS + SiteAssets.DESIGN_CSS, this.utf8(designCss));
+        if (model.customCss() != null) {
+            files.put(ASSETS + SiteAssets.CUSTOM_CSS, this.utf8(model.customCss()));
+        }
         final MediaFile logo = this.layout.logo(model);
         files.putAll(this.media.icons(logo, model.siteName(), designCss));
         if (logo != null) {

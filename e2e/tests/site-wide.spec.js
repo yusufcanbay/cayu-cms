@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAllComponentsPage, removeAllComponentsPage } from '../support/components.js';
-import { chooseSignLanguage, createPage, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, loadStoredFooter, publishPage, resetMailServer, restoreFooter, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
+import { chooseSignLanguage, createPage, loadCustomCss, saveCustomCss, createPageWith, loadAiSettings, saveAiSettings, deleteForm, deleteMedia, deletePage, deleteStatement, findMediaByName, findPageBySlug, loadDesign, loadMenu, loadPage, loadSignLanguage, loadSite, loadStatement, loadStoredFooter, publishPage, resetMailServer, restoreFooter, saveDesign, saveMenu, savePage, saveSite, saveStatement, uniqueSlug, uploadMedia } from '../support/api.js';
 import { phoneMp4 } from '../support/videos.js';
 import { png } from '../support/images.js';
 import { palettes } from '../../services/design-system/js/sitePalette.js';
@@ -1982,5 +1982,66 @@ test('wordPressExportBecomesATemplateAndTheWebsiteStays', async ({ page, request
                 await request.delete(`/api/admin/site-templates/${template.key}`);
             }
         }
+    }
+});
+
+// Ticket #20: own CSS on a page of its own beside the design — checked when saved, shown in the preview before, loaded by the website after the theme
+test('ownCssIsCheckedPreviewedAndLoadedAfterTheTheme', async ({ page, request }) => {
+    const before = await loadCustomCss();
+    // a width no theme uses, so the preview shows it is this rule
+    const rule = '.cayu-main { border-top: 7px solid rgb(1, 2, 3); }';
+    try {
+        await saveCustomCss({ css: '', active: false });
+        await page.goto('/admin/design');
+        await expect(page.getByText('Ausgeschaltet. Nur für Fachleute, die CSS kennen.')).toBeVisible();
+        await page.getByRole('link', { name: 'Eigenes CSS bearbeiten' }).click();
+        await expect(page).toHaveURL(/\/admin\/design\/css$/);
+        await expect(page.getByRole('heading', { name: 'Eigenes CSS (für Fachleute)' })).toBeVisible();
+        await expect(page.locator('.cayu-design__frame')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        // Tab indents inside the field, Escape and then Tab leave it
+        const field = page.getByLabel('CSS', { exact: true });
+        await field.click();
+        await page.keyboard.press('Tab');
+        await expect(field).toHaveValue('    ');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Tab');
+        await expect(field).not.toBeFocused();
+
+        // a rule that loads something from elsewhere: refused with its line, the cursor goes there
+        await field.fill(`${rule}\n@import 'fremd.css';`);
+        await page.getByLabel('Eigenes CSS verwenden').check();
+        await page.getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByText('Zeile 2: „@import“ ist nicht erlaubt.', { exact: false })).toBeVisible();
+        await expect(field).toBeFocused();
+        expect((await request.get('/assets/custom.css')).status()).toBe(404);
+
+        // shown in the preview before it is saved
+        await field.fill(rule);
+        await page.getByRole('button', { name: 'Vorschau aktualisieren' }).click();
+        const main = page.frameLocator('.cayu-design__frame').locator('.cayu-main');
+        await expect.poll(() => main.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('7px');
+
+        await page.getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByText('Gespeichert. Die Website nutzt jetzt Ihr eigenes CSS.')).toBeVisible();
+        expect(await (await request.get('/assets/custom.css')).text()).toBe(rule);
+        const home = await (await request.get('/')).text();
+        expect(home.indexOf('/assets/custom.css?v=')).toBeGreaterThan(home.indexOf('/assets/theme.css?v='));
+
+        // leaving with changes not saved asks first
+        await field.fill(`${rule}\n.cayu-footer { }`);
+        await page.getByRole('link', { name: '← Zurück zu Design' }).click();
+        const leave = page.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+        await leave.getByRole('button', { name: 'Abbrechen' }).click();
+        await expect(page).toHaveURL(/\/admin\/design\/css$/);
+        await page.getByRole('link', { name: '← Zurück zu Design' }).click();
+        await page.getByRole('alertdialog', { name: 'Änderungen verwerfen?' }).getByRole('button', { name: 'Verlassen' }).click();
+        await expect(page).toHaveURL(/\/admin\/design$/);
+        await expect(page.getByText('Eingeschaltet: Die Website nutzt Ihr eigenes CSS.')).toBeVisible();
+        // what was saved stays
+        expect(await (await request.get('/assets/custom.css')).text()).toBe(rule);
+    } finally {
+        await saveCustomCss(before);
     }
 });

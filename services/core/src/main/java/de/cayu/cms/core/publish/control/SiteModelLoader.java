@@ -64,6 +64,7 @@ import de.cayu.cms.core.publish.control.SiteModel.MenuLink;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteModel.PostLink;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.CustomCss;
 import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -127,6 +128,12 @@ public class SiteModelLoader {
      */
     @WithSession
     Uni<SiteModel> load(final long sequence, final boolean drafts) {
+        // the own CSS of the experts (ticket #20) first, as far as it is switched on — in the editor preview too, as on the website
+        final Uni<SiteSetting> customCss = this.siteSettingsService.find(CustomCss.KEY);
+        return customCss.flatMap(setting -> this.loadWith(sequence, drafts, CustomCss.active(setting)));
+    }
+
+    private Uni<SiteModel> loadWith(final long sequence, final boolean drafts, final String customCss) {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.loadSettings(), this.pageRepository.findWithTranslations(drafts),
                         this.menuItemRepository.findByMenu(Menu.MAIN), this.menuItemRepository.findByMenu(Menu.FOOTER),
@@ -134,7 +141,7 @@ public class SiteModelLoader {
                         this.registrationRepository.listConfirmed(), this.siteSettingsService.find(drafts ? FooterJson.DRAFT : FooterJson.PUBLISHED))
                 .usingConcurrencyOf(1)
                 .with((settings, pages, main, footer, media, forms, events, confirmed, stored) -> this.toModel(sequence, settings, pages, main, footer, media,
-                        forms, calendar(events, confirmed, drafts), drafts, stored));
+                        forms, calendar(events, confirmed, drafts), drafts, stored, customCss));
     }
 
     private Uni<Settings> loadSettings() {
@@ -229,7 +236,7 @@ public class SiteModelLoader {
     private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
                               final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
                               final List<Form> forms, final List<CalendarEvents.CalendarEvent> events, final boolean drafts,
-                              final SiteSetting storedFooter) {
+                              final SiteSetting storedFooter, final String customCss) {
         final SiteSetting site = settings.site();
         final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
@@ -308,7 +315,8 @@ public class SiteModelLoader {
                 .setSocial(socialOf(settings, storedFooter, drafts))
                 .setFooter(footerParts)
                 .setFooterColumns(footerColumns(storedFooter))
-                .setFooterTone(footerTone(storedFooter));
+                .setFooterTone(footerTone(storedFooter))
+                .setCustomCss(customCss);
     }
 
     /**

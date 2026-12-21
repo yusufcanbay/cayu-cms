@@ -26,6 +26,7 @@ import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.setting.control.CustomCss;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.social.control.SocialService;
@@ -60,6 +61,7 @@ class AuditEntityTest {
             Map.entry(SignInWays.class.getSimpleName(), List.of(SignInWays.KEY)),
             Map.entry(OidcSettingsService.class.getSimpleName(), List.of(OidcSettingsService.KEY)),
             Map.entry(FrameSettings.class.getSimpleName(), List.of(FrameSettings.KEY)),
+            Map.entry(CustomCss.class.getSimpleName(), List.of(CustomCss.KEY)),
             Map.entry(FooterService.class.getSimpleName(), List.of(FooterJson.DRAFT, FooterJson.PUBLISHED)),
             Map.entry(RegistrationSettings.class.getSimpleName(), List.of(RegistrationSettings.KEY)));
 

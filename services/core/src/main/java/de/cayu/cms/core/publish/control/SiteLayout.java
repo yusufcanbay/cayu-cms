@@ -91,6 +91,7 @@ public class SiteLayout {
         final TemplateInstance instance = layout.instance()
                 .data(TemplateData.ASSET_BASE, mode.assetBase())
                 .data(TemplateData.ASSET_VERSION, this.assetVersion(model))
+                .data(TemplateData.CUSTOM_CSS, model.customCss() != null)
                 // scripts only where needed: search page, forms with steps or conditions
                 .data(TemplateData.SCRIPTS, List.of())
                 .data(TemplateData.SEARCH_HREF, this.themes.hasSearch(this.themes.themeOf(model)) ? SiteViews.paths(model).search(view) : null)
@@ -445,7 +446,8 @@ public class SiteLayout {
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
                 this.themes.readAsset(SiteThemes.TOKENS_CSS), this.themes.themeCss(key),
                 this.themes.readAsset(SiteAssets.SEARCH_SCRIPT), this.themes.readAsset(SiteAssets.FORMS_SCRIPT)));
-        return this.sha256(utf8(themeHash), utf8(this.designCss(model.design()))).substring(0, 12);
+        final String custom = model.customCss() != null ? model.customCss() : "";
+        return this.sha256(utf8(themeHash), utf8(this.designCss(model.design())), utf8(custom)).substring(0, 12);
     }
     private String sha256(final byte[]... parts) {
         try {

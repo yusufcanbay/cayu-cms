@@ -9,6 +9,7 @@ import DESIGN_CHOICES from '../../../../../design-system/design-choices.json' wi
 import { markColor } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../entity/PreviewLinks.js';
 import { openDesign, saveDesignDraft } from '../control/DesignRequests.js';
+import { loadCustomCss } from '../control/CustomCssRequests.js';
 import { designChanged, previewMoved } from '../entity/DesignSlice.js';
 import { accentColors, colorMoods, mainColors } from './ColorChoices.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
@@ -33,12 +34,14 @@ const LOGO_WIDTH = 480;
  */
 class DesignPage extends BaseElement {
     extractState(state) {
-        return { ...state.design, design: state.design.draft, site: state.site.site, pages: state.pages.list, home: state.site.homePageId };
+        return { ...state.design, design: state.design.draft, site: state.site.site, pages: state.pages.list, home: state.site.homePageId,
+            customCss: state.customCss.saved };
     }
 
     connectedCallback() {
         super.connectedCallback();
         store.dispatch(openDesign());
+        store.dispatch(loadCustomCss());
     }
 
     /** The preview again when it shows another page or view, or the design was saved (the server draws it with the saved one). */
@@ -122,7 +125,7 @@ class DesignPage extends BaseElement {
     }
 
     view() {
-        const { loading, design, colors, themes, preview, saving, message, error } = this.state;
+        const { loading, design, colors, themes, preview, saving, message, error, customCss } = this.state;
         if (loading) {
             return spinner();
         }
@@ -246,6 +249,14 @@ class DesignPage extends BaseElement {
                             <span class="pf-checkbox__box" aria-hidden="true"></span>
                             <span class="pf-checkbox__label">${get('design.showName')}</span>
                         </label>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group" aria-describedby="cayu-design-css-hint">
+                        <legend class="pf-section__title">${get('design.css.title')}</legend>
+                        <span class="pf-hint" id="cayu-design-css-hint">${get(customCss?.active ? 'design.css.stateOn' : 'design.css.stateOff')}</span>
+                        <div class="cayu-panel__actions">
+                            <a class="pf-btn pf-btn--outlined" href="/admin/design/css">${get('design.css.edit')}</a>
+                        </div>
                     </fieldset>
 
                     <div class="pf-page__footer-actions">

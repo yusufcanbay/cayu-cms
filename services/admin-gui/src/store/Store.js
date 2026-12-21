@@ -33,6 +33,7 @@ import site from '../domains/settings/entity/SiteSlice.js';
 import review from '../domains/review/entity/ReviewSlice.js';
 import reviewSettings from '../domains/review/entity/ReviewSettingsSlice.js';
 import frameSettings from '../domains/settings/entity/FrameSettingsSlice.js';
+import customCss from '../domains/design/entity/CustomCssSlice.js';
 import extensions from '../domains/extensions/entity/ExtensionsSlice.js';
 import users from '../domains/users/entity/UsersSlice.js';
 import signInWays from '../domains/users/entity/SignInWaysSlice.js';
@@ -49,6 +50,7 @@ const store = configureStore({
         aiSettings,
         audit,
         country,
+        customCss,
         design,
         editor,
         events,

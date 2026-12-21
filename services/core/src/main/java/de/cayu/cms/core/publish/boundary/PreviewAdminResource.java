@@ -27,6 +27,7 @@ import de.cayu.cms.core.publish.control.SiteLayout;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.publish.control.SiteThemes;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.CustomCss;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
@@ -71,7 +72,18 @@ public class PreviewAdminResource {
             final Uni<SiteSetting> found = Uninterrupted.of(lookup);
             return found.map(design -> this.stylesheet(path, design));
         }
+        if (SiteAssets.CUSTOM_CSS.equals(path)) {
+            final Uni<SiteSetting> lookup = this.siteSettingsService.find(CustomCss.KEY);
+            final Uni<SiteSetting> found = Uninterrupted.of(lookup);
+            return found.map(PreviewAdminResource::customStylesheet);
+        }
         return Uni.createFrom().item(() -> PreviewAssets.asset(path));
+    }
+
+    /** The own CSS of the experts as stored, while switched on — else empty (the preview links it only then, a page open since may still ask). */
+    private static Response customStylesheet(final SiteSetting setting) {
+        final String css = CustomCss.active(setting);
+        return Response.ok(css != null ? css : "", PreviewAssets.css()).build();
     }
 
     /**

@@ -7,6 +7,7 @@ import '../domains/registrations/boundary/RegistrationsPage.js';
 import '../domains/menu/boundary/MenuPage.js';
 import '../domains/settings/boundary/SettingsPage.js';
 import '../domains/design/boundary/DesignPage.js';
+import '../domains/design/boundary/CustomCssPage.js';
 import '../domains/users/boundary/UsersPage.js';
 import '../domains/forms/boundary/FormsPage.js';
 import '../domains/forms/boundary/FormBuilderPage.js';
@@ -34,6 +35,7 @@ export class CayuRouter extends Router {
             { path: '/admin/menu',      component: 'cayu-menu-page', action: admin },
             { path: '/admin/settings',  component: 'cayu-settings-page', action: admin },
             { path: '/admin/design',    component: 'cayu-design-page', action: admin },
+            { path: '/admin/design/css', component: 'cayu-custom-css-page', action: admin },
             { path: '/admin/users',     component: 'cayu-users-page', action: admin },
             { path: '/admin/forms',     component: 'cayu-forms-page', action: admin },
             { path: '/admin/forms/:id', component: 'cayu-form-builder-page', action: admin },

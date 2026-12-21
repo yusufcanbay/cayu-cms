@@ -1075,6 +1075,71 @@ cayu-editor-footer-panel {
     background: var(--md-sys-color-surface);
 }
 
+/* Own CSS (ticket #20): the field gets half the width, the code field the rest of the column's height */
+.cayu-design--wide {
+    grid-template-columns: minmax(360px, 1fr) 1fr;
+}
+
+.cayu-design__back {
+    align-self: flex-start;
+}
+
+.cayu-design__code {
+    flex: 1;
+    min-height: 0;
+}
+
+/* Code field (cayu-code-input): line numbers beside the text, both in the same fixed-width font and line height so they stay side by side */
+.cayu-code {
+    display: flex;
+    flex: 1;
+    /* on low windows still room for a few rules: about six lines */
+    min-height: calc(var(--pf-control-height) * 6);
+    border: var(--pf-border-strong);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--md-sys-color-surface-container-lowest);
+    overflow: hidden;
+}
+
+.cayu-code__lines,
+.cayu-code__text {
+    margin: 0;
+    padding: var(--pf-space-3);
+    font: var(--md-sys-typescale-body-medium);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.cayu-code__lines {
+    overflow: hidden;
+    text-align: right;
+    color: var(--md-sys-color-on-surface-variant);
+    background: var(--md-sys-color-surface-container);
+    user-select: none;
+}
+
+.cayu-code__text.pf-input {
+    flex: 1;
+    min-height: 100%;
+    border: 0;
+    border-radius: 0;
+    resize: none;
+    white-space: pre;
+    overflow: auto;
+}
+
+.pf-field--error .cayu-code {
+    border-color: var(--md-sys-color-error);
+}
+
+.cayu-code:focus-within {
+    outline: var(--pf-focus-ring);
+}
+
+/* the ring is on the whole field (numbers and text) */
+.cayu-code__text.pf-input:focus {
+    outline: none;
+}
+
 /* Colour mood: three colours of the variant (main colour, secondary and tertiary container) */
 .cayu-scheme-sketch {
     display: flex;

@@ -47,6 +47,8 @@ public final class TemplateData {
     public static final String VIEW = "view";
     public static final String ASSET_BASE = "assetBase";
     public static final String ASSET_VERSION = "assetVersion";
+    /** Whether the page links assets/custom.css (own CSS of the experts, ticket #20, switched on). */
+    public static final String CUSTOM_CSS = "customCss";
     public static final String SITE_NAME = "siteName";
     public static final String LOGO = "logo";
     /** Whether the page links the website's icons, and whether there is the SVG among them (only without a logo, SiteIcons). */

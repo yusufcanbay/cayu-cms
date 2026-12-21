@@ -65,6 +65,8 @@ public final class SiteModel {
     private int footerColumns = FooterColumns.NONE;
     /** The colour of the footer: light like the page, dark (M3 inverse surface) or black — chosen in the editor, online with the footer. */
     private FooterTone footerTone = FooterTone.LIGHT;
+    /** Own CSS for experts (ticket #20, CustomCss) while switched on, written as assets/custom.css after the theme — null: none. */
+    private String customCss;
 
     public long sequence() {
         return this.sequence;
@@ -309,6 +311,15 @@ public final class SiteModel {
         return this;
     }
 
+    public String customCss() {
+        return this.customCss;
+    }
+
+    public SiteModel setCustomCss(final String customCss) {
+        this.customCss = customCss;
+        return this;
+    }
+
     /** The same website once more, its own object: what is set on the copy does not change this one (a model used for many previews). */
     public SiteModel copy() {
         final SiteModel copy = new SiteModel();
@@ -339,6 +350,7 @@ public final class SiteModel {
         copy.footer = this.footer;
         copy.footerColumns = this.footerColumns;
         copy.footerTone = this.footerTone;
+        copy.customCss = this.customCss;
         return copy;
     }
     /**

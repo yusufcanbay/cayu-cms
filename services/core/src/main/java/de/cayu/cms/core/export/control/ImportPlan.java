@@ -62,9 +62,12 @@ import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.setting.boundary.CustomCssDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
+import de.cayu.cms.core.setting.control.CustomCss;
+import de.cayu.cms.core.setting.control.CustomCssRules;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -102,6 +105,9 @@ public class ImportPlan {
 
     @Inject
     SiteSettingsService siteSettingsService;
+
+    @Inject
+    CustomCss customCssRules;
 
     @Inject
     Validator validator;
@@ -488,11 +494,30 @@ public class ImportPlan {
                 kept.put(key, this.footer(footer, pages, languages));
             }
         }
+        // own CSS for experts (ticket #20): checked like one saved in the admin — a file from CaYu always passes, a hand-made one may not
+        final JsonNode customCss = settings.path(CustomCss.KEY);
+        if (!customCss.isMissingNode()) {
+            kept.put(CustomCss.KEY, this.customCss(customCss));
+        } else if (formatVersion > ExportService.WITHOUT_CUSTOM_CSS) {
+            // the website of the export had none: the own CSS of this one would change how the imported one looks — kept empty and off
+            kept.put(CustomCss.KEY, this.customCssRules.stored(new CustomCssDto("", false)));
+        }
         // after all blocks: older ones bring theirs along
         if (!contentVersion.addresses().list().isEmpty()) {
             kept.put(AddressService.KEY, AddressBook.stored(contentVersion.addresses().list()));
         }
         return kept;
+    }
+
+    /** The own CSS of the export, checked as when saved (CustomCssRules.problem) — breaking a rule refuses the file. */
+    private JsonNode customCss(final JsonNode value) {
+        final CustomCssDto given = this.read(value, CustomCssDto.class);
+        final String css = CustomCssRules.normalized(given.css());
+        if (CustomCssRules.problem(css) != null) {
+            throw this.bad();
+        }
+        final CustomCssDto checked = new CustomCssDto(css, given.active());
+        return this.customCssRules.stored(checked);
     }
 
     /** A footer of the export, checked like one saved in the editor; its legal pages only where they came along. */
