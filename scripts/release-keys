@@ -2,3 +2,7 @@
 # the ones it has already, not the ones the new version brings. One line per key, as ssh-keygen reads it (ALLOWED SIGNERS in man ssh-keygen):
 #   cayu-release namespaces="git" ssh-ed25519 AAAA…
 # Always two: the key scripts/release.sh signs with, and a spare one kept offline. A new key comes with a version signed by one the servers know.
+# the key scripts/release.sh signs with
+cayu-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP5KKBocv8TSlJvPUplsO0lqbl9V1lODjsXZe3ts1BoG
+# the spare one
+cayu-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGzWRUVRJjxNQjIc3qt5ULw5aJUkmaXHlHZA5RrUloYN
