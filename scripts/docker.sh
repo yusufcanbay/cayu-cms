@@ -854,7 +854,7 @@ case "${1:-up}" in
                 "${COMPOSE[@]}" up -d --no-build keycloak >/dev/null
                 "${COMPOSE[@]}" up -d --no-build --force-recreate core >/dev/null
                 wait_core_ready || exit 1
-                echo "Test-Login an: Keycloak unter http://localhost:8180 (Realm cayu-e2e). Danach wieder aus: scripts/docker.sh oidc-test off"
+                echo "Test-Login an: Keycloak unter http://keycloak.localhost:8180 (Realm cayu-e2e). Danach wieder aus: scripts/docker.sh oidc-test off"
                 ;;
             off)
                 docker compose -f docker/docker-compose.yml -f docker/docker-compose.oidc-test.yml rm -sf keycloak >/dev/null 2>&1 || true

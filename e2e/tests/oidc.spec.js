@@ -8,17 +8,24 @@ import { test, expect } from '@playwright/test';
 import { createUser, deleteUser } from '../support/api.js';
 import { violations } from '../support/axe.js';
 
+const BASE = process.env.E2E_URL ?? 'http://localhost:8480';
+const KEYCLOAK = 'http://keycloak.localhost:8180';
+const CONNECT = `${BASE}/api/auth/oidc/connect`;
 const LOGIN = 'Test-Login';
 /** The user at Keycloak of each browser (docker/oidc-test/realm.json): password = name + "-e2e". */
 const KEYCLOAK_USER = { chrome: 'lena', firefox: 'max' };
 
 /**
- * Signs in at Keycloak — unless it still knows the browser (then it sends it straight back). Asked to sign in again (confirming), it shows the
- * name fixed and only asks for the password.
+ * Clicks what leads to the login and signs in at Keycloak — unless it still knows the browser (then it sends it straight back). Asked to sign in
+ * again (confirming), it shows the name fixed and only asks for the password.
  */
-async function signInAtKeycloak(page, user) {
-    await page.waitForURL(/localhost:8180|localhost:8480\/admin/);
-    if (page.url().includes('localhost:8180')) {
+async function signInWith(page, start, user) {
+    // the page the click ends at, after all redirects — the address alone does not tell: it can be the same before and after
+    // (not CaYu's page in between, which only leads on to the login)
+    const landed = page.waitForResponse(response => response.request().isNavigationRequest() && response.ok() && !response.url().startsWith(CONNECT));
+    await start.click();
+    const address = (await landed).url();
+    if (address.startsWith(KEYCLOAK)) {
         await page.locator('#password').waitFor();
         if (await page.locator('#username').count() > 0) {
             await page.locator('#username').fill(user);
@@ -26,6 +33,7 @@ async function signInAtKeycloak(page, user) {
         await page.locator('#password').fill(`${user}-e2e`);
         await page.locator('#kc-login').click();
     }
+    return address;
 }
 
 test.describe('signing in over a login', () => {
@@ -46,8 +54,7 @@ test.describe('signing in over a login', () => {
             await expect(page.getByRole('heading', { name: `Willkommen, ${name}` })).toBeVisible();
             await expect(page.getByRole('link', { name: `Mit ${LOGIN} verbinden` })).toBeVisible();
             expect(await violations(page)).toEqual([]);
-            await page.getByRole('link', { name: `Mit ${LOGIN} verbinden` }).click();
-            await signInAtKeycloak(page, user);
+            await signInWith(page, page.getByRole('link', { name: `Mit ${LOGIN} verbinden` }), user);
             await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
 
             await page.goto('/admin/account');
@@ -61,9 +68,8 @@ test.describe('signing in over a login', () => {
             const confirm = page.getByRole('dialog');
             await expect(confirm.getByRole('button', { name: `Mit ${LOGIN} bestätigen` })).toBeVisible();
             expect(await violations(page)).toEqual([]);
-            await confirm.getByRole('button', { name: `Mit ${LOGIN} bestätigen` }).click();
-            await page.waitForURL(/localhost:8180/);
-            await signInAtKeycloak(page, user);
+            const asked = await signInWith(page, confirm.getByRole('button', { name: `Mit ${LOGIN} bestätigen` }), user);
+            expect(asked).toContain(KEYCLOAK);
             await expect(page).toHaveURL(/\/admin\/account$/);
             await expect(page.getByText('Bestätigt. Bitte wiederholen Sie jetzt, was Sie tun wollten.')).toBeVisible();
             await page.getByRole('button', { name: 'Trennen' }).click();
@@ -74,8 +80,7 @@ test.describe('signing in over a login', () => {
             await page.getByRole('menuitem', { name: 'Abmelden' }).click();
             await expect(page.getByRole('link', { name: `Mit ${LOGIN} anmelden` })).toBeVisible();
             expect(await violations(page)).toEqual([]);
-            await page.getByRole('link', { name: `Mit ${LOGIN} anmelden` }).click();
-            await signInAtKeycloak(page, user);
+            await signInWith(page, page.getByRole('link', { name: `Mit ${LOGIN} anmelden` }), user);
             await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
 
             // the person is gone: the login alone opens nothing
@@ -83,8 +88,7 @@ test.describe('signing in over a login', () => {
             deleted = true;
             await context.clearCookies({ domain: 'localhost', path: '/api' });
             await page.goto('/admin/');
-            await page.getByRole('link', { name: `Mit ${LOGIN} anmelden` }).click();
-            await signInAtKeycloak(page, user);
+            await signInWith(page, page.getByRole('link', { name: `Mit ${LOGIN} anmelden` }), user);
             await expect(page.getByText(`Die Anmeldung mit ${LOGIN} hat nicht geklappt.`)).toBeVisible();
             expect(await violations(page)).toEqual([]);
         } finally {
@@ -100,7 +104,7 @@ test.describe('signing in over a login', () => {
         const card = page.getByRole('region', { name: 'Anmeldung mit einem Login' });
         await expect(card.getByText('Von der Installation vorgegeben.')).toBeVisible();
         await expect(card.getByLabel('Name auf dem Knopf')).toHaveValue(LOGIN);
-        await expect(card.getByLabel('Adresse für den Anbieter')).toHaveValue('http://localhost:8480/api/auth/oidc/callback');
+        await expect(card.getByLabel('Adresse für den Anbieter')).toHaveValue(`${BASE}/api/auth/oidc/callback`);
         await expect(card.getByRole('button', { name: 'Speichern' })).toHaveCount(0);
         expect(await violations(page)).toEqual([]);
     });

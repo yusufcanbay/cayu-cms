@@ -1,26 +1,30 @@
 # Only for the E2E tests of signing in over a login (OIDC, ticket #33): a Keycloak next to CaYu, given to core by the installation (CAYU_OIDC_*).
 # On and off with scripts/docker.sh oidc-test on|off — never on a server: the test user's password is in git.
-# The browser reaches Keycloak at http://localhost:8180, core at http://keycloak:8080; Keycloak names itself by the first (KC_HOSTNAME) and answers
-# core on the second (backchannel dynamic) — so the issuer in the tokens is the same for both.
+# Browser and core reach Keycloak at the same address, http://keycloak.localhost:8180 — CaYu only takes a sign-in from the very issuer it was given
+# (OidcTenantResolver). Browsers take every name ending in .localhost for this machine, core finds it by the alias in the Docker network.
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     environment:
-      KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HOSTNAME: http://keycloak.localhost:8180
+      KC_HTTP_PORT: 8180
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     ports:
       # only this machine
-      - "127.0.0.1:8180:8080"
+      - "127.0.0.1:8180:8180"
+    networks:
+      default:
+        aliases:
+          - keycloak.localhost
     volumes:
       - ./oidc-test/realm.json:/opt/keycloak/data/import/realm.json:ro
     restart: unless-stopped
 
   core:
     environment:
-      CAYU_OIDC_ISSUER: http://keycloak:8080/realms/cayu-e2e
+      CAYU_OIDC_ISSUER: http://keycloak.localhost:8180/realms/cayu-e2e
       CAYU_OIDC_CLIENT_ID: cayu-e2e
       CAYU_OIDC_SECRET: e2e-secret-only-for-tests
       CAYU_OIDC_NAME: Test-Login
