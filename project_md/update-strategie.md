@@ -103,8 +103,8 @@ keins (noch nicht gebaut, Dateien von Hand geändert, kein Netz), bauen sie wie 
 bleiben gleich. Admin-Oberfläche und Java werden nur einmal gebaut (`--platform=$BUILDPLATFORM`), nur die letzte Stufe je
 Prozessor. Eine Version (`scripts/release.sh 0.1.0`) ist ein zweiter Name am selben Image. Andere Registry (GitLab, GitHub):
 `CAYU_IMAGE_REGISTRY` in `docker/.env` und beim Aufruf von `release.sh`. Probe: `scripts/install-test.sh start --clone` (Code von Codeberg mit `.git`, wie ein echter Server). Bei
-`update` prüfen die Server nur noch die Basis, auf der core läuft (Java), nicht die Bau-Images (Node, JDK). Noch offen: Bau
-durch eine CI statt von Hand.
+`update` prüfen die Server nur noch die Basis, auf der core läuft (Java), nicht die Bau-Images (Node, JDK). Der Bau für `main` läuft bei
+GitHub (unten).
 
 **Signierte Versionen (22.12.2026, Teil 1 von #53):** Code, Tags und Images kommen vom selben Ort. Wer das Konto dort übernimmt,
 könnte jedem Server eine eigene „Version“ unterschieben. Darum signiert `scripts/release.sh 0.3.0` den Tag mit einem SSH-Schlüssel,
@@ -136,6 +136,33 @@ keine Updates mehr an; dann muss auf jedem einmal von Hand `scripts/release-keys
 
 Probe: `scripts/release-signature-test.sh` (eine Sekunde, ohne Docker) versucht alles, was jemand statt einer echten Version
 anbieten könnte.
+
+**Tests bei GitHub (22.12.2026, Teil 2 von #53):** Entwickelt wird auf Codeberg. Codeberg überträgt jeden Push nach
+`github.com/yusufcanbay/cayu-cms` (Push-Spiegel), dort laufen die Tests auf fremden Rechnern (`.github/workflows/`):
+
+| Wann | Was |
+|---|---|
+| jeder Push auf `main` | Java-Tests mit Abdeckung, Tests der Verwaltung, Skripte, Signatur-Prüfung. Alles grün: fertiges Image des Commits nach Codeberg |
+| jede Nacht | Browser-Tests in einer frischen Installation (`scripts/e2e-fresh.sh`, läuft genauso zu Hause) |
+| jeden Montag | Mutationstests. Dazu `scripts/java-image-check.sh`: rot, wenn es ein neueres Java-Image gibt als das der letzten Version — dann ist eine Korrektur-Version fällig |
+
+Bei einem Fehler schickt GitHub eine Mail, die Berichte liegen 14 Tage am Lauf („Artifacts“). Auf GitHub wird nichts geändert: der
+nächste Push von Codeberg überschreibt es.
+
+*Was GitHub darf:* Images nach Codeberg legen (Token nur mit „package: write“), mehr nicht. Der Schlüssel zum Signieren kommt nie
+dorthin, Versionen gibt weiter nur ein Mensch am eigenen Rechner frei. Wer GitHub übernimmt, kann Servern im Kanal `main` ein falsches
+Image geben, denen im Kanal `release` nicht: sie nehmen nur das Image mit der signierten Prüfsumme.
+
+*Einmal einrichten:*
+
+1. Codeberg, Projekt → Einstellungen → Spiegel-Einstellungen: Push-Spiegel mit der Adresse
+   `git@github.com:yusufcanbay/cayu-cms.git`, bei der Anmeldung „SSH“ wählen (kein Name, kein Passwort), Haken bei der
+   Synchronisierung nach jedem Commit. Danach den öffentlichen Schlüssel kopieren, den Codeberg dafür erzeugt hat.
+2. GitHub, Projekt → Settings → Deploy keys → Add deploy key: diesen Schlüssel einfügen, Haken bei „Allow write access“. Er gilt nur
+   für dieses Projekt und läuft nicht ab. Dann in Codeberg „Jetzt synchronisieren“.
+3. Codeberg, Token für die Images: Einstellungen (des Kontos) → Anwendungen, nur „package: Lesen und Schreiben“.
+4. GitHub, Projekt → Settings → Secrets and variables → Actions: Secret `CODEBERG_TOKEN` (der aus Schritt 3) und Variable
+   `CODEBERG_USER` (der Benutzername bei Codeberg). Ohne die Variable laufen nur die Tests.
 
 ### 3. Alte Inhalte bleiben gültig
 

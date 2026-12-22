@@ -103,8 +103,8 @@ yet, files changed by hand, no network) they build themselves as before. Rollbac
 are built only once (`--platform=$BUILDPLATFORM`), only the last stage per processor. A version (`scripts/release.sh 0.1.0`) is a
 second name on the same image. Another registry (GitLab, GitHub): `CAYU_IMAGE_REGISTRY` in `docker/.env` and when calling
 `release.sh`. Test: `scripts/install-test.sh start --clone` (code from Codeberg with `.git`, as a real server). On `update`
-the servers only check the base core runs on (Java), not the build images (Node, JDK). Still open: building by a CI instead
-of by hand.
+the servers only check the base core runs on (Java), not the build images (Node, JDK). The build for `main` runs at GitHub
+(below).
 
 **Signed versions (22.12.2026, part 1 of #53):** Code, tags and images come from the same place. Whoever takes over the account there
 could pass off a "version" of their own to every server. So `scripts/release.sh 0.3.0` signs the tag with an SSH key that never leaves
@@ -135,6 +135,32 @@ Each `.pub` file gives one line in `scripts/release-keys`: `cayu-release namespa
 `scripts/release-keys` has to be replaced by hand once on each of them.
 
 Test: `scripts/release-signature-test.sh` (a second, without Docker) tries everything someone could offer instead of a real version.
+
+**Tests at GitHub (22.12.2026, part 2 of #53):** Development happens on Codeberg. Codeberg passes every push on to
+`github.com/yusufcanbay/cayu-cms` (push mirror), where the tests run on other people's computers (`.github/workflows/`):
+
+| When | What |
+|---|---|
+| every push to `main` | Java tests with coverage, tests of the admin, scripts, signature check. All green: ready-made image of the commit to Codeberg |
+| every night | browser tests in a fresh installation (`scripts/e2e-fresh.sh`, runs the same at home) |
+| every Monday | mutation tests. Also `scripts/java-image-check.sh`: red when there is a newer Java image than that of the last version — then a fix version is due |
+
+On a failure GitHub sends a mail, the reports stay with the run for 14 days ("Artifacts"). Nothing is changed on GitHub: the next push
+from Codeberg overwrites it.
+
+*What GitHub may do:* put images on Codeberg (token with "package: write" only), nothing else. The signing key never goes there,
+versions are still released only by a person on their own computer. Whoever takes over GitHub can give a wrong image to servers on
+channel `main`, but not to those on `release`: they only take the image with the signed checksum.
+
+*Setting it up once:*
+
+1. Codeberg, project → Settings → Mirror settings: push mirror with the address `git@github.com:yusufcanbay/cayu-cms.git`, choose
+   "SSH" as authentication (no name, no password), tick syncing after every commit. Then copy the public key Codeberg has created for it.
+2. GitHub, project → Settings → Deploy keys → Add deploy key: paste this key, tick "Allow write access". It counts only for this
+   project and does not expire. Then "Synchronize now" in Codeberg.
+3. Codeberg, token for the images: Settings (of the account) → Applications, only "package: Read and write".
+4. GitHub, project → Settings → Secrets and variables → Actions: secret `CODEBERG_TOKEN` (the one from step 3) and variable
+   `CODEBERG_USER` (the user name at Codeberg). Without the variable only the tests run.
 
 ### 3. Old content stays valid
 

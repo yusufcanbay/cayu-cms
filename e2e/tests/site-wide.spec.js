@@ -1431,7 +1431,7 @@ test('siteNameAndLogoAreChangedInTheHeaderOfAnyPage', async ({ page, request }) 
     const logo = await uploadMedia(`${name}.png`, png(400, 120, [30, 90, 160]), { de: 'Logo' });
     try {
         await saveDesign({ ...design, logoId: null, showName: true });
-        const team = await findPageBySlug('team');
+        const team = await findPageBySlug(SITE.team.replaceAll('/', ''));
         await page.goto(`/admin/pages/${team.id}`);
         const frame = page.frameLocator('.cayu-editor__frame');
 
@@ -1465,7 +1465,7 @@ test('drawingUploadedAsLogoIsShownItselfAndBecomesTheIcon', async ({ page, reque
     let logoId = null;
     try {
         await saveDesign({ ...design, logoId: null, showName: true });
-        const team = await findPageBySlug('team');
+        const team = await findPageBySlug(SITE.team.replaceAll('/', ''));
         await page.goto(`/admin/pages/${team.id}`);
         const frame = page.frameLocator('.cayu-editor__frame');
 

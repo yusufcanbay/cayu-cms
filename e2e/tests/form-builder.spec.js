@@ -87,7 +87,7 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         // a checkbox with a link to a page
         await palette.getByRole('button', { name: 'Ankreuzfeld' }).click();
         await settings.getByLabel(/^Beschriftung/).fill('Ich akzeptiere die');
-        await settings.getByLabel('Seite', { exact: true }).selectOption({ label: 'Impressum' });
+        await settings.getByLabel('Seite', { exact: true }).selectOption(target.id);
         await settings.getByLabel(/^Link-Text/).fill('Teilnahmebedingungen');
         // with a help text below (formatted, the label stays short)
         const hint = settings.getByRole('textbox', { name: /^Hilfetext/ });
@@ -109,7 +109,7 @@ test('noteIsFormattedAndACheckboxLinksAPage', async ({ page, request }) => {
         const fields = (await (await request.get(`/api/admin/forms/${form.id}`)).json()).definition.steps[0].fields;
         expect(fields[1].label.de).toMatch(/^(<p>)?<(b|strong)>Wichtig<\/(b|strong)>: bitte vorher lesen\.(<\/p>)?$/);
         expect(fields[2]).toMatchObject({ type: 'checkbox', linkLabel: { de: 'Teilnahmebedingungen' } });
-        expect(fields[2].linkPageId).toBeTruthy();
+        expect(fields[2].linkPageId).toBe(target.id);
         expect(fields[2].hint.de).toContain('Gilt für alle Kurse.');
         expect(fields[2].hint.de).toContain(`<a href="page:${target.id}" rel="noopener">E2E Kurse</a>`);
     } finally {

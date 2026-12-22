@@ -15,6 +15,8 @@ export default defineConfig({
     timeout: 60_000,
     expect: { timeout: 10_000 },
     workers: 2,
+    // GitHub's computers are slower and shared: once more there, the report still names the test as "flaky"
+    retries: process.env.CI ? 1 : 0,
     reporter: [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: process.env.E2E_URL ?? 'http://localhost:8480',

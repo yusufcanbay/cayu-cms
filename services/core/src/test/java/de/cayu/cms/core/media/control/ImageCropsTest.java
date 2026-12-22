@@ -5,6 +5,9 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -22,6 +25,8 @@ class ImageCropsTest {
     private static final int PHOTO_SIDE = 200;
     /** A zoom for the sections below (1.5×). */
     private static final int ZOOM = 150;
+    /** Longer ago than any other section of the test. */
+    private static final Duration LONG_AGO = Duration.ofHours(1);
 
     @TempDir
     Path dir;
@@ -35,6 +40,8 @@ class ImageCropsTest {
         final ImageCrops.Made first = crops.ensure(id, Crop.of(0, 0, ZOOM));
         // asked again: the same files, made once
         assertThat(crops.ensure(id, Crop.of(0, 0, ZOOM)).file()).isEqualTo(first.file());
+        // clearly the one used longest ago: Linux stamps new files only every few milliseconds, all of these are made within that time
+        Files.setLastModifiedTime(first.file(), FileTime.from(Instant.now().minus(LONG_AGO)));
         // moving the section around in the preview: one more each time
         for (int position = 1; position <= ImageCrops.MAX_PER_MEDIUM; position++) {
             crops.ensure(id, Crop.of(position, 0, ZOOM));

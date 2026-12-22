@@ -69,6 +69,10 @@ node services/design-system/scripts/generate-site-colors.mjs
 
 # E2E (Playwright, gegen Docker — legt eine eigene Test-Website an und räumt sie danach weg, die Inhalte dort bleiben)
 cd e2e && npx playwright test
+scripts/e2e-fresh.sh [forms.spec.js]   # dasselbe in einer Wegwerf-Installation des letzten Commits (eigener Port, das eigene Docker bleibt unberührt)
+
+# Tests bei GitHub (.github/workflows, Codeberg spiegelt dorthin): jeder Push auf main Tests + Image, nachts E2E, montags Mutationstests + Java-Image
+scripts/java-image-check.sh            # läuft die neueste Version noch auf dem neuesten Java-Image? Nein = Korrektur-Version fällig
 ```
 
 ## Projekt-Struktur

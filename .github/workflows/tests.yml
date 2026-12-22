@@ -1,0 +1,88 @@
+# Every push to main: all quick tests, then the ready-made image of the commit for servers on channel main.
+# GitHub is only a mirror of https://codeberg.org/cayu-cms/cayu-cms (project_md/update-strategie.md, "Tests bei GitHub"): Codeberg pushes here, nothing
+# is changed here. The actions are pinned to a commit, not to a tag someone could move. No key for signing versions here, ever.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  # by hand: also builds the image anew, on the newest Java
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    name: Java
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      # WebP versions of images (WebpEncoder), as in docker/Dockerfile
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebp7
+      # with the lower limit of the coverage (services/core/build.gradle)
+      - run: ./gradlew test --no-daemon
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: java-tests
+          path: services/core/build/reports/tests
+          retention-days: 14
+
+  admin-gui:
+    name: Verwaltung und Skripte
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/admin-gui/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: services/admin-gui
+      - run: npm test
+        working-directory: services/admin-gui
+      - run: npm run build
+        working-directory: services/admin-gui
+      - name: Skripte lesbar für Bash
+        run: for script in scripts/*.sh; do bash -n "$script"; done
+      - run: scripts/release-signature-test.sh
+
+  image:
+    name: Fertiges Image für main
+    needs: [java, admin-gui]
+    # only where the access to the registry is set up (Settings → Secrets and variables → Actions) — skipped in a copy of the project
+    if: vars.CODEBERG_USER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # release.sh looks whether the commit is on a branch of origin
+          fetch-depth: 0
+      # the last step of the Dockerfile also runs for ARM
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: Anmelden bei Codeberg
+        env:
+          CODEBERG_USER: ${{ vars.CODEBERG_USER }}
+          # a token that may only write packages
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+        run: docker login codeberg.org -u "$CODEBERG_USER" --password-stdin <<< "$CODEBERG_TOKEN"
+      - run: scripts/release.sh
+      - run: docker logout codeberg.org
+        if: always()

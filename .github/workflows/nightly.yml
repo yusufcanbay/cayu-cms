@@ -1,0 +1,41 @@
+# Every night: the whole of CaYu in real browsers (Playwright), in a fresh installation — see scripts/e2e-fresh.sh, the same runs at home.
+# A failed run sends a mail (GitHub) and keeps the report with pictures under "Artifacts".
+name: Browser-Tests
+
+on:
+  schedule:
+    # 2:17 UTC — not at the full hour, when GitHub is busy and starts late
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Browser-Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium firefox
+        working-directory: e2e
+      - run: scripts/e2e-fresh.sh
+        env:
+          # the usual port: only there the test login (OIDC) works too
+          E2E_HTTP_PORT: 8480
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-tests
+          path: e2e/playwright-report
+          retention-days: 14
