@@ -5,6 +5,11 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## Unreleased
+
+- User guide as a PDF (in German): step by step with pictures, from the first sign-in to the website being online.
+  `scripts/handbook.sh` builds it to match the version, with your own address and contact person if you like.
+
 ## 0.2.0 — 2026-12-22
 
 - "Put the website online" asks first when the legal notice or privacy policy is not filled in yet. Going online still

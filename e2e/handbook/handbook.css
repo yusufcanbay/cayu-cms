@@ -1,0 +1,39 @@
+/* The user guide on paper (A4) — printed by pdf.mjs */
+@page { size: A4; margin: 18mm 18mm 20mm; }
+* { box-sizing: border-box; }
+body { font: 11pt/1.5 "Helvetica Neue", Arial, sans-serif; color: #1b1c22; margin: 0; }
+h1 { font-size: 20pt; line-height: 1.2; color: #00439a; margin: 0 0 4mm; break-before: page; break-after: avoid; }
+h2 { font-size: 14pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 3mm; }
+ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1.2mm; }
+ol a { color: #00439a; }
+.new-page { break-before: page; }
+.small { font-size: 10pt; color: #4a4d5a; }
+
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.cover h1 { break-before: auto; font-size: 34pt; }
+.cover p:not(.small) { font-size: 14pt; }
+
+/* Pictures: how wide on the page, in percent — chosen so that a chapter fills its pages */
+figure { margin: 2mm 0 3mm; break-inside: avoid; }
+figure img { display: block; border: 1px solid #b9bccb; border-radius: 2mm; }
+figcaption { font-size: 9.5pt; color: #4a4d5a; margin-top: 1.5mm; }
+.w15 img { width: 15%; }
+.w25 img { width: 25%; }
+.w30 img { width: 30%; }
+.w50 img { width: 50%; }
+.w55 img { width: 55%; }
+.w60 img { width: 60%; }
+.w65 img { width: 65%; }
+.w80 img { width: 80%; }
+/* only the dialog in the middle of the picture */
+.crop img { object-fit: cover; aspect-ratio: 1; }
+
+.tip, .warn { border-left: 1.5mm solid #005ac1; background: #eef3ff; padding: 3mm 4mm; margin: 4mm 0; border-radius: 1mm; break-inside: avoid; }
+.warn { border-color: #8b5000; background: #fff1e3; }
+.tip p:last-child, .warn p:last-child { margin: 0; }
+
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #cfd2df; padding: 1.6mm 3mm 1.6mm 0; }
+tr { break-inside: avoid; }

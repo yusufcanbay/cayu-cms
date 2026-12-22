@@ -47,6 +47,7 @@ scripts/docker.sh auto-update on|off  # jede Nacht 4:15 die Fehlerkorrekturen de
 scripts/docker.sh update-requests on|off   # Updates aus der Verwaltung (Einstellungen → Version, „Jetzt aktualisieren“): alle 5 Min nachsehen, sicher einspielen
 scripts/docker.sh update              # neue Version sicher: Verwaltung gesperrt, Sicherung, bauen, bereit? sonst automatisch zurück (--no-pull: der Stand hier)
 scripts/update-test.sh                # gutes und kaputtes Update gegen das laufende Docker ausprobieren (Rückweg, Sperre, Inhalte)
+scripts/handbook.sh [Adresse] ["wen fragen"]  # Benutzerbuch als PDF mit Bildern dieser Version → build/handbook/ (Wegwerf-Installation, Text: e2e/handbook/handbook.html)
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)
 scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung ersetzen
 scripts/fetch-backups.sh root@server  # auf dem eigenen Rechner: Sicherungen des Servers nach ~/CaYu-Sicherungen/ holen (nur neue)

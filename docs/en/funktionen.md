@@ -170,11 +170,12 @@ under Settings → Country („Einstellungen → Land“).
 - **Server health in the admin:** database, free space and the last website build at a glance –
   for people who have no access to the server.
 - **Moving and leaving made easy:** export and import of all content, moving from WordPress (see above).
+- **User guide as a PDF (German):** step by step with pictures, from the first sign-in to the website being online
+  (`scripts/handbook.sh` builds it to match the version, with your own address and contact person if you like).
 - **Open source (AGPL):** free to use, forever. Whoever wants can run CaYu themselves – or have it run.
 
 ## What's coming
 
 - Manual testing with screen readers (NVDA, VoiceOver) and an independent BITV test
-- Manual for editors
 - Template for the data processing agreement (DPA/AVV)
 - Release of the first version with source code
