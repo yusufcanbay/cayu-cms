@@ -172,8 +172,9 @@ unter Einstellungen → Land.
 - **Zustand des Servers in der Verwaltung:** Datenbank, freier Platz und der letzte Bau der Website auf einen Blick –
   für Leute, die keinen Zugang zum Server haben.
 - **Umzug und Ausstieg leicht gemacht:** Export und Import aller Inhalte, Umzug von WordPress (siehe oben).
-- **Benutzerbuch als PDF:** Schritt für Schritt mit Bildern, von der ersten Anmeldung bis zur Website, die online ist
-  (`scripts/handbook.sh` baut es passend zur Version, auf Wunsch mit eigener Adresse und Ansprechperson).
+- **Benutzerbuch als PDF (Deutsch und Englisch):** Schritt für Schritt mit Bildern, von der ersten
+  Anmeldung bis zur Website, die online ist (`scripts/handbook.sh` baut es passend zur Version, `--en` auf Englisch, auf
+  Wunsch mit eigener Adresse und Ansprechperson).
 - **Open Source (AGPL):** frei nutzbar, für immer. Wer will, betreibt CaYu selbst – oder lässt es betreiben.
 
 ## Was noch kommt

@@ -7,8 +7,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 ## Unreleased
 
-- User guide as a PDF (in German): step by step with pictures, from the first sign-in to the website being online.
-  `scripts/handbook.sh` builds it to match the version, with your own address and contact person if you like.
+- User guide as a PDF, in German and English: step by step with pictures, from the first sign-in to the
+  website being online. `scripts/handbook.sh --en` builds it to match the version, with your own address and contact person
+  if you like.
 
 ## 0.2.0 — 2026-12-22
 
