@@ -7,6 +7,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 ## Unreleased
 
+- "Put the website online" asks first when the legal notice or privacy policy is not filled in yet. Going online still
+  works, the decision stays yours.
+- The German admin says "Baustein" everywhere in the editor, before some places said "Komponente".
 - Admin: the text on light buttons is a little darker and stays easy to read under the mouse pointer and while clicking
   (contrast 4.5:1 after WCAG 2.2 AA in every state).
 - Fixes arrive by themselves at night (new installations): only fixes of the running version, with backup and way back; a

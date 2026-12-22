@@ -30,9 +30,9 @@ test('productsOfTheShopInsertedChosenAndPublished', async ({ page: browserPage, 
     await browserPage.goto(`/admin/pages/${page.id}`);
     const frame = browserPage.frameLocator('.cayu-editor__frame');
     await frame.locator('[data-cayu-block="hero"]').hover();
-    await frame.getByRole('button', { name: 'Komponente unter Hero einfügen' }).click();
+    await frame.getByRole('button', { name: 'Baustein unter Hero einfügen' }).click();
 
-    const dialog = browserPage.getByRole('dialog', { name: 'Komponente einfügen' });
+    const dialog = browserPage.getByRole('dialog', { name: 'Baustein einfügen' });
     const extensions = dialog.getByRole('region', { name: 'Erweiterungen' });
     await expect(extensions.getByText('Aus Shop')).toBeVisible();
     await extensions.getByRole('button', { name: /Produkte/ }).click();

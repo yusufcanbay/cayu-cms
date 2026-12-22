@@ -211,8 +211,18 @@ scripts/docker.sh reset           # eine Website ganz löschen — ihre Domain g
 ```
 
 Eine Website, die schon allein läuft (z. B. in `/opt/cayu`), heißt intern `cayu`. Bekommt sie einen eigenen Namen,
-beginnt sie mit leeren Volumes. Darum: `scripts/docker.sh backup`, in `docker/.env` `CAYU_INSTANCE='schule1-de'`
-eintragen, `scripts/docker.sh edge join`, dann `scripts/docker.sh restore backups/…`.
+beginnt sie mit leeren Volumes. Darum in dieser Reihenfolge (die Website ist dabei einige Minuten offline):
+
+```bash
+scripts/docker.sh backup
+scripts/docker.sh down                                    # unter dem alten Namen — sonst hält sie die Ports 80 und 443 fest
+echo "CAYU_INSTANCE='schule1-de'" >> docker/.env
+scripts/docker.sh edge join
+scripts/docker.sh restore backups/cayu-….tar.gz           # die Sicherung von eben
+scripts/docker.sh backup                                  # sonst meldet „Zustand des Servers“, dass es noch keine Sicherung gibt
+```
+
+Die alten Volumes (`cayu_db`, `cayu_media` …) bleiben als Rückweg liegen, bis Sie sie selbst löschen.
 
 Die Verwaltungs-Sperre („nur aus privaten Netzen“) und die Grenzen für Anmeldung und Formulare sehen auch hinter dem
 Eingang die Adresse der Besucher, nicht die des Eingangs: Jede Installation glaubt `X-Forwarded-For` nur, wenn die

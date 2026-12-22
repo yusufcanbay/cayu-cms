@@ -4,13 +4,15 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import store from '../../../store/Store.js';
 import { launchWebsite, openLaunch } from '../control/SiteTemplateRequests.js';
+import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 
 /**
  * <cayu-site-launch>: a website from a template is not online yet. "Put the website online" publishes every complete
  * page at once; above it a reminder of the legal notice and privacy policy of the template — done or still to fill in,
- * each a link to its page. They are examples, the people of the website decide on them: nothing waits for them.
+ * each a link to its page. They are examples, the people of the website decide on them: nothing waits for them,
+ * but with one still to fill in the button asks first.
  */
 class SiteLaunch extends BaseElement {
     extractState(state) {
@@ -20,6 +22,19 @@ class SiteLaunch extends BaseElement {
     connectedCallback() {
         super.connectedCallback();
         store.dispatch(openLaunch());
+    }
+
+    /** Online at once, or — with a legal page still to fill in, which stays offline — only after the question. */
+    async _launch() {
+        const open = this.state.status.legal.filter(page => !page.complete).map(page => `„${page.title}“`);
+        const confirmed = !open.length || await confirmDialog({
+            title: get('siteLaunch.openTitle'),
+            text: get('siteLaunch.openText', { pages: open.join(', ') }),
+            confirmLabel: get('siteLaunch.openConfirm'),
+        });
+        if (confirmed) {
+            store.dispatch(launchWebsite());
+        }
     }
 
     view() {
@@ -43,7 +58,7 @@ class SiteLaunch extends BaseElement {
                 <div class="pf-banner pf-banner--warning" id="cayu-launch-disclaimer">${get('siteLaunch.disclaimer')}</div>
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${busy}" aria-describedby="cayu-launch-disclaimer"
-                        @click="${() => store.dispatch(launchWebsite())}">
+                        @click="${() => this._launch()}">
                         ${get(busy ? 'siteLaunch.launching' : 'siteLaunch.launch')}</button>
                 </div>
             </section>`;

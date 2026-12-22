@@ -114,8 +114,8 @@ test('editorHasNoAccessibilityViolations', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Seite', level: 2 })).toBeVisible();
     found.pagePanel = await checked(page);
 
-    await page.getByRole('button', { name: 'Komponente einfügen' }).click();
-    const addDialog = page.getByRole('dialog', { name: 'Komponente einfügen' });
+    await page.getByRole('button', { name: 'Baustein einfügen' }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Baustein einfügen' });
     await expect(addDialog).toBeVisible();
     found.addBlockDialog = await checked(page);
     await addDialog.getByRole('button', { name: 'Abbrechen' }).click();

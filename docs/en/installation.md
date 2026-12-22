@@ -213,8 +213,18 @@ scripts/docker.sh reset           # delete one website completely — its domain
 ```
 
 A website that already runs alone (e.g. in `/opt/cayu`) is called `cayu` internally. If it gets a name of its own, it
-starts with empty volumes. So: `scripts/docker.sh backup`, set `CAYU_INSTANCE='school1-de'` in `docker/.env`,
-`scripts/docker.sh edge join`, then `scripts/docker.sh restore backups/…`.
+starts with empty volumes. So, in this order (the website is offline for a few minutes):
+
+```bash
+scripts/docker.sh backup
+scripts/docker.sh down                                    # under the old name — else it keeps the ports 80 and 443
+echo "CAYU_INSTANCE='school1-de'" >> docker/.env
+scripts/docker.sh edge join
+scripts/docker.sh restore backups/cayu-….tar.gz           # the backup just made
+scripts/docker.sh backup                                  # else "State of the server" says there is no backup yet
+```
+
+The old volumes (`cayu_db`, `cayu_media` …) stay as a way back until you delete them yourself.
 
 The admin lock ("only from private networks") and the limits for sign-in and forms still see the visitor's address
 behind the entrance, not the entrance's: each installation only believes `X-Forwarded-For` when the request comes from

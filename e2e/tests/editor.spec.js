@@ -121,8 +121,8 @@ test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browser
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);
 
     await frame.locator('[data-cayu-block="hero"]').hover();
-    await frame.getByRole('button', { name: 'Komponente unter Hero einfügen' }).click();
-    const dialog = browserPage.getByRole('dialog', { name: 'Komponente einfügen' });
+    await frame.getByRole('button', { name: 'Baustein unter Hero einfügen' }).click();
+    const dialog = browserPage.getByRole('dialog', { name: 'Baustein einfügen' });
     // CaYu's own groups; with the frame for other programs on, blocks of a shop may follow under "Erweiterungen" (extension-blocks.spec)
     const own = dialog.locator('.cayu-add-block__group').filter({ hasNot: browserPage.locator('#cayu-add-group-extensions') });
     await expect(own.getByRole('heading', { level: 3 })).toHaveText(['Text', 'Bilder und Medien', 'Hervorheben',
@@ -271,8 +271,8 @@ test('componentsAreInsertedMovedAndDeleted', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO, HOURS]);
 
     await frame.locator('[data-cayu-block="hero"]').hover();
-    await frame.getByRole('button', { name: 'Komponente unter Hero einfügen' }).click();
-    await browserPage.getByRole('dialog', { name: 'Komponente einfügen' }).getByRole('button', { name: /^Überschrift/ }).click();
+    await frame.getByRole('button', { name: 'Baustein unter Hero einfügen' }).click();
+    await browserPage.getByRole('dialog', { name: 'Baustein einfügen' }).getByRole('button', { name: /^Überschrift/ }).click();
     await saved(browserPage);
     let blocks = (await loadPage(page.id)).content.blocks;
     expect(blocks.map(block => block.type)).toEqual(['hero', 'heading', 'opening-hours']);
@@ -933,6 +933,6 @@ test('rejectedSaveShowsWhatWentWrong', async ({ page: browserPage }) => {
     await text.click();
     await text.press('End');
     await text.pressSequentially(' Welt');
-    await expect(browserPage.getByRole('alert')).toContainText('Eine Komponente enthält eine Einstellung, die es nicht mehr gibt.');
+    await expect(browserPage.getByRole('alert')).toContainText('Ein Baustein enthält eine Einstellung, die es nicht mehr gibt.');
     await expect(browserPage.getByRole('alert')).not.toContainText('Das hat nicht geklappt');
 });

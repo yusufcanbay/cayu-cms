@@ -99,7 +99,7 @@ test('footerBlocksAreAddedTypedArrangedMovedAndDeletedInTheEditor', async ({ pag
     const again = frame.locator('footer [data-cayu-footer]').filter({ hasText: 'E2E Fußzeilentext' });
     await again.hover();
     await again.getByRole('button', { name: /löschen/ }).click();
-    await browserPage.getByRole('alertdialog', { name: 'Komponente löschen?' }).getByRole('button', { name: 'Löschen' }).click();
+    await browserPage.getByRole('alertdialog', { name: 'Baustein löschen?' }).getByRole('button', { name: 'Löschen' }).click();
     await draftWith(count);
     expect(JSON.stringify((await loadFooter()).footer.blocks)).not.toContain('E2E Fußzeilentext');
 });
@@ -184,7 +184,7 @@ test.describe('signed in as editorial team', () => {
             await expect(asEditor.getByRole('button', { name: /Fußzeile veröffentlichen/ })).toHaveCount(0);
 
             // the page's own dialog offers no component of the footer
-            await asEditor.getByRole('button', { name: 'Komponente einfügen' }).click();
+            await asEditor.getByRole('button', { name: 'Baustein einfügen' }).click();
             const dialog = asEditor.getByRole('dialog');
             await expect(dialog.getByRole('button', { name: /^Kurzer Text/ })).toHaveCount(0);
             await expect(dialog.getByRole('button', { name: /^Social Media/ })).toHaveCount(0);

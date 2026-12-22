@@ -5,6 +5,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 
 ## Unveröffentlicht
 
+- „Website online stellen“ fragt nach, wenn Impressum oder Datenschutz noch nicht ausgefüllt sind. Online stellen geht
+  trotzdem, die Entscheidung bleibt bei Ihnen.
+- Im Editor heißt es überall „Baustein“, vorher stand an manchen Stellen „Komponente“.
 - Verwaltung: die Schrift auf hellen Knöpfen ist etwas dunkler und bleibt auch unter dem Mauszeiger und beim Klicken gut
   lesbar (Kontrast 4,5:1 nach WCAG 2.2 AA in jedem Zustand).
 - Fehlerkorrekturen kommen nachts von selbst (neue Installationen): nur Korrekturen der laufenden Version, mit Sicherung und

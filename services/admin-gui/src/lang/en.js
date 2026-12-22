@@ -85,6 +85,9 @@ export default {
         disclaimer: 'Legal notice and privacy policy are only examples. They cannot cover every case and are no legal advice. You are responsible for the content of your website — these two pages included. If in doubt, have them checked, e.g. by a lawyer, your chamber or your association.',
         launch:    'Put the website online',
         launching: 'Going online …',
+        openTitle: 'Go online already?',
+        openText:  'Still to fill in: {{pages}}. These pages only go online once they are finished — until then they are missing on your website. Whether you need them is your decision.',
+        openConfirm: 'Put online anyway',
         launched:  'Your website is online — {{count}} pages. Pages with open [[…]] follow once you fill them in and publish them.',
     },
     siteVersion: {
@@ -114,7 +117,7 @@ export default {
         hints:       { name: 'Shown at the top of every page — the name of your school, practice, club or business.', nameExample: 'Shown at the top of every page, e.g. “{{example}}”.', email: 'The contact form sends requests to this address.' },
         build:       'Create the website',
         building:    'Creating …',
-        done:        'Your website is created. Before it goes online: fill in and check the legal notice and the privacy policy — see above.',
+        done:        'Your website is created. Before it goes online: fill in and check the legal notice and the privacy policy — see below.',
         invalid:     'Please check your details (name and e-mail address are needed).',
         collection: {
             title:       'Website templates',
