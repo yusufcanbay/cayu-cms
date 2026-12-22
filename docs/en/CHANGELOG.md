@@ -5,7 +5,7 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unreleased
+## 0.2.0 — 2026-12-22
 
 - "Put the website online" asks first when the legal notice or privacy policy is not filled in yet. Going online still
   works, the decision stays yours.

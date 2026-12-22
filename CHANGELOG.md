@@ -3,7 +3,7 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unveröffentlicht
+## 0.2.0 — 22.12.2026
 
 - „Website online stellen“ fragt nach, wenn Impressum oder Datenschutz noch nicht ausgefüllt sind. Online stellen geht
   trotzdem, die Entscheidung bleibt bei Ihnen.
