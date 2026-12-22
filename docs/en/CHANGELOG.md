@@ -5,7 +5,7 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unreleased
+## 0.3.0 — 2026-12-23
 
 - Updates are now protected against forgery: every version is signed, and the server checks this before taking it. If the
   signature is wrong, everything stays as it is and a mail is sent. Counts for all updates after this version.

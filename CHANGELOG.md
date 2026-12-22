@@ -3,7 +3,7 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Unveröffentlicht
+## 0.3.0 — 23.12.2026
 
 - Updates sind jetzt gegen Fälschung geschützt: Jede Version ist signiert, und der Server prüft das, bevor er sie übernimmt.
   Stimmt die Signatur nicht, bleibt alles, wie es ist, und es kommt eine Mail. Gilt für alle Updates nach dieser Version.
