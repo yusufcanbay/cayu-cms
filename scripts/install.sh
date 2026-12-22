@@ -99,6 +99,15 @@ if ! command -v docker > /dev/null; then
 fi
 docker compose version > /dev/null 2>&1 || fail "Docker Compose fehlt (Paket docker-compose-plugin)."
 docker info > /dev/null 2>&1 || fail "Docker läuft nicht oder ist nicht erlaubt — mit sudo starten oder den Nutzer in die Gruppe docker aufnehmen."
+# updates check with it whether a version is really one of CaYu (scripts/release-signature.sh) — on nearly every server already there
+if ! command -v ssh-keygen > /dev/null; then
+    sudo=""
+    [ "$(id -u)" -eq 0 ] || sudo="sudo"
+    if command -v apt-get > /dev/null; then
+        $sudo apt-get update -qq && $sudo apt-get install -y -qq openssh-client > /dev/null
+    fi
+    command -v ssh-keygen > /dev/null || fail "ssh-keygen fehlt — bitte installieren (z. B. dnf install openssh-clients) und das Skript noch einmal starten."
+fi
 if [ -f docker/.env ]; then
     fail "CaYu CMS ist hier schon eingerichtet (docker/.env). Neue Version: scripts/docker.sh update — ganz von vorn: scripts/docker.sh reset && rm docker/.env"
 fi

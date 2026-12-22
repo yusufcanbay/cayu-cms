@@ -34,8 +34,8 @@ case "${1:-}" in
             docker exec "$NAME" docker info > /dev/null 2>&1 && break
             sleep 1
         done
-        # what install.sh needs on a server besides Docker (Alpine: bash, ss from iproute2, getent, crontab)
-        docker exec "$NAME" apk add --no-cache bash git curl iproute2 coreutils tzdata > /dev/null
+        # what install.sh needs on a server besides Docker (Alpine: bash, ss from iproute2, getent, crontab, ssh-keygen)
+        docker exec "$NAME" apk add --no-cache bash git curl iproute2 coreutils tzdata openssh-keygen > /dev/null
         if [ "${2:-}" = --clone ]; then
             # what is pushed, with .git: docker.sh knows the commit and loads its ready-made image
             docker exec "$NAME" git clone --quiet "$(git remote get-url origin)" /opt/cayu

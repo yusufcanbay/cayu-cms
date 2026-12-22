@@ -104,7 +104,38 @@ bleiben gleich. Admin-Oberfläche und Java werden nur einmal gebaut (`--platform
 Prozessor. Eine Version (`scripts/release.sh 0.1.0`) ist ein zweiter Name am selben Image. Andere Registry (GitLab, GitHub):
 `CAYU_IMAGE_REGISTRY` in `docker/.env` und beim Aufruf von `release.sh`. Probe: `scripts/install-test.sh start --clone` (Code von Codeberg mit `.git`, wie ein echter Server). Bei
 `update` prüfen die Server nur noch die Basis, auf der core läuft (Java), nicht die Bau-Images (Node, JDK). Noch offen: Bau
-durch Codeberg-CI statt von Hand, Signatur.
+durch eine CI statt von Hand.
+
+**Signierte Versionen (22.12.2026, Teil 1 von #53):** Code, Tags und Images kommen vom selben Ort. Wer das Konto dort übernimmt,
+könnte jedem Server eine eigene „Version“ unterschieben. Darum signiert `scripts/release.sh 0.3.0` den Tag mit einem SSH-Schlüssel,
+der den Rechner der Freigabe nie verlässt, und schreibt die Prüfsumme des Images hinein. `docker.sh update` (Kanal `release`) prüft
+das vor allem anderen (`scripts/release-signature.sh`, nur mit `git` und `ssh-keygen`):
+
+- Es zählen die Schlüssel, die der Server **schon hat** (`scripts/release-keys` der laufenden Version), nicht die der neuen.
+- Falsch oder nicht signiert: kein Update, nichts geändert. Nachts und aus der Verwaltung gestartet, kommt die Version auf die
+  Liste der fehlgeschlagenen, und es geht die gewohnte Mail hinaus. Angeboten wird sie in der Verwaltung nicht.
+- Geladen wird genau das Image mit der signierten Prüfsumme. Gibt es das nicht, baut der Server selbst aus dem signierten Code.
+- Der Name der Version steht im signierten Text: eine alte, echte Version unter neuem Namen fällt auf.
+
+Grenzen: Der Schutz beginnt mit der ersten signierten Version (das Update dorthin macht noch das alte Skript). Der Kanal `main` und
+die allererste Installation vertrauen Codeberg wie bisher.
+
+*Schlüssel einmal anlegen* (beide mit Passwort, das Passwort in den Passwort-Speicher):
+
+```bash
+ssh-keygen -t ed25519 -C cayu-release -f ~/.ssh/cayu-release
+ssh-keygen -t ed25519 -C cayu-release-reserve -f ~/.ssh/cayu-release-reserve
+```
+
+Von jeder `.pub`-Datei kommt eine Zeile in `scripts/release-keys`: `cayu-release namespaces="git" ssh-ed25519 AAAA…`. Danach die
+Dateien `cayu-release-reserve*` auf einen USB-Stick, der nicht am Rechner bleibt, und auf dem Rechner löschen.
+
+*Schlüssel verloren oder gestohlen:* neuen anlegen, in `scripts/release-keys` den alten ersetzen und diese Version mit dem
+Reserve-Schlüssel freigeben (`CAYU_RELEASE_KEY=…/cayu-release-reserve scripts/release.sh …`). Sind beide weg, nehmen die Server
+keine Updates mehr an; dann muss auf jedem einmal von Hand `scripts/release-keys` ersetzt werden.
+
+Probe: `scripts/release-signature-test.sh` (eine Sekunde, ohne Docker) versucht alles, was jemand statt einer echten Version
+anbieten könnte.
 
 ### 3. Alte Inhalte bleiben gültig
 

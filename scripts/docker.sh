@@ -27,6 +27,10 @@ cd "$(dirname "$0")/.."
 CAYU_REVISION=$(git rev-parse HEAD 2> /dev/null || echo unknown)
 export CAYU_REVISION
 
+# signed_release: is a version really one of CaYu? — and the keys this server knows
+. scripts/release-signature.sh
+RELEASE_KEYS=scripts/release-keys
+
 # Local settings in docker/.env (not in git); the secrets go to docker/secrets/ (below). On a server scripts/install.sh writes both.
 if [ ! -f docker/.env ]; then
     echo "CAYU_MAIL_MOCK=true" > docker/.env
@@ -240,8 +244,15 @@ REGISTRY=${REGISTRY:-codeberg.org/cayu-cms}
 
 # Fetches the ready-made image of the code here instead of building it — 0 if there is one, 1 if this must build: changed files
 # (own development, a hand-made change) or no image for this commit yet (just pushed, not released, no network).
+# In channel release only the very image the signed version names by its checksum: under a name anyone who gets into the registry could put
+# another one, a checksum fits only one (Docker checks it). Without such an image the server builds from the code, which is signed too.
 fetch_core_image() {
-    local ready="$REGISTRY/core:$CAYU_REVISION"
+    local ready="$REGISTRY/core:$CAYU_REVISION" image
+    if [ "$(channel)" = release ]; then
+        image=$(signed_image)
+        [ -n "$image" ] || return 1
+        ready="$REGISTRY/core@$image"
+    fi
     # untracked files count too: the build copies whole folders (services/, docker/)
     [ -z "$(git status --porcelain -- services docker/Dockerfile buildSrc gradle 2> /dev/null)" ] || return 1
     docker pull --quiet "$ready" > /dev/null 2>&1 || return 1
@@ -262,6 +273,17 @@ channel() {
 # the newest released version: tags v<number>.<number>.<number> (✓ v0.1.0, v1.12.3 ✗ v0.1, v0.2.0-rc1), the highest number first
 newest_release() {
     git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1
+}
+
+# the checksum of the image of the version checked out here, or nothing: not a version, not signed, or it names no image
+signed_image() {
+    local tag commit image
+    tag=$(git tag -l 'v*' --points-at HEAD --sort=-v:refname 2> /dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+    [ -n "$tag" ] || return 0
+    read -r commit image < <(signed_release "$tag" "$RELEASE_KEYS") || return 0
+    if [ "$commit" = "$CAYU_REVISION" ]; then
+        echo "$image"
+    fi
 }
 
 # what runs here, for messages: the version, or the commit between two versions
@@ -322,8 +344,9 @@ publish_update_status() {
     # no version below this code: everything of the CHANGELOG down to its end
     base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD 2> /dev/null || echo none)
     newest=$(newest_release)
+    # only a signed one: what is new comes from it too, and the admin would offer it
     if [ -n "$newest" ] && [ "$(git rev-parse "$newest^{commit}")" != "$(git rev-parse HEAD)" ] \
-        && git merge-base --is-ancestor HEAD "$newest^{commit}"; then
+        && git merge-base --is-ancestor HEAD "$newest^{commit}" && signed_release "$newest" "$RELEASE_KEYS" > /dev/null; then
         echo "$newest" > "$dir/available"
         changes_between "$newest" "$newest" "$base" CHANGELOG.md > "$dir/changes.de.md"
         changes_between "$newest" "$newest" "$base" docs/en/CHANGELOG.md > "$dir/changes.en.md"
@@ -584,6 +607,15 @@ case "${1:-up}" in
                     if [ "$target" != "$old" ] && git merge-base --is-ancestor "$target" "$old"; then
                         echo "Hier läuft ein neuerer Stand ($(git rev-parse --short HEAD)) als die neueste Version $release — sie kommt mit der nächsten Version."
                         target="$old"
+                    fi
+                    # before anything of the new version is used: is it signed with a key this server already has? The commit from the signed
+                    # text, not from git's name of the tag
+                    if [ "$target" != "$old" ]; then
+                        if ! signed=$(signed_release "$release" "$RELEASE_KEYS"); then
+                            echo "Kein Update auf $release — $(current_version) läuft weiter, nichts geändert." >&2
+                            exit 1
+                        fi
+                        target=${signed%% *}
                     fi
                     ;;
                 *)

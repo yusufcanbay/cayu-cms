@@ -103,8 +103,38 @@ yet, files changed by hand, no network) they build themselves as before. Rollbac
 are built only once (`--platform=$BUILDPLATFORM`), only the last stage per processor. A version (`scripts/release.sh 0.1.0`) is a
 second name on the same image. Another registry (GitLab, GitHub): `CAYU_IMAGE_REGISTRY` in `docker/.env` and when calling
 `release.sh`. Test: `scripts/install-test.sh start --clone` (code from Codeberg with `.git`, as a real server). On `update`
-the servers only check the base core runs on (Java), not the build images (Node, JDK). Still open: building by Codeberg CI instead
-of by hand, signing.
+the servers only check the base core runs on (Java), not the build images (Node, JDK). Still open: building by a CI instead
+of by hand.
+
+**Signed versions (22.12.2026, part 1 of #53):** Code, tags and images come from the same place. Whoever takes over the account there
+could pass off a "version" of their own to every server. So `scripts/release.sh 0.3.0` signs the tag with an SSH key that never leaves
+the computer of the release, and writes the checksum of the image into it. `docker.sh update` (channel `release`) checks this before
+anything else (`scripts/release-signature.sh`, only with `git` and `ssh-keygen`):
+
+- What counts are the keys the server **already has** (`scripts/release-keys` of the running version), not those of the new one.
+- Wrong or missing signature: no update, nothing changed. Started at night or from the admin, the version goes on the list of failed
+  ones and the usual mail is sent. The admin does not offer it.
+- Exactly the image with the signed checksum is fetched. If there is none, the server builds from the signed code itself.
+- The name of the version is part of the signed text: an old, real version under a new name is noticed.
+
+Limits: the protection starts with the first signed version (the update to it is still done by the old script). The channel `main` and
+the very first installation trust Codeberg as before.
+
+*Creating the keys once* (both with a password, the password goes into the password manager):
+
+```bash
+ssh-keygen -t ed25519 -C cayu-release -f ~/.ssh/cayu-release
+ssh-keygen -t ed25519 -C cayu-release-reserve -f ~/.ssh/cayu-release-reserve
+```
+
+Each `.pub` file gives one line in `scripts/release-keys`: `cayu-release namespaces="git" ssh-ed25519 AAAA…`. Then move the files
+`cayu-release-reserve*` to a USB stick that does not stay at the computer, and delete them on the computer.
+
+*Key lost or stolen:* create a new one, replace the old one in `scripts/release-keys` and release this version with the spare key
+(`CAYU_RELEASE_KEY=…/cayu-release-reserve scripts/release.sh …`). If both are gone, the servers take no more updates; then
+`scripts/release-keys` has to be replaced by hand once on each of them.
+
+Test: `scripts/release-signature-test.sh` (a second, without Docker) tries everything someone could offer instead of a real version.
 
 ### 3. Old content stays valid
 

@@ -5,6 +5,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 
 ## Unveröffentlicht
 
+- Updates sind jetzt gegen Fälschung geschützt: Jede Version ist signiert, und der Server prüft das, bevor er sie übernimmt.
+  Stimmt die Signatur nicht, bleibt alles, wie es ist, und es kommt eine Mail. Gilt für alle Updates nach dieser Version.
 - Benutzerbuch als PDF, auf Deutsch und Englisch: Schritt für Schritt mit Bildern, von der ersten Anmeldung bis zur
   Website, die online ist. `scripts/handbook.sh` baut es passend zur Version (`--en` auf Englisch), auf Wunsch mit eigener
   Adresse und Ansprechperson.

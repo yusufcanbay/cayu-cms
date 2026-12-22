@@ -11,8 +11,9 @@ Basis: BSI TR-02102.
 - Connections (HTTPS, SSH) are already quantum-safe (hybrid with ML-KEM) — verified on the demo.
 - What CaYu computes itself is symmetric or a hash (AES-256, SHA-256, HMAC, PBKDF2) — at these key lengths
   considered secure even against quantum computers.
-- Only signatures coming from outside are not quantum-safe: passkeys and the Let's Encrypt certificate.
+- Not quantum-safe are signatures coming from outside: passkeys and the Let's Encrypt certificate.
   We do not migrate either ourselves; we get the migration via browsers/devices and Let's Encrypt + Caddy respectively.
+  Our own signature of the versions (Ed25519) comes on top: new keys as soon as OpenSSH can do quantum-safe signatures.
 
 ## Connections
 
@@ -39,6 +40,7 @@ group: X25519MLKEM768"; `ssh -v` → "kex: algorithm: mlkem768x25519-sha256".
 | Secrets in the database (SMTP password) | `mail/control/SecretBox` | AES-256-GCM, key derived from the session key via SHA-256 | ✓ (symmetric) |
 | Webhook signature | `form/control/WebhookSender` | HMAC-SHA256 | ✓ |
 | Token for scripts | `auth/control/AdminTokenMechanism` | comparison with a secret of at least 32 characters | ✓ |
+| Signature of the versions | `scripts/release-signature.sh` | Ed25519 (SSH key) | ✗ |
 | Passkeys | `quarkus-security-webauthn` | device signature (Quarkus default: ES256, RS256) | ✗ |
 
 ## Risk

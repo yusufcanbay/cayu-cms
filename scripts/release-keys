@@ -1,0 +1,4 @@
+# Whose signature makes a version a real one (scripts/release-signature.sh): a server only updates to a version signed with one of these keys —
+# the ones it has already, not the ones the new version brings. One line per key, as ssh-keygen reads it (ALLOWED SIGNERS in man ssh-keygen):
+#   cayu-release namespaces="git" ssh-ed25519 AAAA…
+# Always two: the key scripts/release.sh signs with, and a spare one kept offline. A new key comes with a version signed by one the servers know.

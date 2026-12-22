@@ -9,8 +9,9 @@ Grundlage: BSI TR-02102.
 - Verbindungen (HTTPS, SSH) sind schon quantensicher (hybrid mit ML-KEM) — auf der Demo geprüft.
 - Was CaYu selbst rechnet, ist symmetrisch oder ein Hash (AES-256, SHA-256, HMAC, PBKDF2) — gilt bei diesen
   Schlüssellängen auch gegen Quantenrechner als sicher.
-- Nicht quantensicher sind nur Signaturen, die von außen kommen: Passkeys und das Let's-Encrypt-Zertifikat.
+- Nicht quantensicher sind Signaturen, die von außen kommen: Passkeys und das Let's-Encrypt-Zertifikat.
   Beide stellen wir nicht selbst um, wir bekommen die Umstellung über Browser/Geräte bzw. Let's Encrypt + Caddy.
+  Dazu kommt unsere eigene Signatur der Versionen (Ed25519): neue Schlüssel, sobald OpenSSH quantensichere Signaturen kann.
 
 ## Verbindungen
 
@@ -37,6 +38,7 @@ group: X25519MLKEM768“; `ssh -v` → „kex: algorithm: mlkem768x25519-sha256�
 | Geheimnisse in der Datenbank (SMTP-Passwort) | `mail/control/SecretBox` | AES-256-GCM, Schlüssel aus dem Sitzungsschlüssel per SHA-256 | ✓ (symmetrisch) |
 | Signatur der Webhooks | `form/control/WebhookSender` | HMAC-SHA256 | ✓ |
 | Token für Skripte | `auth/control/AdminTokenMechanism` | Vergleich mit mindestens 32 Zeichen langem Geheimnis | ✓ |
+| Signatur der Versionen | `scripts/release-signature.sh` | Ed25519 (SSH-Schlüssel) | ✗ |
 | Passkeys | `quarkus-security-webauthn` | Signatur der Geräte (Quarkus-Standard: ES256, RS256) | ✗ |
 
 ## Risiko

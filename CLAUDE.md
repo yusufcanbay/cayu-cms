@@ -41,7 +41,8 @@ scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__i
 scripts/install.sh
 scripts/install-test.sh start|shell|stop   # frischer „Server“ (Docker in Docker) zum Ausprobieren von install.sh, Domain cayu.localhost; start --clone: Code von Codeberg wie ein echter Server (lädt das fertige Image)
 scripts/secure-server.sh              # Server absichern (install.sh bietet es an): Sicherheits-Updates automatisch, SSH nur mit Schlüssel, fail2ban
-scripts/release.sh [0.1.0]            # fertiges Image des Commits (amd64 + arm64) nach Codeberg — Server laden es statt zu bauen; mit Nummer: Version freigeben (Tag v0.1.0, CHANGELOG-Abschnitt nötig)
+scripts/release.sh [0.1.0]            # fertiges Image des Commits (amd64 + arm64) nach Codeberg — Server laden es statt zu bauen; mit Nummer: Version freigeben (signierter Tag v0.1.0, CHANGELOG-Abschnitt und Schlüssel ~/.ssh/cayu-release nötig)
+scripts/release-signature-test.sh     # Prüfung der Signatur von Versionen gegen Fälschungen (1 s, ohne Docker)
 scripts/docker.sh channel [release|main]   # was update bringt: nur freigegebene Versionen (neue Installationen) oder jeden Commit (Demo)
 scripts/docker.sh auto-update on|off  # jede Nacht 4:15 die Fehlerkorrekturen der laufenden Version (nur Kanal release, 0.1.0 → 0.1.x), fehlgeschlagene nicht erneut
 scripts/docker.sh update-requests on|off   # Updates aus der Verwaltung (Einstellungen → Version, „Jetzt aktualisieren“): alle 5 Min nachsehen, sicher einspielen
