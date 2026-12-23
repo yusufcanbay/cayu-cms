@@ -83,6 +83,9 @@ test.describe('signing in over a login', () => {
             await signInWith(page, page.getByRole('link', { name: `Mit ${LOGIN} anmelden` }), user);
             await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
 
+            // leave the page first: still loading its lists, it would be refused in a moment (401) and go to the sign-in by itself — right into
+            // the page.goto below
+            await page.goto('about:blank');
             // the person is gone: the login alone opens nothing
             await deleteUser(created.user.id);
             deleted = true;

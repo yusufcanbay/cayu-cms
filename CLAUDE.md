@@ -70,8 +70,9 @@ node services/design-system/scripts/generate-site-colors.mjs
 # E2E (Playwright, gegen Docker — legt eine eigene Test-Website an und räumt sie danach weg, die Inhalte dort bleiben)
 cd e2e && npx playwright test
 scripts/e2e-fresh.sh [forms.spec.js]   # dasselbe in einer Wegwerf-Installation des letzten Commits (eigener Port, das eigene Docker bleibt unberührt)
+scripts/update-from-release-test.sh [v0.1.1] [--no-browser]   # Update von der letzten Version auf den letzten Commit in einer Wegwerf-Installation: Inhalte, Rückweg, Browser-Tests — vor jeder Version
 
-# Tests bei GitHub (.github/workflows, Codeberg spiegelt dorthin): jeder Push auf main Tests + Image, nachts E2E, montags Mutationstests + Java-Image
+# Tests bei GitHub (.github/workflows, Codeberg spiegelt dorthin): jeder Push auf main Tests + Image, nachts E2E + Update von der letzten Version, montags Mutationstests + Java-Image
 scripts/java-image-check.sh            # läuft die neueste Version noch auf dem neuesten Java-Image? Nein = Korrektur-Version fällig
 ```
 

@@ -176,7 +176,8 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-12-23
       `update-strategie.md`: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~sicherer Update-Ablauf mit Sperre,
       Sicherung, Gesundheitsprüfung und automatischem Rückweg~~ (06.11., `scripts/update-test.sh`), abgebrochenes
       Update wird erkannt (28.11.), fertige Images statt Bauen auf dem Server — #17 (18.12.), signierte Versionen (23.12.)
-- [ ] Update-Test von der vorigen Version automatisch im Test-Lauf (bisher von Hand); zweiter Ablageort für die Images — #53
+- [x] Update-Test von der vorigen Version automatisch, jede Nacht (23.12.2026, `scripts/update-from-release-test.sh`)
+- [ ] Zweiter Ablageort für die Images — #53
 - [x] README, Installationsanleitung, öffentliches Repo (Codeberg, öffentlich seit 25.11.2026), `CONTRIBUTING.md` mit DCO,
       `SECURITY.md`, `CHANGELOG.md`, Ticket-Vorlagen; offene Aufgaben stehen seit 28.11.2026 als Tickets auf Codeberg
 - [x] v0.1 veröffentlichen — #18 (18.12.2026; seit 23.12. läuft 0.3.0)

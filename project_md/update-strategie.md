@@ -1,6 +1,6 @@
 # CaYu – Update-Strategie
 
-Stand: 2. November 2026, zuletzt ergänzt 23. Dezember 2026 · umgesetzt bis auf den Update-Test von der vorigen Version (Teil 5)
+Stand: 2. November 2026, zuletzt ergänzt 23. Dezember 2026 · umgesetzt
 
 ## Ziel
 
@@ -72,7 +72,7 @@ weiterläuft, schaltet um und wartet bis zu 3 Minuten auf „healthy“ (Datenba
 Zeit online, dann die Sperre gelöst. `--no-pull` spielt den Stand ein, der hier liegt. `scripts/update-test.sh` probiert
 beides gegen das laufende Docker: ein gutes Update und ein kaputtes (ein scheiternder Datenbank-Schritt, nur für den Test)
 — Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Fertige Images gibt es seit
-dem 18.12.2026 (unten). Noch offen: Update-Test von der *vorigen* Version (Teil 5).
+dem 18.12.2026 (unten). Den Update-Test von der *vorigen* Version macht `scripts/update-from-release-test.sh` (Teil 5).
 
 **Ergänzt (15.11.2026):** Nach dem `git merge` macht `update` mit der neuen Fassung des Skripts weiter (`exec … update-merged`),
 sonst kennt das alte Skript die Änderungen der neuen Version an sich selbst nicht. Außerdem holt `update` vorher die
@@ -143,7 +143,7 @@ anbieten könnte.
 | Wann | Was |
 |---|---|
 | jeder Push auf `main` | Java-Tests mit Abdeckung, Tests der Verwaltung, Skripte, Signatur-Prüfung. Alles grün: fertiges Image des Commits nach Codeberg |
-| jede Nacht | Browser-Tests in einer frischen Installation (`scripts/e2e-fresh.sh`, läuft genauso zu Hause) |
+| jede Nacht | Browser-Tests in einer frischen Installation (`scripts/e2e-fresh.sh`, läuft genauso zu Hause). Daneben das Update von der letzten Version (`scripts/update-from-release-test.sh`) |
 | jeden Montag | Mutationstests. Dazu `scripts/java-image-check.sh`: rot, wenn es ein neueres Java-Image gibt als das der letzten Version — dann ist eine Korrektur-Version fällig |
 
 Bei einem Fehler schickt GitHub eine Mail, die Berichte liegen 14 Tage am Lauf („Artifacts“). Auf GitHub wird nichts geändert: der
@@ -194,6 +194,12 @@ Image geben, denen im Kanal `release` nicht: sie nehmen nur das Image mit der si
 
 - **Update-Test vor jeder Version**: eine Datenbank der vorigen Version (mit Demo- und Schul-Inhalten) laden, neue
   Version starten, alle Browser-Tests laufen lassen. So fällt eine kaputte Umstellung auf, bevor sie eine Schule trifft
+  - **Gebaut (23.12.2026):** `scripts/update-from-release-test.sh` in einer Wegwerf-Installation, jede Nacht bei GitHub und von Hand
+    vor jeder Version. Die letzte Version startet einmal mit der Vorlage „Schule“ und einmal mit der Demo, dann läuft das
+    echte Update, begonnen vom alten Skript wie auf einem Server. Geprüft: Jeder Text und jede Id aus der Verwaltung ist noch da, jede
+    Seite der Sitemap online (`e2e/support/inventory.mjs`; verglichen werden Werte, nicht Feldnamen, damit ein Feld umbenannt werden
+    darf). Ein scheiterndes Update muss die alte Version mit allen Inhalten zurückbringen. Zum Schluss alle Browser-Tests.
+    Von einer älteren Version: `scripts/update-from-release-test.sh v0.1.1`
 - **Unterstützte Versionen**: die neueste Version und Sicherheitskorrekturen für die vorige noch [[X]] Monate
 - Für den Betrieb vieler Websites (unser Hosting): **gestaffelt** — erst die eigenen Test-Installationen, dann ein
   kleiner Teil, dann alle; mit dem täglichen Prüf-Skript (Erreichbarkeit, Zertifikat, Sicherung, Fehler im Log)
@@ -201,7 +207,7 @@ Image geben, denen im Kanal `release` nicht: sie nehmen nur das Image mit der si
 ## Reihenfolge
 
 1. Vor Version 0.1: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~Update-Ablauf mit Sicherung, Gesundheitsprüfung und
-   Rückweg~~ (06.11.), ~~fertige Images in einer Registry~~ (18.12.), Update-Test von der vorigen Version im Test-Lauf (offen)
+   Rückweg~~ (06.11.), ~~fertige Images in einer Registry~~ (18.12.), ~~Update-Test von der vorigen Version im Test-Lauf~~ (23.12.)
 2. ~~Mit Version 0.1: Änderungsprotokoll, Regel „V1 wird nicht mehr geändert“~~ (18.12.)
 3. Danach: ~~Hinweis in der Verwaltung, automatische Fehlerkorrekturen~~ (21.12.), gestaffeltes Ausrollen im Hosting
 

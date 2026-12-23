@@ -178,7 +178,8 @@ As of: 2026-10-24, last checked off 2026-12-23
       `update-strategie.md`: ~~format version for page content~~ (11-04), ~~safe update procedure with lock,
       backup, health check and automatic rollback~~ (11-06, `scripts/update-test.sh`), an aborted
       update is detected (11-28), ready-made images instead of building on the server — #17 (12-18), signed versions (12-23)
-- [ ] Update test from the previous version automatically in the test run (by hand so far); second place for the images — #53
+- [x] Update test from the previous version automatically, every night (2026-12-23, `scripts/update-from-release-test.sh`)
+- [ ] Second place for the images — #53
 - [x] README, installation guide, public repo (Codeberg, public since 2026-11-25), `CONTRIBUTING.md` with DCO,
       `SECURITY.md`, `CHANGELOG.md`, issue templates; open tasks have been tickets on Codeberg since 2026-11-28
 - [x] Publish v0.1 — #18 (2026-12-18; 0.3.0 since 12-23)

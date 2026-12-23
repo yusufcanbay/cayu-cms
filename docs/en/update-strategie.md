@@ -2,7 +2,7 @@
 
 # CaYu – Update strategy
 
-As of: 2 November 2026, last extended 23 December 2026 · implemented except for the update test from the previous version (part 5)
+As of: 2 November 2026, last extended 23 December 2026 · implemented
 
 ## Goal
 
@@ -72,7 +72,7 @@ keeps running, switches over and waits up to 3 minutes for "healthy" (database, 
 online the whole time, then the lock is released. `--no-pull` installs the state that is here. `scripts/update-test.sh` tries
 both against the running Docker: a good update and a broken one (a failing database step, only for the test)
 — content counted before and after, lock, website online, no half step. Ready-made images exist since
-18.12.2026 (below). Still open: update test from the *previous* version (part 5).
+18.12.2026 (below). The update test from the *previous* version is `scripts/update-from-release-test.sh` (part 5).
 
 **Extended (15.11.2026):** After the `git merge`, `update` continues with the new version of the script (`exec … update-merged`),
 otherwise the old script would not know the new version's changes to itself. In addition, `update` first pulls the
@@ -142,7 +142,7 @@ Test: `scripts/release-signature-test.sh` (a second, without Docker) tries every
 | When | What |
 |---|---|
 | every push to `main` | Java tests with coverage, tests of the admin, scripts, signature check. All green: ready-made image of the commit to Codeberg |
-| every night | browser tests in a fresh installation (`scripts/e2e-fresh.sh`, runs the same at home) |
+| every night | browser tests in a fresh installation (`scripts/e2e-fresh.sh`, runs the same at home). Beside it the update from the last version (`scripts/update-from-release-test.sh`) |
 | every Monday | mutation tests. Also `scripts/java-image-check.sh`: red when there is a newer Java image than that of the last version — then a fix version is due |
 
 On a failure GitHub sends a mail, the reports stay with the run for 14 days ("Artifacts"). Nothing is changed on GitHub: the next push
@@ -192,6 +192,12 @@ channel `main`, but not to those on `release`: they only take the image with the
 
 - **Update test before every version**: load a database of the previous version (with demo and school content), start the new
   version, run all browser tests. That way a broken migration is noticed before it hits a school
+  - **Built (23.12.2026):** `scripts/update-from-release-test.sh` in a throwaway installation, every night at GitHub and by hand before
+    every version. The last version starts once with the template "Schule" and once with the demo, then the real
+    update runs, begun by the old script as on a server. Checked: every text and every id from the admin is still there, every page of
+    the sitemap online (`e2e/support/inventory.mjs`; values are compared, not field names, so a field may be renamed). An update that
+    fails must bring the old version back with all content. At the end all browser tests.
+    From an older version: `scripts/update-from-release-test.sh v0.1.1`
 - **Supported versions**: the latest version, and security fixes for the previous one for another [[X]] months
 - For operating many websites (our hosting): **staged** — first our own test installations, then a
   small share, then all; with the daily check script (reachability, certificate, backup, errors in the log)
@@ -199,7 +205,7 @@ channel `main`, but not to those on `release`: they only take the image with the
 ## Order
 
 1. Before version 0.1: ~~format version for page content~~ (04.11.), ~~update process with backup, health check and
-   rollback~~ (06.11.), ~~ready-made images in a registry~~ (18.12.), update test from the previous version in the test run (open)
+   rollback~~ (06.11.), ~~ready-made images in a registry~~ (18.12.), ~~update test from the previous version in the test run~~ (23.12.)
 2. ~~With version 0.1: changelog, rule "V1 is no longer changed"~~ (18.12.)
 3. Afterwards: ~~notice in the admin, automatic bug fixes~~ (21.12.), staged rollout in hosting
 

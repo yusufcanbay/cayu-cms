@@ -526,12 +526,21 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
         { day: 'mon', from: '08:00', to: '12:00' }, { day: 'tue', from: '08:00', to: '12:00' }] } }]);
     const days = async () => (await loadPage(page.id)).content.blocks[0].data.days;
     const dialog = browserPage.getByRole('dialog', { name: 'Öffnungszeit' });
+    // Closes the dialog and waits for the preview drawn anew after it: a click into the old one, about to be replaced, is lost. The old one is
+    // marked, as a cancelled row changes nothing one could wait for; the button is there again once the new one can be edited.
+    const close = async (how) => {
+        await frame.locator('html').evaluate(root => root.setAttribute('data-before-closing', ''));
+        await how();
+        await expect(frame.locator('html[data-before-closing]')).toHaveCount(0);
+        await expect(frame.getByRole('button', { name: 'Tag hinzufügen' })).toBeVisible();
+    };
+    const closeWith = (name) => close(() => dialog.getByRole('button', { name }).click());
 
     // a click on the row of Monday: its times in a small dialog
     await frame.locator('[data-cayu-item="days[0]"]').click();
     await expect(dialog.getByLabel('Tag', { exact: true })).toHaveValue('0');
     await dialog.getByLabel('Bis', { exact: true }).fill('13:00');
-    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await closeWith('Fertig');
     await expect.poll(async () => (await days())[0].to).toBe('13:00');
     await expect(frame.locator('[data-cayu-item="days[0]"]')).toContainText('13:00');
 
@@ -540,7 +549,7 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
     await browserPage.keyboard.press('Enter');
     await dialog.getByLabel('Von (2. Zeit)').fill('15:00');
     await dialog.getByLabel('Bis (2. Zeit)').fill('18:00');
-    await browserPage.keyboard.press('Escape');
+    await close(() => browserPage.keyboard.press('Escape'));
     await expect.poll(async () => (await days())[1]).toMatchObject({ from2: '15:00', to2: '18:00' });
 
     // a new day below the table
@@ -548,26 +557,26 @@ test('openingHoursAreEditedByClickingTheirRows', async ({ page: browserPage }) =
     await dialog.getByLabel('Tag', { exact: true }).selectOption({ label: 'Samstag' });
     await dialog.getByLabel('Von', { exact: true }).fill('09:00');
     await dialog.getByLabel('Bis', { exact: true }).fill('12:00');
-    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await closeWith('Fertig');
     await expect.poll(async () => (await days()).map(day => day.day)).toEqual(['mon', 'tue', 'sat']);
     // added and closed without anything: nothing added
     await frame.getByRole('button', { name: 'Tag hinzufügen' }).click();
-    await dialog.getByRole('button', { name: 'Fertig' }).click();
+    await closeWith('Fertig');
     await expect.poll(async () => (await days()).length).toBe(3);
 
     // changed, then "Cancel": the row as it was; a new day cancelled is not added
     await frame.locator('[data-cayu-item="days[0]"]').click();
     await dialog.getByLabel('Bis', { exact: true }).fill('19:00');
-    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await closeWith('Abbrechen');
     await expect(frame.locator('[data-cayu-item="days[0]"]')).toContainText('13:00');
     await frame.getByRole('button', { name: 'Tag hinzufügen' }).click();
     await dialog.getByLabel('Von', { exact: true }).fill('10:00');
-    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await closeWith('Abbrechen');
     await expect.poll(async () => (await days()).map(day => day.to)).toEqual(['13:00', '12:00', '12:00']);
 
     // and a row removed
     await frame.locator('[data-cayu-item="days[1]"]').click();
-    await dialog.getByRole('button', { name: 'Zeile löschen' }).click();
+    await closeWith('Zeile löschen');
     await expect.poll(async () => (await days()).map(day => day.day)).toEqual(['mon', 'sat']);
 
     // the days are not repeated as a list in the side panel
