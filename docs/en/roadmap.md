@@ -2,7 +2,7 @@
 
 # CaYu CMS — Roadmap
 
-As of: 2026-10-24, last checked off 2026-11-08
+As of: 2026-10-24, last checked off 2026-12-23
 
 ## Phase 0 — Foundation ✅ / ⏳
 
@@ -53,9 +53,9 @@ As of: 2026-10-24, last checked off 2026-11-08
 - [x] Footer from blocks in the editor, columns selectable, draft + publish (#45; replaces the simple / multi-column variants)
 - [x] Sticky header (large screens only)
 - [x] Button in the menu (one main item as a button, e.g. "Request appointment")
-- [ ] Contact bar above the header (phone, hours, emergency service) — proposed, not yet requested — #24
+- [x] Contact bar above the header — #24 (2026-12-14): switched on in the design, off by default; phone, email, link to the opening hours
 - [x] Five more styles: Elegant, Frisch, Klassisch, Minimal, Freundlich
-- [ ] More local fonts (OFL) to choose from — #11
+- [x] More local fonts (OFL) to choose from — #11 (2026-12-14): Lexend, Open Sans, Fira Sans, Merriweather
 
 ## Phase 3 — Security & operations
 
@@ -102,7 +102,7 @@ As of: 2026-10-24, last checked off 2026-11-08
       or older than 26 h, disk almost full (under 2 GB / 10 %), plus the existing checks; mail on new issues, on resolved ones and
       daily as a reminder; recipient under email sending ("Warnings to" / „Warnungen an“, empty = main address). Not possible: server completely
       off — that would need a check from outside
-- [ ] Automatic CaYu updates — #25 (only with ready-made images, see `update-strategie.md`); stays manual: major OS upgrades,
+- [x] Automatic CaYu updates — #25 (2026-12-21, see `update-strategie.md`): fixes at night, new versions at the push of a button in the admin; stays manual: major OS upgrades,
       Docker itself, reacting to warnings
 - [x] CSP/security headers, E2E test "no external resources" (demo pages and every component)
 - [x] E2E accessibility check (axe-core) for themes, components (all 14 color palettes), admin including dialogs
@@ -169,19 +169,19 @@ As of: 2026-10-24, last checked off 2026-11-08
       head of school + deputy, contact of the data protection officer (mandatory according to the data protection letter of the
       school data protection officers, Nov. 2022) as placeholder [[…]]; blocks for events, cancellations, parents' evenings
       (= "essential information" that must be accessible even at schools according to BIKTG Bln § 4); fits the DPA template
-- [ ] Design of the "Praxis" (practice) template like good doctors' websites — #15 (research 2026-11-20): style Sanft, color `violet` (muted
-      lilac instead of practice blue), white background; font still open: `source` (serif headings, more upscale)
-      or `atkinson` (best readability) — Yusuf decides
+- [x] Design of the "Praxis" (practice) template like good doctors' websites — #15 (research 2026-11-20, built 11-28): style Sanft, color `violet` (muted
+      lilac instead of practice blue), white background, font `source` (serif headings)
 - [x] WCAG 2.2 (axe tags `wcag22aa`) and 320 px width (WCAG 1.4.10) in the E2E tests, fix errors found
 - [ ] BIK BITV test of the demo website — #16 (ideally all three styles) — costs money, at the latest before CaYu is offered
       to municipalities/authorities; link the result publicly
-- [ ] **Implement the update strategy** (before v0.1, Yusuf 2026-11-02: "otherwise nothing makes sense") — see
+- [x] **Implement the update strategy** (before v0.1, Yusuf 2026-11-02: "otherwise nothing makes sense") — see
       `update-strategie.md`: ~~format version for page content~~ (11-04), ~~safe update procedure with lock,
-      backup, health check and automatic rollback~~ (11-06, `scripts/update-test.sh`); open: ready-made images
-      instead of building on the server, update test from the previous version (from v0.1) — #17; an aborted update is detected (11-28)
+      backup, health check and automatic rollback~~ (11-06, `scripts/update-test.sh`), an aborted
+      update is detected (11-28), ready-made images instead of building on the server — #17 (12-18), signed versions (12-23)
+- [ ] Update test from the previous version automatically in the test run (by hand so far); second place for the images — #53
 - [x] README, installation guide, public repo (Codeberg, public since 2026-11-25), `CONTRIBUTING.md` with DCO,
       `SECURITY.md`, `CHANGELOG.md`, issue templates; open tasks have been tickets on Codeberg since 2026-11-28
-- [ ] Publish v0.1 — #18
+- [x] Publish v0.1 — #18 (2026-12-18; 0.3.0 since 12-23)
 
 ## Later
 
@@ -216,15 +216,15 @@ As of: 2026-10-24, last checked off 2026-11-08
       the whole website. New pages only in the own area, as a sub-item in the menu; the page at the top of the area
       stays. Media: everyone sees and uploads, changes/deletes only their own (`media_uploader`). Menu, settings,
       addresses, page templates, posts stay closed. The server checks every request (`AreaService`)
-- [ ] **Four-eyes principle (approval)** — #8 on top of the m:n roles (Yusuf, 2026-11-23, after the roles): off by default, a
+- [x] **Four-eyes principle (approval)** — #8 on top of the m:n roles (Yusuf, 2026-11-23, built 12-08; admins may also publish their own changes): off by default, a
       switch under Settings. When it's on, editors may only "Submit for approval"; only someone who
       has the Approval role (or ADMIN) **and did not make the last change to the page themselves** may publish; mail to the approvers,
       reject with a short reason, everything in the log. Appears in almost every tender (analysis 11-23)
-- [ ] Automatic metadata, without new fields — #9 (2026-11-23, after the application): **preview when sharing** (Open Graph:
+- [x] Automatic metadata, without new fields — #9 (2026-11-23, built 12-17): **preview when sharing** (Open Graph:
       title, description, first image of the page — parents' letters/events get shared in messenger groups) and
       **structured data** (schema.org from address, phone, opening hours, events, posts; required in
-      tenders). Check whether there is a sitemap. Keywords deliberately not (ignored by search engines)
-- [ ] Custom CSS for professionals — #20 (after v0.1, will definitely come): admins only, under Design, validated on save (no url()/@import/@font-face, up to 20 KB), own file after the style, clear notice "accessibility no longer checked", off switch; document stable class names
+      tenders). There is a sitemap (`sitemap.xml`). Keywords deliberately not (ignored by search engines)
+- [x] Custom CSS for professionals — #20 (2026-12-21, `eigenes-css.md`): admins only, under Design, validated on save (no url()/@import/@font-face, up to 20 KB), own file after the style, accessibility checked with axe-core in the browser, off switch; stable class names documented
 - [x] Editor aid (done with the accessibility notices, 11-01): notice for meaningless link texts ("click here", "more", "link", bare URL) and for several identical link texts with different targets (WCAG 2.4.4) — like the alt text/heading notices, does not block
 - [x] AI accessibility check (2026-11-02): off by default, admins switch it on (Mistral/EU, Ollama/local, OpenAI,
       Anthropic, custom address — directly via HTTP, no SDK), key encrypted, photos only with a separate checkbox;
@@ -272,13 +272,18 @@ As of: 2026-10-24, last checked off 2026-11-08
       (Quarkus, possibly native): form ID per customer, only registered domains, validation/spam protection/mail/webhook as in
       core, stores nothing; DPA needed; as a paid service; open source → can also be self-hosted; possibly the same
       service as the "relay" of the appointment booking idea. Editing only from that PC, backups local
-- [ ] Open feed — #10 (news, events, e.g. RSS/Atom, iCal) as a static file so other services can fetch the content
-      of a website — only when it's asked for
+- [x] Open feed — #10 (2026-12-17): news as Atom, events as iCal, as static files so other services can fetch the content
+      of a website
+- [ ] Idea (low priority, 23 December 2026): read-only interface for content — other programs (an app, a screen on site)
+      fetch content as JSON without being able to change anything. Two separate ways: **public** — JSON files, generated
+      on publishing, no login, only what is on the website anyway; **partners only** — a separate address in the
+      backend, read-only, one token per partner, each can be revoked, only released content. Not through `/api/admin/*`
+      (write access, drafts, internal format). With a format version and a description of the fields. Only when a
+      customer asks for it
 - [ ] Register the form endpoint with a client certificate (mTLS) — #23 — only when someone needs it (banks, authorities, large practice systems)
 - Forms: store submissions (with automatic deletion), file upload
-- Optional, off by default: approval (four-eyes principle), login via LDAP/AD/SAML, finer-grained roles
+- Optional, off by default: login via LDAP/AD/SAML (OIDC exists since 2026-12-16 — #33)
 
-- Revisions, preview links
-- Blocks: opening hours, team, events, FAQ
+- Preview links (a draft for people without a login)
 - "Appointment booking" block for practices (booking via Praxisflow, concept: `../Praxisflow/project_md/konzept-terminbuchung.md`)
 - Extensions in a sandbox

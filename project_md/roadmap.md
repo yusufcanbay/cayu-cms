@@ -1,6 +1,6 @@
 # CaYu CMS — Roadmap
 
-Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
+Stand: 2026-10-24, zuletzt abgehakt 2026-12-23
 
 ## Phase 0 — Fundament ✅ / ⏳
 
@@ -51,9 +51,9 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
 - [x] Fußzeile aus Bausteinen im Editor, Spalten wählbar, Entwurf + Veröffentlichen (#45; ersetzt die Varianten einfach / mehrspaltig)
 - [x] Mitlaufender Kopf (nur große Bildschirme)
 - [x] Knopf im Menü (ein Hauptpunkt als Knopf, z. B. „Termin anfragen“)
-- [ ] Kontaktleiste über dem Kopf (Telefon, Zeiten, Notdienst) — vorgeschlagen, noch nicht gewünscht — #24
+- [x] Kontaktleiste über dem Kopf — #24 (14.12.2026): im Design einschaltbar, Standard aus; Telefon, E-Mail, Link zu den Öffnungszeiten
 - [x] Fünf weitere Stile: Elegant, Frisch, Klassisch, Minimal, Freundlich
-- [ ] Weitere lokale Schriften (OFL) zur Auswahl — #11
+- [x] Weitere lokale Schriften (OFL) zur Auswahl — #11 (14.12.2026): Lexend, Open Sans, Fira Sans, Merriweather
 
 ## Phase 3 — Sicherheit & Betrieb
 
@@ -100,7 +100,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       oder älter als 26 h, Platte fast voll (unter 2 GB / 10 %), dazu die bisherigen Prüfungen; Mail bei Neuem, bei Behobenem und
       täglich als Erinnerung; Empfänger unter E-Mail-Versand („Warnungen an“, leer = Hauptadresse). Nicht möglich: Server ganz
       aus — das bräuchte eine Prüfung von außen
-- [ ] CaYu-Updates automatisch — #25 (erst mit fertigen Images, siehe `update-strategie.md`); bleibt von Hand: große OS-Upgrades,
+- [x] CaYu-Updates automatisch — #25 (21.12.2026, siehe `update-strategie.md`): Fehlerkorrekturen nachts, neue Versionen auf Knopfdruck in der Verwaltung; bleibt von Hand: große OS-Upgrades,
       Docker selbst, auf Warnungen reagieren
 - [x] CSP/Security-Header, E2E-Test „keine externen Ressourcen“ (Demo-Seiten und jede Komponente)
 - [x] E2E-Barrierefreiheits-Check (axe-core) für Themes, Komponenten (alle 14 Farbpaletten), Admin samt Dialogen
@@ -167,19 +167,19 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Schulleitung + Stellvertretung, Kontakt des Datenschutzbeauftragten (Pflicht laut Datenschutzbrief der
       Schul-Datenschutzbeauftragten, Nov. 2022) als Platzhalter [[…]]; Bausteine für Termine, Ausfälle, Elternabende
       (= „wesentliche Informationen“, die nach BIKTG Bln § 4 auch bei Schulen barrierefrei sein müssen); passt zur AVV-Vorlage
-- [ ] Design der Vorlage „Praxis“ wie gute Arzt-Websites — #15 (Recherche 20.11.2026): Stil Sanft, Farbe `violet` (gedecktes
-      Flieder statt Praxisblau), Hintergrund Weiß; Schrift noch offen: `source` (Serifen-Überschriften, hochwertiger)
-      oder `atkinson` (beste Lesbarkeit) — Yusuf entscheidet
+- [x] Design der Vorlage „Praxis“ wie gute Arzt-Websites — #15 (Recherche 20.11.2026, gebaut 28.11.): Stil Sanft, Farbe `violet` (gedecktes
+      Flieder statt Praxisblau), Hintergrund Weiß, Schrift `source` (Serifen-Überschriften)
 - [x] WCAG 2.2 (axe-Tags `wcag22aa`) und 320 px Breite (WCAG 1.4.10) in die E2E-Tests, gefundene Fehler beheben
 - [ ] BIK BITV-Test der Demo-Website — #16 (möglichst alle drei Stile) — kostet, spätestens bevor CaYu Gemeinden/Behörden
       angeboten wird; Ergebnis öffentlich verlinken
-- [ ] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
+- [x] **Update-Strategie umsetzen** (vor v0.1, Yusuf 02.11.2026: „sonst gibt alles keinen Sinn“) — siehe
       `update-strategie.md`: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~sicherer Update-Ablauf mit Sperre,
-      Sicherung, Gesundheitsprüfung und automatischem Rückweg~~ (06.11., `scripts/update-test.sh`); offen: fertige Images
-      statt Bauen auf dem Server, Update-Test von der vorigen Version (ab v0.1) — #17; abgebrochenes Update wird erkannt (28.11.)
+      Sicherung, Gesundheitsprüfung und automatischem Rückweg~~ (06.11., `scripts/update-test.sh`), abgebrochenes
+      Update wird erkannt (28.11.), fertige Images statt Bauen auf dem Server — #17 (18.12.), signierte Versionen (23.12.)
+- [ ] Update-Test von der vorigen Version automatisch im Test-Lauf (bisher von Hand); zweiter Ablageort für die Images — #53
 - [x] README, Installationsanleitung, öffentliches Repo (Codeberg, öffentlich seit 25.11.2026), `CONTRIBUTING.md` mit DCO,
       `SECURITY.md`, `CHANGELOG.md`, Ticket-Vorlagen; offene Aufgaben stehen seit 28.11.2026 als Tickets auf Codeberg
-- [ ] v0.1 veröffentlichen — #18
+- [x] v0.1 veröffentlichen — #18 (18.12.2026; seit 23.12. läuft 0.3.0)
 
 ## Später
 
@@ -214,15 +214,15 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       Redaktion; ohne Bereich die ganze Website. Neue Seiten nur im eigenen Bereich, als Unterpunkt im Menü; die Seite
       oben im Bereich bleibt. Medien: alle sehen und hochladen, nur eigene ändern/löschen (`media_uploader`). Menü,
       Einstellungen, Adressen, Seitenvorlagen, Beiträge bleiben verschlossen. Der Server prüft jede Anfrage (`AreaService`)
-- [ ] **Vier-Augen-Prinzip (Freigabe)** — #8 auf den m:n-Rollen (Yusuf, 23.11.2026, nach den Rollen): ab Werk aus, ein
+- [x] **Vier-Augen-Prinzip (Freigabe)** — #8 auf den m:n-Rollen (Yusuf, 23.11.2026, gebaut 08.12.; Admins dürfen auch eigene Änderungen veröffentlichen): ab Werk aus, ein
       Schalter unter Einstellungen. Ist er an, darf die Redaktion nur „Zur Freigabe geben“; veröffentlichen darf nur, wer
       die Rolle Freigabe (oder ADMIN) hat **und die Seite nicht selbst zuletzt geändert hat**; Mail an die Freigebenden,
       Ablehnen mit kurzem Grund, alles im Protokoll. Steht in fast jeder Ausschreibung (Analyse 23.11.)
-- [ ] Metadaten automatisch, ohne neue Felder — #9 (23.11.2026, nach dem Antrag): **Vorschau beim Teilen** (Open Graph:
+- [x] Metadaten automatisch, ohne neue Felder — #9 (23.11.2026, gebaut 17.12.): **Vorschau beim Teilen** (Open Graph:
       Titel, Beschreibung, erstes Bild der Seite — Elternbriefe/Termine werden in Messenger-Gruppen geteilt) und
       **strukturierte Daten** (schema.org aus Adresse, Telefon, Öffnungszeiten, Terminen, Beiträgen; in Ausschreibungen
-      gefordert). Prüfen, ob es eine Sitemap gibt. Keywords bewusst nicht (von Suchmaschinen ignoriert)
-- [ ] Eigenes CSS für Fachleute — #20 (nach v0.1, kommt sicher): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, deutlicher Hinweis „Barrierefreiheit dann nicht mehr geprüft“, Ausschalter; stabile Klassennamen dokumentieren
+      gefordert). Eine Sitemap gibt es (`sitemap.xml`). Keywords bewusst nicht (von Suchmaschinen ignoriert)
+- [x] Eigenes CSS für Fachleute — #20 (21.12.2026, `eigenes-css.md`): nur Admins, unter Design, beim Speichern geprüft (kein url()/@import/@font-face, bis 20 KB), eigene Datei nach dem Stil, Barrierefreiheit mit axe-core im Browser geprüft, Ausschalter; stabile Klassennamen dokumentiert
 - [x] Editor-Hilfe (erledigt mit den Barrierefreiheits-Hinweisen, 01.11.): Hinweis bei nichtssagenden Linktexten („hier klicken“, „mehr“, „Link“, nackte URL) und bei mehreren gleichen Linktexten mit verschiedenen Zielen (WCAG 2.4.4) — wie die Hinweise zu Alt-Text/Überschriften, blockiert nicht
 - [x] KI-Prüfung der Barrierefreiheit (02.11.2026): ab Werk aus, Admins schalten ein (Mistral/EU, Ollama/lokal, OpenAI,
       Anthropic, eigene Adresse — direkt per HTTP, ohne SDK), Schlüssel verschlüsselt, Fotos nur mit eigenem Häkchen;
@@ -270,13 +270,18 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-11-08
       (Quarkus, evtl. native): Formular-ID je Kunde, nur eingetragene Domains, Prüfung/Spam-Schutz/Mail/Webhook wie in
       core, speichert nichts; AVV nötig; als bezahlter Dienst; Open Source → auch selbst betreibbar; evtl. derselbe
       Dienst wie das „Relay“ der Terminbuchungs-Idee. Bearbeiten nur von diesem PC, Backups lokal
-- [ ] Offener Feed — #10 (Neuigkeiten, Termine, z. B. RSS/Atom, iCal) als statische Datei, damit andere Dienste Inhalte
-      einer Website abholen können — erst, wenn es verlangt wird
+- [x] Offener Feed — #10 (17.12.2026): Neuigkeiten als Atom, Termine als iCal, als statische Dateien, damit andere Dienste
+      Inhalte einer Website abholen können
+- [ ] Idee (niedrige Priorität, 23.12.2026): Lese-Schnittstelle für Inhalte — andere Programme (App, Bildschirm vor Ort)
+      holen Inhalte als JSON ab, ohne etwas ändern zu können. Zwei getrennte Wege: **öffentlich** — JSON-Dateien, beim
+      Veröffentlichen erzeugt, ohne Login, nur was ohnehin auf der Website steht; **nur für Partner** — eigene Adresse
+      im Backend, nur lesen, ein Token je Partner, einzeln sperrbar, nur freigegebene Inhalte. Nicht über `/api/admin/*`
+      (Schreibrechte, Entwürfe, internes Format). Mit Format-Version und Beschreibung der Felder. Erst, wenn ein Kunde
+      es verlangt
 - [ ] Formular-Endpunkt mit Client-Zertifikat (mTLS) anmelden — #23 — erst, wenn jemand es braucht (Banken, Behörden, große Praxis-Systeme)
 - Formulare: Eingänge speichern (mit automatischem Löschen), Datei-Upload
-- Optional, standardmäßig aus: Freigabe (Vier-Augen-Prinzip), Login über LDAP/AD/SAML, feinere Rollen
+- Optional, standardmäßig aus: Login über LDAP/AD/SAML (OIDC gibt es seit 16.12.2026 — #33)
 
-- Revisionen, Vorschau-Links
-- Blöcke: Öffnungszeiten, Team, Termine, FAQ
+- Vorschau-Links (Entwurf für Personen ohne Login)
 - Baustein „Terminbuchung“ für Praxen (Buchung über Praxisflow, Konzept: `../Praxisflow/project_md/konzept-terminbuchung.md`)
 - Erweiterungen in Sandbox
