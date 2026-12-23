@@ -2,7 +2,7 @@
 
 # CaYu – Update strategy
 
-As of: 2 November 2026, extended 8 November 2026 · to be implemented before version 0.1
+As of: 2 November 2026, last extended 23 December 2026 · implemented except for the update test from the previous version (part 5)
 
 ## Goal
 
@@ -71,8 +71,8 @@ keeps running, switches over and waits up to 3 minutes for "healthy" (database, 
 `BuildCheck`). Otherwise: code (`git reset`), image and data (`restore_data … keep-site`) are rolled back, the website stays
 online the whole time, then the lock is released. `--no-pull` installs the state that is here. `scripts/update-test.sh` tries
 both against the running Docker: a good update and a broken one (a failing database step, only for the test)
-— content counted before and after, lock, website online, no half step. Still open: ready-made images (registry, after the
-repo decision GitHub/Codeberg), update test from the *previous* version (from v0.1, when V1 is frozen).
+— content counted before and after, lock, website online, no half step. Ready-made images exist since
+18.12.2026 (below). Still open: update test from the *previous* version (part 5).
 
 **Extended (15.11.2026):** After the `git merge`, `update` continues with the new version of the script (`exec … update-merged`),
 otherwise the old script would not know the new version's changes to itself. In addition, `update` first pulls the
@@ -90,7 +90,7 @@ the old version keeps reading them from `.env`.
 running). During a "new version" („neue Fassung“), the generator builds the website in memory without writing it out — otherwise
 the `BuildCheck` would have reported "build failed" after a restart and rolled back an update.
 
-**Ready-made images — plan (08.11.2026), waiting for the public repo:** (1) Codeberg's registry, (2) CI builds amd64 + arm64
+**Ready-made images — plan (08.11.2026), built on 18.12.2026, see the next paragraph:** (1) Codeberg's registry, (2) CI builds amd64 + arm64
 for every version, tags `0.1.0` and `latest`, (3) `docker-compose.yml` pulls the image or builds itself (developers),
 (4) `install.sh` and `docker.sh update` pull instead of build; the rollback is the old image. Benefit: installation and update
 in seconds instead of minutes, small servers (1 GB) do not fail at the build, everyone has the same tested image. Try it out with
@@ -199,12 +199,14 @@ channel `main`, but not to those on `release`: they only take the image with the
 ## Order
 
 1. Before version 0.1: ~~format version for page content~~ (04.11.), ~~update process with backup, health check and
-   rollback~~ (06.11.), ready-made images in a registry, update test from the previous version in the test run
-2. With version 0.1: changelog, rule "V1 is no longer changed"
-3. Afterwards: notice in the admin, automatic bug fixes, staged rollout in hosting
+   rollback~~ (06.11.), ~~ready-made images in a registry~~ (18.12.), update test from the previous version in the test run (open)
+2. ~~With version 0.1: changelog, rule "V1 is no longer changed"~~ (18.12.)
+3. Afterwards: ~~notice in the admin, automatic bug fixes~~ (21.12.), staged rollout in hosting
 
 ## Open questions
 
-- Where do the images and versions live — leaning towards Codeberg (depends on the repo decision and the name, see concept.md §8)
+- A second place for the images in case Codeberg is down (#53)
 - How long does an older version get security fixes?
-- Automatic bug fixes on or off by default?
+
+Decided: images and versions live at Codeberg (18.12.2026); automatic bug fixes are on in new installations (21.12.2026,
+`install.sh`).

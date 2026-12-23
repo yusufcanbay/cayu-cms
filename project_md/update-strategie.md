@@ -1,6 +1,6 @@
 # CaYu – Update-Strategie
 
-Stand: 2. November 2026, ergänzt 8. November 2026 · vor Version 0.1 umzusetzen
+Stand: 2. November 2026, zuletzt ergänzt 23. Dezember 2026 · umgesetzt bis auf den Update-Test von der vorigen Version (Teil 5)
 
 ## Ziel
 
@@ -71,8 +71,8 @@ weiterläuft, schaltet um und wartet bis zu 3 Minuten auf „healthy“ (Datenba
 `BuildCheck`). Sonst: Code (`git reset`), Image und Daten (`restore_data … keep-site`) zurück, die Website bleibt die ganze
 Zeit online, dann die Sperre gelöst. `--no-pull` spielt den Stand ein, der hier liegt. `scripts/update-test.sh` probiert
 beides gegen das laufende Docker: ein gutes Update und ein kaputtes (ein scheiternder Datenbank-Schritt, nur für den Test)
-— Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Noch offen: fertige Images (Registry, nach der
-Repo-Entscheidung GitHub/Codeberg), Update-Test von der *vorigen* Version (ab v0.1, wenn V1 eingefroren ist).
+— Inhalte gezählt vor und nach, Sperre, Website online, kein halber Schritt. Fertige Images gibt es seit
+dem 18.12.2026 (unten). Noch offen: Update-Test von der *vorigen* Version (Teil 5).
 
 **Ergänzt (15.11.2026):** Nach dem `git merge` macht `update` mit der neuen Fassung des Skripts weiter (`exec … update-merged`),
 sonst kennt das alte Skript die Änderungen der neuen Version an sich selbst nicht. Außerdem holt `update` vorher die
@@ -90,7 +90,7 @@ die alte Version sie weiter aus `.env`.
 weiter). Während einer „neuen Fassung“ baut der Generator die Website im Speicher, ohne sie hinauszuschreiben — sonst
 hätte der `BuildCheck` nach einem Neustart „Bau fehlgeschlagen“ gemeldet und ein Update zurückgerollt.
 
-**Fertige Images — Plan (08.11.2026), wartet auf das öffentliche Repo:** (1) Registry von Codeberg, (2) CI baut zu jeder
+**Fertige Images — Plan (08.11.2026), gebaut am 18.12.2026, siehe nächster Absatz:** (1) Registry von Codeberg, (2) CI baut zu jeder
 Version amd64 + arm64, Tags `0.1.0` und `latest`, (3) `docker-compose.yml` lädt das Image oder baut selbst (Entwickler),
 (4) `install.sh` und `docker.sh update` laden statt bauen, der Rückweg ist das alte Image. Gewinn: Installation und Update
 in Sekunden statt Minuten, kleine Server (1 GB) scheitern nicht am Bau, alle haben dasselbe geprüfte Image. Proben mit
@@ -201,12 +201,14 @@ Image geben, denen im Kanal `release` nicht: sie nehmen nur das Image mit der si
 ## Reihenfolge
 
 1. Vor Version 0.1: ~~Formatversion für Seiteninhalte~~ (04.11.), ~~Update-Ablauf mit Sicherung, Gesundheitsprüfung und
-   Rückweg~~ (06.11.), fertige Images in einer Registry, Update-Test von der vorigen Version im Test-Lauf
-2. Mit Version 0.1: Änderungsprotokoll, Regel „V1 wird nicht mehr geändert“
-3. Danach: Hinweis in der Verwaltung, automatische Fehlerkorrekturen, gestaffeltes Ausrollen im Hosting
+   Rückweg~~ (06.11.), ~~fertige Images in einer Registry~~ (18.12.), Update-Test von der vorigen Version im Test-Lauf (offen)
+2. ~~Mit Version 0.1: Änderungsprotokoll, Regel „V1 wird nicht mehr geändert“~~ (18.12.)
+3. Danach: ~~Hinweis in der Verwaltung, automatische Fehlerkorrekturen~~ (21.12.), gestaffeltes Ausrollen im Hosting
 
 ## Offene Fragen
 
-- Wo liegen die Images und Versionen — Tendenz Codeberg (hängt an der Repo-Entscheidung und am Namen, siehe concept.md §8)
+- Zweiter Ablageort für die Images, falls Codeberg ausfällt (#53)
 - Wie lange bekommt eine ältere Version Sicherheitskorrekturen?
-- Automatische Fehlerkorrekturen ab Werk an oder aus?
+
+Entschieden: Images und Versionen liegen bei Codeberg (18.12.2026); automatische Fehlerkorrekturen sind bei neuen Installationen
+an (21.12.2026, `install.sh`).
