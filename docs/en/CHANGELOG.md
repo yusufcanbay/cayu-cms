@@ -42,6 +42,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Bringing back a backup: the current state is backed up first and only replaced once the backup is completely in. A damaged backup no longer
   changes anything. Until now the old state was already deleted then. `reset` and `fresh` now ask before they delete everything (without
   asking: `--yes`).
+- “Update now”: if the server cannot store the request, for example because the disk is full, the admin now says so. Until now it said the
+  version was not offered.
 
 ## 0.3.0 — 2026-12-23
 

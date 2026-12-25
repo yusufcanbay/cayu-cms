@@ -2070,6 +2070,7 @@ export default {
         generic: 'That did not work. Please try again.',
         update: {
             notOffered: 'This version is not offered right now (perhaps it is already installed). The current state has been reloaded.',
+            notWritten: 'The server could not write the request down, the update does not start. The disk may be full: please look at “State of the server” or ask the person who looks after the server.',
             running: 'The admin is being updated right now. You can look at everything, changes only again in a few minutes — please save again then.',
         },
         load:    'The pages could not be loaded.',

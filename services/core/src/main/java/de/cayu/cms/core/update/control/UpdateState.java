@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 
 import io.quarkus.logging.Log;
 
+import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.health.control.StateConfig;
 import de.cayu.cms.core.update.boundary.UpdateDto;
 
@@ -58,7 +59,7 @@ public class UpdateState {
 
     /**
      * A person asks for {@code version}: only the one the server offers right now (else false). The server checks it once more before it
-     * starts the update.
+     * starts the update. A request that cannot be written down (disk full, wrong rights) is an error of its own: the version is still offered.
      */
     public boolean request(final String version) {
         final UpdateDto state = this.read();
@@ -69,8 +70,8 @@ public class UpdateState {
         try {
             Files.writeString(this.stateConfig.dir().resolve(WANTED), state.available(), StandardCharsets.UTF_8);
         } catch (final IOException exception) {
-            Log.errorf("update request not written (%s)", exception.getClass().getSimpleName());
-            return false;
+            Log.errorf("update request not written (%s) — disk full, or no right to write into the state folder?", exception.getClass().getSimpleName());
+            throw ApiErrors.unavailable("update.notWritten");
         }
         Log.infof("update to %s requested", state.available());
         return true;

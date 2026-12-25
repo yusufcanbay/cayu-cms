@@ -43,6 +43,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Sicherung zurückspielen: Der jetzige Stand wird vorher gesichert und erst ersetzt, wenn die Sicherung vollständig eingespielt ist. Eine
   beschädigte Sicherung ändert nichts mehr. Bisher war der alte Stand dann schon gelöscht. `reset` und `fresh` fragen jetzt nach, bevor sie
   alles löschen (ohne Rückfrage: `--yes`).
+- „Jetzt aktualisieren“: Kann der Server die Anfrage nicht speichern, zum Beispiel weil der Speicher voll ist, sagt die Verwaltung das jetzt.
+  Bisher stand dort, die Version werde nicht angeboten.
 
 ## 0.3.0 — 23.12.2026
 

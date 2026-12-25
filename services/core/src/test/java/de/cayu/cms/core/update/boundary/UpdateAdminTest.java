@@ -52,6 +52,18 @@ class UpdateAdminTest {
         assertThat(WANTED).hasContent("v0.2.0");
     }
 
+    /** The version is offered, only the server could not write the request down (disk full, wrong rights): another answer than "not offered". */
+    @Test
+    void aRequestThatCannotBeWrittenSaysSo() throws IOException {
+        Files.createDirectories(FOLDER);
+        Files.writeString(FOLDER.resolve("running"), "v0.1.1");
+        Files.writeString(FOLDER.resolve("available"), "v0.2.0");
+        // a folder in the place of the file: writing fails
+        Files.createDirectory(WANTED);
+        this.ask("v0.2.0").statusCode(503).body("code", is("update.notWritten"));
+        given().when().get(UPDATE).then().statusCode(200).body("available", is("v0.2.0")).body("requested", nullValue());
+    }
+
     @Test
     void aVersionMustBeGiven() {
         this.ask("").statusCode(400);

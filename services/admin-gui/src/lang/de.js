@@ -2070,6 +2070,7 @@ export default {
         generic: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
         update: {
             notOffered: 'Diese Version wird gerade nicht angeboten (vielleicht ist sie schon eingespielt). Der aktuelle Stand ist neu geladen.',
+            notWritten: 'Der Server konnte sich die Anfrage nicht merken, das Update beginnt nicht. Vielleicht ist der Speicher voll: Bitte sehen Sie unter „Zustand des Servers“ nach oder fragen Sie die Person, die sich um den Server kümmert.',
             running: 'Gerade wird die Verwaltung aktualisiert. Ansehen geht, Änderungen erst in ein paar Minuten wieder — bitte dann noch einmal speichern.',
         },
         load:    'Die Seiten konnten nicht geladen werden.',

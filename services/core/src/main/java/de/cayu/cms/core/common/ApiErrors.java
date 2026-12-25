@@ -43,7 +43,7 @@ public final class ApiErrors {
         return new ClientErrorException(response(Response.Status.TOO_MANY_REQUESTS, new ErrorDto(code)));
     }
 
-    /** An outside service (e.g. OpenStreetMap) did not answer — worth trying again later. */
+    /** Something this needs does not work right now (OpenStreetMap does not answer, the disk is full) — worth trying again later. */
     public static ServiceUnavailableException unavailable(final String code) {
         return new ServiceUnavailableException(response(Response.Status.SERVICE_UNAVAILABLE, new ErrorDto(code)));
     }
