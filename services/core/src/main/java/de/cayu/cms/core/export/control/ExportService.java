@@ -210,13 +210,31 @@ public class ExportService {
         root.put(ExportJson.VERSION, FORMAT_VERSION);
         root.put(ExportJson.CONTENT_VERSION, ContentSteps.VERSION);
         root.put(ExportJson.EXPORTED_AT, Instant.now().toString());
-        final ObjectNode settings = root.putObject(ExportJson.SETTINGS);
+        root.set(ExportJson.SETTINGS, this.settings(data.settings()));
+        root.set(ExportJson.PAGES, this.pages(data.pages()));
+        root.set(ExportJson.MENU_ITEMS, this.menuItems(data.menuItems()));
+        root.set(ExportJson.FORMS, this.forms(data.forms(), data.targets()));
+        if (!data.revisions().isEmpty()) {
+            root.set(ExportJson.REVISIONS, this.revisions(data.revisions()));
+        }
+        root.set(ExportJson.PAGE_TEMPLATES, this.pageTemplates(data.templates()));
+        root.set(ExportJson.MEDIA, this.media(data.media()));
+        root.set(ExportJson.CALENDAR, this.exportCalendar.written(data.calendar()));
+        return root;
+    }
+
+    private ObjectNode settings(final List<SiteSetting> stored) {
+        final ObjectNode settings = this.objectMapper.createObjectNode();
         // the mail server, the AI check and "only passkeys" stay out: they belong to this installation, not to the content
-        data.settings().stream()
+        stored.stream()
                 .filter(setting -> !INSTALLATION_ONLY.contains(setting.getKey()))
                 .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
-        final ArrayNode pages = root.putArray(ExportJson.PAGES);
-        for (final Page page : data.pages()) {
+        return settings;
+    }
+
+    private ArrayNode pages(final List<Page> stored) {
+        final ArrayNode pages = this.objectMapper.createArrayNode();
+        for (final Page page : stored) {
             final ObjectNode node = pages.addObject();
             node.put(ExportJson.ID, page.getId().toString());
             node.put(ExportJson.TYPE, page.getType().name());
@@ -233,8 +251,12 @@ public class ExportService {
             node.set(ExportJson.CONTENT, page.getContent());
             node.set(ExportJson.PUBLISHED_CONTENT, page.getPublishedContent());
         }
-        final ArrayNode menus = root.putArray(ExportJson.MENU_ITEMS);
-        data.menuItems().forEach(item -> menus.addObject()
+        return pages;
+    }
+
+    private ArrayNode menuItems(final List<MenuItem> items) {
+        final ArrayNode menus = this.objectMapper.createArrayNode();
+        items.forEach(item -> menus.addObject()
                 .put(ExportJson.ID, item.getId().toString())
                 .put(ExportJson.MENU, item.getMenu().name())
                 .put(ExportJson.POSITION, item.getPosition())
@@ -244,8 +266,12 @@ public class ExportService {
                 .put(ExportJson.ICON, item.getIcon())
                 .put(ExportJson.BUTTON, item.isButton())
                 .set(ExportJson.LABELS, item.getLabels()));
-        final ArrayNode forms = root.putArray(ExportJson.FORMS);
-        for (final Form form : data.forms()) {
+        return menus;
+    }
+
+    private ArrayNode forms(final List<Form> stored, final List<FormTarget> targets) {
+        final ArrayNode forms = this.objectMapper.createArrayNode();
+        for (final Form form : stored) {
             final ObjectNode node = forms.addObject()
                     .put(ExportJson.ID, form.getId().toString())
                     .put(ExportJson.NAME, form.getName())
@@ -253,42 +279,57 @@ public class ExportService {
                     // where the answers go — without the key of the signature, which belongs to this installation
                     .put(ExportJson.WEBHOOK_URL, form.getWebhookUrl());
             node.set(ExportJson.DEFINITION, form.getDefinition());
-            final ArrayNode targets = node.putArray(ExportJson.TARGETS);
-            data.targets().stream()
-                    .filter(target -> target.getFormId().equals(form.getId()))
-                    .forEach(target -> targets.addObject()
-                            .put(ExportJson.ID, target.getId().toString())
-                            .put(ExportJson.NAME, target.getName())
-                            .put(ExportJson.RECIPIENT_EMAIL, target.getRecipientEmail())
-                            .put(ExportJson.WEBHOOK_URL, target.getWebhookUrl()));
+            node.set(ExportJson.TARGETS, this.targets(form, targets));
         }
-        if (!data.revisions().isEmpty()) {
-            final ArrayNode revisions = root.putArray(ExportJson.REVISIONS);
-            // without who made it: people are not part of the export
-            data.revisions().forEach(revision -> revisions.addObject()
-                    .put(ExportJson.ID, revision.getId().toString())
-                    .put(ExportJson.PAGE_ID, revision.getPage().getId().toString())
-                    .put(ExportJson.REASON, revision.getReason().name())
-                    .put(ExportJson.CREATED_AT, revision.getDateCreated().toString())
-                    .put(ExportJson.MODIFIED_AT, revision.getDateModified().toString())
-                    .<ObjectNode>set(ExportJson.TRANSLATIONS, revision.getTranslations())
-                    .set(ExportJson.CONTENT, revision.getContent()));
-        }
-        final ArrayNode templates = root.putArray(ExportJson.PAGE_TEMPLATES);
-        data.templates().forEach(template -> templates.addObject()
+        return forms;
+    }
+
+    /** The further targets of this form, out of those of all forms. */
+    private ArrayNode targets(final Form form, final List<FormTarget> stored) {
+        final ArrayNode targets = this.objectMapper.createArrayNode();
+        stored.stream()
+                .filter(target -> target.getFormId().equals(form.getId()))
+                .forEach(target -> targets.addObject()
+                        .put(ExportJson.ID, target.getId().toString())
+                        .put(ExportJson.NAME, target.getName())
+                        .put(ExportJson.RECIPIENT_EMAIL, target.getRecipientEmail())
+                        .put(ExportJson.WEBHOOK_URL, target.getWebhookUrl()));
+        return targets;
+    }
+
+    private ArrayNode revisions(final List<PageRevision> stored) {
+        final ArrayNode revisions = this.objectMapper.createArrayNode();
+        // without who made it: people are not part of the export
+        stored.forEach(revision -> revisions.addObject()
+                .put(ExportJson.ID, revision.getId().toString())
+                .put(ExportJson.PAGE_ID, revision.getPage().getId().toString())
+                .put(ExportJson.REASON, revision.getReason().name())
+                .put(ExportJson.CREATED_AT, revision.getDateCreated().toString())
+                .put(ExportJson.MODIFIED_AT, revision.getDateModified().toString())
+                .<ObjectNode>set(ExportJson.TRANSLATIONS, revision.getTranslations())
+                .set(ExportJson.CONTENT, revision.getContent()));
+        return revisions;
+    }
+
+    private ArrayNode pageTemplates(final List<PageTemplate> stored) {
+        final ArrayNode templates = this.objectMapper.createArrayNode();
+        stored.forEach(template -> templates.addObject()
                 .put(ExportJson.ID, template.getId().toString())
                 .put(ExportJson.NAME, template.getName())
                 .set(ExportJson.CONTENT, template.getContent()));
-        final ArrayNode media = root.putArray(ExportJson.MEDIA);
-        data.media().forEach(medium -> media.addObject()
+        return templates;
+    }
+
+    private ArrayNode media(final List<Media> stored) {
+        final ArrayNode media = this.objectMapper.createArrayNode();
+        stored.forEach(medium -> media.addObject()
                 .put(ExportJson.ID, medium.getId().toString())
                 .put(ExportJson.FILE, this.fileOf(medium))
                 .put(ExportJson.MIME_TYPE, medium.getMimeType())
                 .put(ExportJson.WIDTH, medium.getWidth())
                 .put(ExportJson.HEIGHT, medium.getHeight())
                 .set(ExportJson.ALT_TEXTS, medium.getAltTexts()));
-        root.set(ExportJson.CALENDAR, this.exportCalendar.written(data.calendar()));
-        return root;
+        return media;
     }
 
     /** Where a medium lies in the ZIP: "media/<id>/<file name>". */
