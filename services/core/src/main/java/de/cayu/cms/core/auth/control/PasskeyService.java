@@ -47,6 +47,12 @@ public class PasskeyService {
     AppUserRepository appUserRepository;
 
     @Inject
+    WhoCanSignIn whoCanSignIn;
+
+    @Inject
+    SignInWays signInWays;
+
+    @Inject
     PasswordLoginRepository passwordLoginRepository;
 
     @Inject
@@ -142,12 +148,12 @@ public class PasskeyService {
     }
 
     /**
-     * The last passkey goes only if the person has password + code, or is not the one asking and no admin who can sign in is lost.
+     * The last passkey goes only if the person has password + code (and that way is on), or is not the one asking and no admin who can sign in is lost.
      */
     private Uni<Void> requireAnotherWayIn(final AppUser user, final UUID me) {
         final Uni<Long> passkeys = this.credentialRepository.countByUser(user.getId());
-        return passkeys.flatMap(count -> this.passwordLoginRepository.findById(user.getId()).flatMap(login -> {
-            if (count > 1 || login != null) {
+        return passkeys.flatMap(count -> this.hasPasswordThatWorks(user.getId()).flatMap(password -> {
+            if (count > 1 || password) {
                 return Uni.createFrom().voidItem();
             }
             if (Objects.equals(user.getId(), me)) {
@@ -156,14 +162,14 @@ public class PasskeyService {
             if (!user.isAdmin()) {
                 return Uni.createFrom().voidItem();
             }
-            return this.appUserRepository.countOtherAdminsWhoCanSignIn(user.getId())
-                    .invoke(admins -> {
-                        if (admins == 0) {
-                            throw ApiErrors.conflict("users.lastAdmin");
-                        }
-                    })
-                    .replaceWithVoid();
+            return this.whoCanSignIn.requireOtherAdmin(user.getId());
         }));
+    }
+
+    /** Password + code set up and not switched off for the whole installation. */
+    private Uni<Boolean> hasPasswordThatWorks(final UUID userId) {
+        final Uni<Boolean> allowed = this.signInWays.passwordAllowed();
+        return allowed.flatMap(on -> this.passwordLoginRepository.findById(userId).map(login -> on && login != null));
     }
 
     private Uni<AppUser> findUser(final UUID userId) {

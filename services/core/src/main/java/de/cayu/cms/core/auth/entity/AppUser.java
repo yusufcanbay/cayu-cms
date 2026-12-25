@@ -19,7 +19,7 @@ import jakarta.persistence.Table;
 import de.cayu.cms.core.entity.UuidEntity;
 
 /**
- * A person who may sign in (with passkeys only). The WebAuthn user name is the id — no personal data on devices.
+ * A person who may sign in (see WhoCanSignIn). The WebAuthn user name is the id — no personal data on devices.
  */
 @Entity
 @Table(name = "app_user")

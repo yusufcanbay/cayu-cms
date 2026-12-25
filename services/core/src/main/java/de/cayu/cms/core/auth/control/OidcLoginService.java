@@ -41,6 +41,9 @@ public class OidcLoginService {
     AppUserRepository appUserRepository;
 
     @Inject
+    WhoCanSignIn whoCanSignIn;
+
+    @Inject
     AuditService auditService;
 
     /** The person connected with this id at this provider, or null. */
@@ -95,7 +98,7 @@ public class OidcLoginService {
         return login.map(found -> found != null);
     }
 
-    /** Separated from the login — only while a passkey or password + code is left. */
+    /** Separated from the login — only while another way that works is left. */
     @WithTransaction
     public Uni<Void> disconnect(final UUID userId) {
         final Uni<OidcLogin> login = this.oidcLoginRepository.findByUser(userId);
@@ -103,10 +106,11 @@ public class OidcLoginService {
             if (found == null) {
                 return Uni.createFrom().voidItem();
             }
+            // removed first, then asked what is left: refused, the transaction takes the removal back
             return this.oidcLoginRepository.deleteRow(userId)
-                    .chain(() -> this.appUserRepository.countIfCanSignIn(userId))
+                    .chain(() -> this.whoCanSignIn.canSignIn(userId))
                     .flatMap(canSignIn -> {
-                        if (canSignIn == 0) {
+                        if (!canSignIn) {
                             return Uni.createFrom().failure(ApiErrors.conflict(LAST_WAY));
                         }
                         return this.auditService.record(AuditAction.DELETED, AuditEntity.OIDC_LOGIN, userId);

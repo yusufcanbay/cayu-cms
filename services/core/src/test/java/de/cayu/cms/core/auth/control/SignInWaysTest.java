@@ -2,6 +2,7 @@ package de.cayu.cms.core.auth.control;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.Clock;
@@ -24,6 +25,9 @@ import io.restassured.filter.cookie.CookieFilter;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
+import de.cayu.cms.core.auth.entity.OidcLogin;
+import de.cayu.cms.core.setting.control.SiteSettingRepository;
+
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -42,6 +46,9 @@ class SignInWaysTest {
     private static final Map<String, Boolean> PASSWORD_OFF = Map.of("password", false, "oidc", true);
     /** Nothing switched off. */
     private static final Map<String, Boolean> BOTH_ON = Map.of("password", true, "oidc", true);
+    /** The person's own devices and own connection with the login of the provider. */
+    private static final String PASSKEYS = "/api/admin/account/passkeys/";
+    private static final String OIDC_CONNECTION = "/api/admin/account/oidc";
     private static final String PASSWORD_LOGIN = "/api/auth/password-login";
     private static final String PASSWORD = "ein sehr langes Passwort";
     private static final String ADMIN_NAME = "Pia Nurpasskey";
@@ -55,6 +62,18 @@ class SignInWaysTest {
 
     @Inject
     SignInLimiter limiter;
+
+    @Inject
+    UserService userService;
+
+    @Inject
+    AppUserRepository appUserRepository;
+
+    @Inject
+    OidcLoginRepository oidcLoginRepository;
+
+    @Inject
+    SiteSettingRepository siteSettingRepository;
 
     private Instant now = START;
 
@@ -158,6 +177,97 @@ class SignInWaysTest {
         }
     }
 
+    /** While password + code is off it is no way in: the last passkey stays, although the password login is still stored. */
+    @Test
+    void lastPasskeyStaysWhilePasswordIsOff() throws Throwable {
+        final CookieFilter browser = new CookieFilter();
+        final Map<String, String> person = this.withPassword("Kim Nurgerät", "EDITOR", "kim-geraet", browser);
+        final UUID id = UUID.fromString(person.get("id"));
+        try {
+            this.addPasskey(id);
+            this.confirm(browser, person.get("secret"));
+            asAdmin().contentType(ContentType.JSON).body(PASSWORD_OFF).when().put(SWITCH).then().statusCode(200);
+            given().filter(browser).when().delete(PASSKEYS + passkeyOf(id)).then().statusCode(409).body("code", is("passkeys.last"));
+
+            asAdmin().contentType(ContentType.JSON).body(BOTH_ON).when().put(SWITCH).then().statusCode(200);
+            given().filter(browser).when().delete(PASSKEYS + passkeyOf(id)).then().statusCode(204);
+        } finally {
+            asAdmin().when().delete("/api/admin/users/" + id).then().statusCode(204);
+        }
+    }
+
+    /** The same for the login of the provider: with password + code off it may be the only way in, so it is not separated. */
+    @Test
+    void lastLoginStaysConnectedWhilePasswordIsOff() throws Throwable {
+        final CookieFilter browser = new CookieFilter();
+        final Map<String, String> person = this.withPassword("Lou Nurlogin", "EDITOR", "lou-login", browser);
+        final UUID id = UUID.fromString(person.get("id"));
+        try {
+            this.connectLogin(id);
+            this.confirm(browser, person.get("secret"));
+            asAdmin().contentType(ContentType.JSON).body(PASSWORD_OFF).when().put(SWITCH).then().statusCode(200);
+            given().filter(browser).when().delete(OIDC_CONNECTION).then().statusCode(409).body("code", is("oidc.lastWay"));
+
+            asAdmin().contentType(ContentType.JSON).body(BOTH_ON).when().put(SWITCH).then().statusCode(200);
+            given().filter(browser).when().delete(OIDC_CONNECTION).then().statusCode(204);
+        } finally {
+            asAdmin().when().delete("/api/admin/users/" + id).then().statusCode(204);
+        }
+    }
+
+    /** An admin whose only way is switched off does not count as one who can sign in — else the last real admin could be removed. */
+    @Test
+    void adminsCountOnlyWithAWayThatIsOn() throws Throwable {
+        final Map<String, String> password = this.withPassword("Ada Nurpasswort", "ADMIN", "ada-passwort", new CookieFilter());
+        final Map<String, String> login = this.withPassword("Ole Nurlogin", "ADMIN", "ole-login", new CookieFilter());
+        final UUID withPassword = UUID.fromString(password.get("id"));
+        final UUID withLogin = UUID.fromString(login.get("id"));
+        this.removeSignInWays(withLogin);
+        this.connectLogin(withLogin);
+        try {
+            final long both = this.adminsWhoCanSignIn();
+            this.storeWays(false, true);
+            assertThat(this.adminsWhoCanSignIn()).isEqualTo(both - 1);
+            this.storeWays(true, false);
+            assertThat(this.adminsWhoCanSignIn()).isEqualTo(both - 1);
+        } finally {
+            this.storeWays(true, true);
+            this.removeSignInWays(withPassword);
+            this.disconnectLogin(withLogin);
+            for (final UUID id : new UUID[] {withPassword, withLogin}) {
+                asAdmin().when().delete("/api/admin/users/" + id).then().statusCode(204);
+            }
+        }
+    }
+
+    private long adminsWhoCanSignIn() throws Throwable {
+        return VertxContextSupport.subscribeAndAwait(() -> this.userService.adminsWhoCanSignIn());
+    }
+
+    private void confirm(final CookieFilter browser, final String secret) {
+        given().filter(browser).contentType(ContentType.JSON).body(Map.of("code", this.nextCode(secret)))
+                .when().post("/api/auth/confirm-code").then().statusCode(204);
+    }
+
+    /** The switches written directly: the service would refuse to lock these people out. */
+    private void storeWays(final boolean password, final boolean oidc) throws Throwable {
+        final ObjectNode value = JsonMapper.builder().build().createObjectNode().put("password", password).put("oidc", oidc);
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> this.siteSettingRepository.upsert(SignInWays.KEY, value)));
+    }
+
+    private void connectLogin(final UUID userId) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> this.appUserRepository.findById(userId)
+                .flatMap(user -> this.oidcLoginRepository.persist(OidcLogin.of(user, "https://login.example.org", "test-" + userId)))));
+    }
+
+    private void disconnectLogin(final UUID userId) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> this.oidcLoginRepository.deleteRow(userId)));
+    }
+
+    private static String passkeyOf(final UUID userId) {
+        return "test-passkey-" + userId;
+    }
+
     /** The settings in content.json of an export. */
     private JsonNode exportedSettings() throws IOException {
         final byte[] zip = asAdmin().when().get("/api/admin/export").then().statusCode(200).extract().asByteArray();
@@ -183,7 +293,7 @@ class SignInWaysTest {
         VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session.createNativeQuery(
                 "INSERT INTO webauthn_credential (credential_id, user_id, public_key, public_key_algorithm, counter, date_created)"
                         + " VALUES (?1, ?2, ?3, ?4, 0, now())")
-                .setParameter(1, "test-passkey-" + userId).setParameter(2, userId).setParameter(3, new byte[] {1})
+                .setParameter(1, passkeyOf(userId)).setParameter(2, userId).setParameter(3, new byte[] {1})
                 .setParameter(4, ES256).executeUpdate())));
     }
 }

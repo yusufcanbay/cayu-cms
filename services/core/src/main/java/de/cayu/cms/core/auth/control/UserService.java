@@ -55,6 +55,9 @@ public class UserService {
     AppUserRepository appUserRepository;
 
     @Inject
+    WhoCanSignIn whoCanSignIn;
+
+    @Inject
     WebAuthnCredentialRepository credentialRepository;
 
     @Inject
@@ -102,22 +105,22 @@ public class UserService {
         return this.appUserRepository.findById(id);
     }
 
-    /** How many admins can sign in (a passkey or password + code). */
+    /** How many admins can sign in. */
     @WithSession
     public Uni<Long> adminsWhoCanSignIn() {
-        return this.appUserRepository.countAdminsWhoCanSignIn();
+        return this.whoCanSignIn.countAdmins();
     }
 
-    /** Setup stays open until an admin can sign in (a passkey or password + code) — an aborted setup locks nobody out. */
+    /** Setup stays open until an admin can sign in — an aborted setup locks nobody out. */
     @WithTransaction
     public Uni<Boolean> setupRequired() {
-        return this.appUserRepository.countAdminsWhoCanSignIn().map(count -> count == 0);
+        return this.whoCanSignIn.countAdmins().map(count -> count == 0);
     }
 
     /** Admin with the setup code, only while no admin can sign in. */
     @WithTransaction
     public Uni<Invited> setup(final String code, final String name) {
-        return this.appUserRepository.countAdminsWhoCanSignIn()
+        return this.whoCanSignIn.countAdmins()
                 .invoke(count -> {
                     if (count > 0 || !this.setupCode.matches(code)) {
                         throw ApiErrors.badRequest("auth.setupInvalid");
@@ -410,10 +413,10 @@ public class UserService {
         if (!user.isAdmin()) {
             return Uni.createFrom().failure(ApiErrors.conflict(OWNER_NEEDS_ADMIN));
         }
-        final Uni<Long> canSignIn = this.appUserRepository.countIfCanSignIn(user.getId());
+        final Uni<Boolean> canSignIn = this.whoCanSignIn.canSignIn(user.getId());
         return canSignIn
                 .invoke(able -> {
-                    if (able == 0) {
+                    if (!able) {
                         throw ApiErrors.conflict(OWNER_NEEDS_ADMIN);
                     }
                 })
@@ -444,19 +447,16 @@ public class UserService {
     }
 
     /**
-     * Removing or demoting an admin who can sign in (passkey or password + code) needs another admin who can — admins with only an open
-     * invitation do not count. An admin who cannot sign in can always go: that locks nobody out.
+     * Removing or demoting an admin who can sign in needs another admin who can — admins with only an open invitation do not count. An admin who cannot sign in can always go: that locks nobody out.
      */
     private Uni<Void> requireOtherAdmin(final UUID id) {
-        final Uni<Long> canSignIn = this.appUserRepository.countIfCanSignIn(id);
-        return canSignIn
-                .flatMap(able -> able == 0 ? Uni.createFrom().item(1L) : this.appUserRepository.countOtherAdminsWhoCanSignIn(id))
-                .invoke(admins -> {
-                    if (admins == 0) {
-                        throw ApiErrors.conflict("users.lastAdmin");
-                    }
-                })
-                .replaceWithVoid();
+        final Uni<Boolean> canSignIn = this.whoCanSignIn.canSignIn(id);
+        return canSignIn.flatMap(able -> {
+            if (!able) {
+                return Uni.createFrom().voidItem();
+            }
+            return this.whoCanSignIn.requireOtherAdmin(id);
+        });
     }
 
     private Uni<AppUser> find(final UUID id) {

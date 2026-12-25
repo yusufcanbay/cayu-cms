@@ -9,6 +9,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   begonnen, durfte eine Person mit Bereich danach die ganze Website ändern. Jetzt bleibt sie eingeschränkt, und kommt die Seite
   zurück, gilt ihr Bereich wieder. Ebenso bei Termin-Kategorien. **Bitte einmal nachsehen:** Bereiche, die schon vor diesem
   Update verloren gingen, lassen sich nicht wiederherstellen. Unter „Benutzer“ steht bei Betroffenen „Ganze Website“ oder „Alle Termine“.
+- Niemand sperrt sich mehr aus: Ist die Anmeldung mit Passwort und Code ausgeschaltet, zählt sie nicht mehr als Weg hinein.
+  Der letzte Passkey und die letzte Verbindung mit dem Login der Schule oder Firma lassen sich dann nicht entfernen. Auch die
+  letzte Admin-Person, die wirklich hineinkommt, bleibt.
 
 ## 0.3.0 — 23.12.2026
 

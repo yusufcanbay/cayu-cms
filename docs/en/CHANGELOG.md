@@ -11,6 +11,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   person with an area could afterwards change the whole website. Now they stay limited, and if the page comes back, their area
   counts again. The same for categories of dates. **Please check once:** areas already lost before this update cannot be
   restored. Under "Users" those people show "Whole website" or "All dates".
+- Nobody locks themselves out any more: while signing in with password and code is switched off, it no longer counts as a way in.
+  The last passkey and the last connection with the login of the school or company can then not be removed. The last admin who can
+  really sign in stays as well.
 
 ## 0.3.0 — 2026-12-23
 

@@ -17,23 +17,36 @@ import de.cayu.cms.core.common.RowDelete;
 @ApplicationScoped
 public class AppUserRepository implements RowDelete<AppUser> {
 
-    /** Someone who can actually sign in: with a passkey, with password + code or connected with the login of the provider (OIDC). */
-    private static final String CAN_SIGN_IN = "(exists (from WebAuthnCredential c where c.user = u) or exists (from PasswordLogin p where p.user = u)"
-            + " or exists (from OidcLogin o where o.user = u))";
+    private static final String HAS_PASSKEY = "exists (from WebAuthnCredential c where c.user = u)";
+    private static final String HAS_PASSWORD = "exists (from PasswordLogin p where p.user = u)";
+    private static final String HAS_OIDC = "exists (from OidcLogin o where o.user = u)";
+    private static final String OR = " or ";
 
-    /** Admins who can actually sign in, apart from the given person. */
-    public Uni<Long> countOtherAdminsWhoCanSignIn(final UUID except) {
-        return this.count("from AppUser u where ?1 member of u.roles and u.id <> ?2 and " + CAN_SIGN_IN, Role.ADMIN, except);
+    /** Admins who can sign in, apart from the given person — asked through {@link WhoCanSignIn}, like the two below. */
+    Uni<Long> countOtherAdminsWhoCanSignIn(final UUID except, final SignInWays.Ways ways) {
+        return this.count("from AppUser u where ?1 member of u.roles and u.id <> ?2 and " + canSignIn(ways), Role.ADMIN, except);
     }
 
-    /** Admins who can actually sign in (a passkey or password + code). */
-    public Uni<Long> countAdminsWhoCanSignIn() {
-        return this.count("from AppUser u where ?1 member of u.roles and " + CAN_SIGN_IN, Role.ADMIN);
+    /** Admins who can sign in. */
+    Uni<Long> countAdminsWhoCanSignIn(final SignInWays.Ways ways) {
+        return this.count("from AppUser u where ?1 member of u.roles and " + canSignIn(ways), Role.ADMIN);
     }
 
-    /** Whether this person can sign in at all (1) or not yet (0) — an open invitation does not count. */
-    public Uni<Long> countIfCanSignIn(final UUID id) {
-        return this.count("from AppUser u where u.id = ?1 and " + CAN_SIGN_IN, id);
+    /** Whether this person can sign in at all (1) or not yet (0). */
+    Uni<Long> countIfCanSignIn(final UUID id, final SignInWays.Ways ways) {
+        return this.count("from AppUser u where u.id = ?1 and " + canSignIn(ways), id);
+    }
+
+    /** The condition for someone who can sign in: a passkey always counts, the other ways only while they are on. */
+    private static String canSignIn(final SignInWays.Ways ways) {
+        final StringBuilder condition = new StringBuilder(HAS_PASSKEY);
+        if (ways.password()) {
+            condition.append(OR).append(HAS_PASSWORD);
+        }
+        if (ways.oidc()) {
+            condition.append(OR).append(HAS_OIDC);
+        }
+        return "(" + condition + ")";
     }
 
     /** The admin of this name (any case), or null. */
