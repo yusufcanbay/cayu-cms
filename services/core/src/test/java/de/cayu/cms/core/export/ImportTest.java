@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,8 +24,10 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
@@ -381,6 +384,53 @@ class ImportTest {
         this.imported(this.changed(export, content -> content.put("version", WITHOUT_CALENDAR))).statusCode(200);
         given().when().get(EVENTS).then().statusCode(200).body("size()", is(0));
         given().when().get(CATEGORIES).then().statusCode(200).body("size()", is(0));
+    }
+
+    /** People signed up are no content of an export: they stay with a date that comes back and go only with one the export does not have. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void registrationsStayWithADateThatComesBack() throws Throwable {
+        final Map<String, Object> date = Map.of("startDate", FIRST_DAY, "titles", Map.of("de", "Schulfest"), "categories", List.of(), "status", "PUBLISHED",
+                "repeat", Map.of("every", "WEEKLY", "until", REPEAT_UNTIL),
+                "registration", Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", true));
+        final String event = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+        final String later = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+        final UUID signedUp = this.signedUpFor(event);
+        this.signedUpFor(later);
+        final Map<String, Object> renamed = new HashMap<>(date);
+        renamed.put("titles", Map.of("de", "Umbenannt"));
+        given().contentType(ContentType.JSON).body(renamed).when().put(EVENTS + event).then().statusCode(200);
+
+        this.imported(export).statusCode(200);
+
+        given().when().get(EVENTS + event).then().statusCode(200).body("titles.de", is("Schulfest"));
+        assertThat(this.registrationsOf(event)).containsExactly(signedUp);
+        assertThat(this.daysOf(signedUp)).isEqualTo(1);
+        assertThat(this.registrationsOf(later)).isEmpty();
+        given().when().delete(EVENTS + event).then().statusCode(204);
+    }
+
+    /** Someone confirmed for the first day of the date; the id of the registration. */
+    private UUID signedUpFor(final String event) throws Throwable {
+        final UUID id = UUID.randomUUID();
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session.createNativeQuery(
+                "INSERT INTO event_registration (id, event_id, name, email, persons, language, status, token_hash, date_created)"
+                        + " VALUES (?1, CAST(?2 AS uuid), 'Anna Beispiel', 'anna@example.org', 1, 'de', 'CONFIRMED', ?3, now())")
+                .setParameter(1, id).setParameter(2, event).setParameter(3, id.toString()).executeUpdate()
+                .flatMap(_ -> session.createNativeQuery("INSERT INTO event_registration_day (registration_id, day) VALUES (?1, ?2)")
+                        .setParameter(1, id).setParameter(2, LocalDate.parse(FIRST_DAY)).executeUpdate()))));
+        return id;
+    }
+
+    private List<UUID> registrationsOf(final String event) throws Throwable {
+        return VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> Panache.getSession().flatMap(session -> session.createNativeQuery(
+                "SELECT id FROM event_registration WHERE event_id = CAST(?1 AS uuid)", UUID.class).setParameter(1, event).getResultList())));
+    }
+
+    private long daysOf(final UUID registration) throws Throwable {
+        return VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> Panache.getSession().flatMap(session -> session.createNativeQuery(
+                "SELECT count(*) FROM event_registration_day WHERE registration_id = ?1", Long.class).setParameter(1, registration).getSingleResult())));
     }
 
     @Test

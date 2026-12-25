@@ -18,6 +18,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Formulare: Legt die Redaktion eine Seite aus einer eigenen Seitenvorlage an, übernimmt sie kein Ziel, das eine Admin-Person für
   das Formular gewählt hatte. Die Antworten gehen dann an den Empfänger des Formulars, bis eine Admin-Person ein Ziel wählt.
 - Personen mit Bereich sehen auch bei den Hinweisen zur Barrierefreiheit und bei wartenden Freigaben nur ihre eigenen Seiten.
+- Import: Anmeldungen zu Terminen bleiben erhalten, wenn der Termin auch in der Datei ist. Bisher löschte jeder Import alle
+  Anmeldungen und Wartelisten. Nur ein Termin, der in der Datei fehlt, wird mit seinen Anmeldungen gelöscht. Das steht jetzt auch
+  in der Rückfrage vor dem Import.
 
 ## 0.3.0 — 23.12.2026
 

@@ -1294,7 +1294,7 @@ export default {
             button:       'Bring in export',
             running:      'Bringing it in … with many pictures and videos this can take a few minutes.',
             confirmTitle: 'Replace the website?',
-            confirmText:  'Your website is replaced by the content of the file. The current state is kept on the server before.',
+            confirmText:  'Your website is replaced by the content of the file. The current state is kept on the server before, but without the registrations for dates: they stay only with dates that are in the file, too.',
             confirm:      'Replace',
             done:         'Brought in: {{pages}} pages and posts, {{forms}} forms, {{media}} new media.',
             webhooks:     '{{count}} webhooks came without their secret, the answers go by mail until then. Set them up again under Forms.',

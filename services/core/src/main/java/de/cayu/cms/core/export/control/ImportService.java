@@ -50,8 +50,8 @@ import de.cayu.cms.core.template.control.PageTemplateRepository;
  * templates, the settings of the website and its design), under the ids of the export, so the pages still name their photos and forms. Everything is
  * checked first, as if it were typed in; one thing wrong and nothing is changed. Before, the website as it was is kept on the server ({@link SiteBackups}).
  * Stay as they are: people and passkeys, the mail server, the AI check and the country (they belong to this server and its people, not to the content),
- * and media already there (an id the website has keeps its file). A webhook comes without its secret — that stays on the server it was made on — so its
- * answers go by mail until it is set up again.
+ * media already there (an id the website has keeps its file), and the people signed up for a date that comes back (ExportCalendar).
+ * A webhook comes without its secret — that stays on the server it was made on — so its answers go by mail until it is set up again.
  */
 @ApplicationScoped
 public class ImportService {

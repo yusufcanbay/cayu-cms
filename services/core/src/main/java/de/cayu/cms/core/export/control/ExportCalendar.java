@@ -8,11 +8,12 @@ import tools.jackson.core.JacksonException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -139,33 +140,54 @@ public class ExportCalendar {
     }
 
     /**
-     * The calendar of the export instead of the one there — in the caller's transaction. A category the export has again keeps its row (and so the
-     * people of the editorial team who may change its dates), the others go with their rights.
+     * The calendar of the export instead of the one there — in the caller's transaction. A category or date the export has again keeps its row, and with
+     * a date the people signed up for it: they are no part of an export. The others go, a date with its registrations.
      */
     Uni<Void> replaced(final Calendar calendar) {
-        final Map<UUID, EventCategory> given = new LinkedHashMap<>();
-        calendar.categories().forEach(category -> given.put(category.getId(), category));
-        final Uni<Long> deleted = this.eventRepository.deleteAll();
-        return deleted
-                .chain(() -> this.categoryRepository.listByPosition())
-                .flatMap(existing -> {
-                    final Map<UUID, EventCategory> stored = new HashMap<>();
-                    existing.forEach(category -> stored.put(category.getId(), category));
-                    return Multi.createFrom().iterable(existing)
-                            .filter(category -> !given.containsKey(category.getId()))
-                            .onItem().transformToUniAndConcatenate(category -> this.categoryRepository.deleteRow(category.getId()))
-                            .collect().last()
-                            .chain(() -> Multi.createFrom().iterable(given.values())
-                                    .onItem().transformToUniAndConcatenate(category -> this.categorySaved(category, stored.get(category.getId())))
-                                    .collect().last());
-                })
-                .chain(() -> this.categoryRepository.flush())
-                .chain(() -> Multi.createFrom().iterable(calendar.events())
-                        .onItem().transformToUniAndConcatenate(event -> this.eventRepository.persist(event))
-                        .collect().last())
-                .chain(() -> this.eventRepository.flush())
-                .invoke(() -> Log.infof("calendar imported: %d categories, %d dates", calendar.categories().size(), calendar.events().size()))
-                .replaceWithVoid();
+        // the categories first: one that goes takes itself off its dates in the database, so the dates are loaded afterwards
+        return this.categoriesReplaced(calendar.categories())
+                .chain(() -> this.eventsReplaced(calendar.events()))
+                .invoke(() -> Log.infof("calendar imported: %d categories, %d dates", calendar.categories().size(), calendar.events().size()));
+    }
+
+    private Uni<Void> categoriesReplaced(final List<EventCategory> categories) {
+        final Set<UUID> given = categories.stream().map(EventCategory::getId).collect(Collectors.toSet());
+        final Uni<List<EventCategory>> existing = this.categoryRepository.listByPosition();
+        return existing.flatMap(found -> {
+            final Map<UUID, EventCategory> stored = found.stream().collect(Collectors.toMap(EventCategory::getId, Function.identity()));
+            return Multi.createFrom().iterable(found)
+                    .filter(category -> !given.contains(category.getId()))
+                    .onItem().transformToUniAndConcatenate(category -> this.categoryRepository.deleteRow(category.getId()))
+                    .collect().last()
+                    .chain(() -> Multi.createFrom().iterable(categories)
+                            .onItem().transformToUniAndConcatenate(category -> this.categorySaved(category, stored.get(category.getId())))
+                            .collect().last());
+        }).chain(() -> this.categoryRepository.flush());
+    }
+
+    private Uni<Void> eventsReplaced(final List<Event> events) {
+        final Set<UUID> given = events.stream().map(Event::getId).collect(Collectors.toSet());
+        final Uni<List<Event>> existing = this.eventRepository.listByStart();
+        return existing.flatMap(found -> {
+            final Map<UUID, Event> stored = found.stream().collect(Collectors.toMap(Event::getId, Function.identity()));
+            return Multi.createFrom().iterable(found)
+                    .filter(event -> !given.contains(event.getId()))
+                    .onItem().transformToUniAndConcatenate(event -> this.eventRepository.deleteRow(event.getId()))
+                    .collect().last()
+                    .chain(() -> Multi.createFrom().iterable(events)
+                            .onItem().transformToUniAndConcatenate(event -> this.eventSaved(event, stored.get(event.getId())))
+                            .collect().last());
+        }).chain(() -> this.eventRepository.flush());
+    }
+
+    /** A new date as it is, one there with everything the export says. */
+    private Uni<Event> eventSaved(final Event given, final Event stored) {
+        if (stored == null) {
+            return this.eventRepository.persist(given);
+        }
+        final EventDto values = EventService.toDto(given);
+        EventService.apply(stored, values);
+        return Uni.createFrom().item(stored);
     }
 
     /** A new category as it is, one there with the names and place of the export. */
