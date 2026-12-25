@@ -1,11 +1,13 @@
 import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
+import store from '../../../store/Store.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { ensureConfirmed } from '../../auth/boundary/ConfirmPasskeyDialog.js';
+import { refreshSettings } from '../control/SettingsRequests.js';
 import { importExport } from '../control/SettingsControl.js';
 
 /**
@@ -35,6 +37,8 @@ class SiteImport extends BaseElement {
             const report = await importExport(file);
             event.target.reset();
             this._set({ importing: false, file: null, report });
+            // another website now: the settings above are still those before
+            store.dispatch(refreshSettings());
         } catch (err) {
             this._set({ importing: false, error: errorText(err) });
         }

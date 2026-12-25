@@ -6,17 +6,23 @@ import { loadHomePage, loadLanguages, loadSite, saveHomePage, saveSite } from '.
 
 // own file next to SettingsControl: the slice needs these for its extraReducers (one file would be a cycle, like audit)
 
-/** The settings page opened: the website, the languages offered, the start page and the pages (into the pages slice). */
-export const openSettings = createAsyncThunk('settings/open', async (_, { rejectWithValue }) => {
+/** The website, the languages offered, the start page and the pages (into the pages slice). */
+async function loadSettings(_, { rejectWithValue }) {
     try {
         const [site, languages, home] = await Promise.all([loadSite(), loadLanguages(), loadHomePage(), loadPages()]);
         return { site, languages, homePageId: home?.pageId ?? null };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'errors.load'));
     }
-});
+}
 
-/** The draft saved: the website, then the start page. */
+/** The settings page opened. */
+export const openSettings = createAsyncThunk('settings/open', loadSettings);
+
+/** The website was replaced while the page is open (an import): its settings anew, the page stays as it is drawn (with the report of the import). */
+export const refreshSettings = createAsyncThunk('settings/refresh', loadSettings);
+
+/** The draft saved: the website, then the start page — never a draft of the website before an import. */
 export const saveSettings = createAsyncThunk('settings/save', async (_, { getState, rejectWithValue }) => {
     const { draft } = getState().settings;
     try {
@@ -26,4 +32,4 @@ export const saveSettings = createAsyncThunk('settings/save', async (_, { getSta
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }
-});
+}, { condition: (_, { getState }) => !getState().settings.outdated });

@@ -72,6 +72,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Formulare: Ein Doppelklick auf „Neues Formular“ legt nur noch ein Formular an.
 - Barrierefreiheit: Eigene Wörter, die noch nicht gespeichert sind, bleiben stehen, wenn Sie bei einem Hinweis „nicht mehr melden“ wählen
   oder beim Speichern weitertippen.
+- Einstellungen: Nach „Export einspielen“ stehen dort gleich Name, Sprachen und Startseite aus der Datei. Bisher blieb der alte Stand
+  stehen, und „Speichern“ schrieb ihn über die eingespielte Website.
 
 ## 0.3.0 — 23.12.2026
 

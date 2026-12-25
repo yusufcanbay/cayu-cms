@@ -1,5 +1,5 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
-import { openSettings, saveSettings } from '../control/SettingsRequests.js';
+import { openSettings, refreshSettings, saveSettings } from '../control/SettingsRequests.js';
 import { draftFromSite, withDefaultLanguage, withLanguage } from './SettingsDraft.js';
 
 /** Text key of the message after saving. */
@@ -8,10 +8,16 @@ const SAVED = 'settings.saved';
 /**
  * The settings page: the languages offered, the draft of the form (name, languages, start page, search engines) and
  * what saving said. Opened again, the draft starts from the website as loaded. error: what went wrong as data (errorInfo),
- * the page makes the words (infoText).
+ * the page makes the words (infoText). outdated: the website was replaced, the draft is still the one before — it must not be saved.
  */
-const initialState = { loading: true, supported: [], easySupported: [], draft: null, exportRevisions: false, saving: false,
+const initialState = { loading: true, supported: [], easySupported: [], draft: null, exportRevisions: false, saving: false, outdated: false,
     message: null, error: null };
+
+/** What the server says about the website, and the draft from it. */
+const loaded = (state, { payload: { site, languages, homePageId } }) => {
+    Object.assign(state, { loading: false, outdated: false, supported: languages.supported, easySupported: languages.easySupported,
+        draft: draftFromSite(site, homePageId) });
+};
 
 const settingsSlice = createSlice({
     name: 'settings',
@@ -34,14 +40,16 @@ const settingsSlice = createSlice({
     extraReducers: (builder) => {
         builder
             .addCase(openSettings.pending, () => initialState)
-            .addCase(openSettings.fulfilled, (state, { payload: { site, languages, homePageId } }) => {
-                state.loading = false;
-                state.supported = languages.supported;
-                state.easySupported = languages.easySupported;
-                state.draft = draftFromSite(site, homePageId);
-            })
+            .addCase(openSettings.fulfilled, loaded)
             .addCase(openSettings.rejected, (state, { payload }) => {
                 state.loading = false;
+                state.error = payload;
+            })
+            .addCase(refreshSettings.pending, (state) => {
+                Object.assign(state, { outdated: true, message: null, error: null });
+            })
+            .addCase(refreshSettings.fulfilled, loaded)
+            .addCase(refreshSettings.rejected, (state, { payload }) => {
                 state.error = payload;
             })
             .addCase(saveSettings.pending, (state) => {

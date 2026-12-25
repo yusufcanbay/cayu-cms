@@ -1816,16 +1816,20 @@ test('anExportIsBroughtInThroughTheSettingsAndTheWebsiteIsTheOneOfTheFile', asyn
     const page1 = await createPage(slug, 'Aus dem Export');
     await publishPage(page1.id);
     const exported = await keptWebsite(request);
+    const { name } = await loadSite();
     // afterwards a page the file does not have
     const later = await createPage(uniqueSlug('spaeter'), 'Später');
     try {
         await page.goto('/admin/settings');
+        // typed but not saved: the website of the file replaces it, too
+        await page.getByLabel('Name der Website').fill('Noch nicht gespeichert');
         const section = page.getByRole('region', { name: 'Export einspielen' });
         await section.getByLabel('Export-Datei (.zip)').setInputFiles({ name: 'export.zip', mimeType: 'application/zip', buffer: exported });
         await section.getByRole('button', { name: 'Export einspielen' }).click();
         await page.getByRole('alertdialog').getByRole('button', { name: 'Ersetzen' }).click();
 
         await expect(page.getByText(/^Eingespielt: \d+ Seiten und Beiträge/)).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByLabel('Name der Website')).toHaveValue(name);
         expect(await violations(page)).toEqual([]);
         expect((await request.get(`/api/admin/pages/${page1.id}`)).status()).toBe(200);
         expect((await request.get(`/api/admin/pages/${later.id}`)).status()).toBe(404);

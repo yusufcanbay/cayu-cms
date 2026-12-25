@@ -60,7 +60,7 @@ class SettingsPage extends BaseElement {
     }
 
     view() {
-        const { loading, draft: form, supported, easySupported, pages, saving, message, error } = this.state;
+        const { loading, draft: form, supported, easySupported, pages, saving, outdated, message, error } = this.state;
         if (loading) {
             return spinner();
         }
@@ -115,7 +115,7 @@ class SettingsPage extends BaseElement {
                 </section>
 
                 <div class="pf-page__footer-actions">
-                    <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('common.save')}</button>
+                    <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving || outdated}">${get('common.save')}</button>
                 </div>
                 </form>
 
