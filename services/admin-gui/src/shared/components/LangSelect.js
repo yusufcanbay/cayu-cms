@@ -40,7 +40,7 @@ class LangSelect extends MenuButton {
             <div class="pf-menu-anchor">
                 <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}"
                     title="${current.label}"
-                    @click="${(event) => this.toggle(event)}">
+                    @click="${() => this.toggle()}">
                     ${icon('world', 18)}
                     <span class="pf-visually-hidden">${get('common.adminLanguage')}: </span>
                     <span>${current.value.toUpperCase()}</span>

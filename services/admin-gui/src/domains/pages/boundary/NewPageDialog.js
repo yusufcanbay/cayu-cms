@@ -11,7 +11,7 @@ import { newPageChosen, newPageOpened, newPageSlugRefused, newPageSlugTyped, new
 import { infoText } from '../../../shared/utils/errorText.js';
 import { canHaveSubEntries, levelOf } from '../../menu/entity/MenuModel.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
-import { holdEscape } from '../../../shared/components/Dialog.js';
+import { holdDialog } from '../../../shared/components/Dialog.js';
 import { PAGE_TYPE } from '../../../shared/contracts.js';
 
 /**
@@ -33,7 +33,7 @@ class NewPageDialog extends BaseElement {
 
     connectedCallback() {
         // a question on top of it (delete a template?) takes Escape itself; while saving it stays
-        this._release = holdEscape(this, () => {
+        this._release = holdDialog(this, () => {
             if (!this.state.saving) {
                 this._cancel();
             }

@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
-import { holdEscape } from '../../../shared/components/Dialog.js';
+import { holdDialog } from '../../../shared/components/Dialog.js';
 import { foldArrow } from '../../../shared/components/Fold.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
@@ -37,7 +37,7 @@ class EventDialog extends BaseElement {
     }
 
     connectedCallback() {
-        this._release = holdEscape(this, () => {
+        this._release = holdDialog(this, () => {
             if (!this.state.saving) {
                 store.dispatch(eventDialogClosed());
             }

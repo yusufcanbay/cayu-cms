@@ -7,7 +7,7 @@ import { importFileChosen, wordPressImportOpened } from '../entity/WordPressImpo
 import { importWarningText } from '../entity/ImportWarnings.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
-import { holdEscape } from '../../../shared/components/Dialog.js';
+import { holdDialog } from '../../../shared/components/Dialog.js';
 
 /**
  * "Aus WordPress importieren": the export file (WordPress → Tools → Export) is uploaded, the server takes pages,
@@ -23,7 +23,7 @@ class WordPressImportDialog extends BaseElement {
     connectedCallback() {
         store.dispatch(wordPressImportOpened());
         // a dialog opened on top of it takes Escape itself; while the import runs it stays
-        this._release = holdEscape(this, () => {
+        this._release = holdDialog(this, () => {
             if (!this.state.running) {
                 this._close();
             }

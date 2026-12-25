@@ -23,9 +23,9 @@ class UserMenu extends MenuButton {
     }
 
     /** Opened again without the error of the last time. */
-    toggle(event) {
+    toggle() {
         this._error = null;
-        super.toggle(event);
+        super.toggle();
     }
 
     _account() {
@@ -50,7 +50,7 @@ class UserMenu extends MenuButton {
         const person = me();
         return html`
             <div class="pf-menu-anchor">
-                <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}" @click="${(event) => this.toggle(event)}">
+                <button class="pf-menu-trigger" aria-haspopup="menu" aria-expanded="${open}" @click="${() => this.toggle()}">
                     ${icon('user-plus', 18)}
                     <span>${person?.name ?? ''}</span>
                     ${icon('chevron-down', 16)}

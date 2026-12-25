@@ -3,24 +3,47 @@ import { focusInAdmin } from '../utils/focus.js';
 
 // dialogs open right now, the newest last — Escape only closes the one on top
 const openDialogs = [];
+// what the dialog on top put out of reach — not what was inert anyway (e.g. the body of a closed accordion)
+let outOfReach = [];
+
+/** Tab, a click or a screen reader reach only the dialog on top: everything beside it, up to <body>, is inert. */
+function keepInTopDialog() {
+    outOfReach.forEach(element => element.removeAttribute('inert'));
+    outOfReach = [];
+    for (let inside = openDialogs.at(-1); inside?.parentElement && inside !== document.body; inside = inside.parentElement) {
+        const beside = [...inside.parentElement.children].filter(element => element !== inside && !element.hasAttribute('inert'));
+        beside.forEach(element => element.setAttribute('inert', ''));
+        outOfReach.push(...beside);
+    }
+}
+
+function opened(dialog) {
+    openDialogs.push(dialog);
+    keepInTopDialog();
+}
+
+function closed(dialog) {
+    openDialogs.splice(openDialogs.indexOf(dialog), 1);
+    keepInTopDialog();
+}
 
 /**
- * A dialog that is an element of its own (not made by openDialog) takes part in the same order: Escape only reaches
- * the one on top (a question opened above it takes Escape itself), and the focus goes back to where it was when it
- * closes. Call when it opens; the function returned when it closes.
+ * A dialog that is an element of its own (not made by openDialog) takes part in the same order: it keeps the keyboard in itself, Escape only
+ * reaches the one on top (a question opened above it takes Escape itself), and the focus goes back to where it was when it closes.
+ * Call when it opens; the function returned when it closes.
  */
-export function holdEscape(dialog, onEscape) {
+export function holdDialog(dialog, onEscape) {
     const opener = document.activeElement;
     const onKey = (event) => {
         if (event.key === 'Escape' && openDialogs.at(-1) === dialog) {
             onEscape();
         }
     };
-    openDialogs.push(dialog);
+    opened(dialog);
     document.addEventListener('keydown', onKey);
     return () => {
         document.removeEventListener('keydown', onKey);
-        openDialogs.splice(openDialogs.indexOf(dialog), 1);
+        closed(dialog);
         opener?.focus?.();
     };
 }
@@ -37,7 +60,7 @@ export function openDialog(build, { escapeResult = null } = {}) {
         const host = document.createElement('div');
         document.body.appendChild(host);
         let view = () => nothing;
-        let closed = () => {};
+        let onClosed = () => {};
         const draw = () => render(view(), host);
         const onKey = (event) => {
             if (event.key === 'Escape' && openDialogs.at(-1) === host) {
@@ -46,18 +69,18 @@ export function openDialog(build, { escapeResult = null } = {}) {
         };
         const close = (result) => {
             document.removeEventListener('keydown', onKey);
-            openDialogs.splice(openDialogs.indexOf(host), 1);
             render(nothing, host);
             host.remove();
-            closed();
+            closed(host);
+            onClosed();
             opener?.focus?.();
             resolve(result);
         };
-        openDialogs.push(host);
+        opened(host);
         document.addEventListener('keydown', onKey);
         const dialog = build({ host, close, draw });
         view = dialog.view;
-        closed = dialog.closed ?? closed;
+        onClosed = dialog.closed ?? onClosed;
         draw();
         if (typeof dialog.focus === 'function') {
             dialog.focus();
