@@ -518,7 +518,7 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   ändern sich unter ihrer Id nie) wird per Hardlink aus dem vorigen Release übernommen, neue werden gestreamt kopiert.
   Ein Video belegt so nicht viermal Platz (Ablage + 3 Releases).
 - **Größengrenzen**: Quarkus bis 101 MB; Caddy erlaubt das nur für `POST /api/admin/media`, alle anderen
-  `/api/admin/*` bis 4 MB, Formulare bis 64 KB.
+  `/api/admin/*` bis 4 MB, Formulare bis 256 KB.
 - Admin: Medien-Seite (Upload per Knopf oder Drag & Drop, „Alt-Text fehlt“, Details mit Alt-Text pro Sprache),
   Bildauswahl im Editor (Klick aufs Bild/den Platzhalter oder in der Seitenleiste, Upload direkt im Dialog).
 
@@ -606,7 +606,7 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - Komponente `form` (Feldart `form` = Formular-Id) → reines HTML-Formular mit Labels, Pflicht-Hinweis, Honeypot
   (außerhalb des Sichtbereichs, `aria-hidden`, `tabindex=-1`); das Feld `consent` als Pflicht-Ankreuzfeld mit Link zur
   Datenschutzseite in der jeweiligen Sprache. Browser prüft Pflicht/Format per HTML-Attribut, funktioniert ohne JavaScript.
-- `POST /api/form/{id}` (öffentlich, Caddy: max. 64 KB): `Origin`/`Referer` = eigene Website → Formular → Rate-Limit
+- `POST /api/form/{id}` (öffentlich, Caddy: max. 256 KB): `Origin`/`Referer` = eigene Website → Formular → Rate-Limit
   (nur für ein Formular, das es gibt: 5 je 10 min je Absender und Formular, IPv6 je /64-Netz; 30/h je Formular; 100/h
   für die ganze Website. Bei zu vielen Absendern vergisst es nur diese, nie die Zähler der Formulare und der Website,
   `RateLimiter`) → unbekannte/mehrfache Felder → Honeypot (dann still
@@ -778,7 +778,7 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   öffentlichem Repo.
 - **Caddy**: liefert `site/current` aus, `404.html` bei unbekannten Pfaden; `/admin*`, `/api/admin/*`, `/api/auth/*`
   und `/q/webauthn/*` → core;
-  `/api/form/*` → core (öffentlich, max. 64 KB); sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
+  `/api/form/*` → core (öffentlich, max. 256 KB); sonst `/api/*` → 404. Header: strikte CSP (nur `'self'`; im Admin zusätzlich `data:`-Bilder für Icons des
   Design-Systems), `X-Frame-Options DENY`, `nosniff`, Referrer-/Permissions-Policy, HSTS bei HTTPS, kein
   `Server`-Header.
 - **Admin-Zugriff** (zusätzlich zum Login): `CAYU_ADMIN_FROM` = `private_ranges` (dieser Rechner, LAN, VPN —

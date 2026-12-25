@@ -241,6 +241,10 @@ class FormTest {
             given().contentType(ContentType.JSON).body(reserved).when().post("/api/admin/forms")
                     .then().statusCode(400).body("code", is("form.invalid")).body("details.field", is("fieldId"));
         }
+        // a field of this name would hide form.elements from the script of the website: conditions and steps would stop working
+        given().contentType(ContentType.JSON).body(Map.of("name", "X", "recipientEmail", RECIPIENT,
+                        "definition", Map.of("fields", List.of(Map.of("id", "elements", "type", "text", "label", Map.of("de", "Feld"))))))
+                .when().post("/api/admin/forms").then().statusCode(400).body("details.field", is("fieldId"));
         given().contentType(ContentType.JSON).body(Map.of("name", "Betreff\nBcc: x", "recipientEmail", RECIPIENT,
                         "definition", Map.of("fields", List.of(Map.of("id", "a", "type", "text", "label", Map.of("de", "A"))))))
                 .when().post("/api/admin/forms").then().statusCode(400);

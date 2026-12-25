@@ -4,6 +4,9 @@
 import { test, expect } from '@playwright/test';
 import { pageWithForm, removePageWithForm } from '../support/api.js';
 
+/** The longest answer a form can allow — sent, a Chinese letter takes nine bytes: 90 KB through Caddy to core. */
+const LONGEST = 10_000;
+
 let setup;
 
 test.beforeEach(async ({ browserName }) => {
@@ -27,6 +30,18 @@ test('formIsSentAndShowsTheThankYouPage', async ({ page }) => {
     await expect(page).toHaveURL(/\/form\/[0-9a-f-]+\/sent\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Vielen Dank!' })).toBeVisible();
     await expect(page.getByText('Danke vom Test!')).toBeVisible();
+});
+
+test('theLongestAnswerArrivesInChineseToo', async ({ request, baseURL }) => {
+    const form = await (await request.get(`/api/admin/forms/${setup.form.id}`)).json();
+    form.definition.steps[0].fields.find(field => field.id === 'message').maxLength = LONGEST;
+    expect((await request.put(`/api/admin/forms/${setup.form.id}`, { data: form })).ok()).toBe(true);
+    const answer = await request.post(`/api/form/${setup.form.id}`, {
+        headers: { Origin: new URL(baseURL).origin }, maxRedirects: 0,
+        form: { view: 'de', name: 'Anna', email: 'anna@example.org', subject: 'termin', message: '語'.repeat(LONGEST), consent: 'on' },
+    });
+    expect(answer.status()).toBe(303);
+    expect(answer.headers().location).toMatch(/\/sent\/$/);
 });
 
 test('requiredFieldsAreCheckedByTheBrowserFirst', async ({ page }) => {

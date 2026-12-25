@@ -202,7 +202,7 @@ Bewusst nicht: Berechnungen, Zahlungen, Umfragen mit Auswertung.
 
 **Prüfungen im Backend — alles, was vom Browser kommt, ist nicht vertrauenswürdig**
 
-1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 64 KB ohne Upload), nur `POST`, nur erlaubte Content-Types,
+1. **Vor dem Lesen**: Größenlimit der Anfrage (z. B. 256 KB ohne Upload), nur `POST`, nur erlaubte Content-Types,
    `Origin` = eigene Domain.
 2. **Formular**: Formular-ID existiert und ist veröffentlicht; dann Rate-Limit pro Absender (IPv6 je /64), Gesamtlimit
    pro Formular und für die ganze Website (erfundene IDs zählen nicht und füllen den Zähler nicht); unbekannte Felder → ablehnen.

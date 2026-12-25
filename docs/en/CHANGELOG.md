@@ -111,6 +111,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Registration for events: if more persons per registration are allowed than there are places, the places are the limit. Until now too many
   persons read “fully booked” although everything was free, or waited on the waiting list for ever.
 - Waiting list: if no mail goes out after moving up because the mail server fails, the link to sign off you already have still works.
+- Forms: very long answers (over 7,000 characters) in scripts such as Chinese or Hindi now arrive, too. Until now they failed although the form allowed the length.
 
 ## 0.3.0 — 2026-12-23
 

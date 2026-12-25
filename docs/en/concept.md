@@ -204,7 +204,7 @@ Deliberately not: calculations, payments, surveys with evaluation.
 
 **Checks in the backend — everything that comes from the browser is untrusted**
 
-1. **Before reading**: request size limit (e.g. 64 KB without upload), only `POST`, only allowed content types,
+1. **Before reading**: request size limit (e.g. 256 KB without upload), only `POST`, only allowed content types,
    `Origin` = own domain.
 2. **Form**: form ID exists and is published; then rate limit per sender (IPv6 per /64), overall limit
    per form and for the whole website (made-up IDs don't count and don't fill the counter); unknown fields → reject.

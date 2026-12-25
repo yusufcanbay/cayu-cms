@@ -54,6 +54,8 @@ public final class FormDefinition {
             "street-address", "postal-code", "address-level2", "organization", "bday");
     /** Names the endpoint uses itself (the form block sends them as inputs) — never field ids. */
     public static final Set<String> RESERVED = Set.of(FormSubmissionService.HONEYPOT, FormSubmissionService.VIEW, FormSubmissionService.TARGET);
+    /** The script of the website reads {@code form.elements}: a field of this name would hide it, and conditions and steps would stop working. */
+    private static final String FORM_ELEMENTS = "elements";
     static final int MAX_FIELDS = 30;
     static final int MAX_STEPS = 10;
     static final int MAX_OPTIONS = 30;
@@ -196,7 +198,7 @@ public final class FormDefinition {
 
     private static String fieldId(final JsonNode field, final Map<String, ObjectNode> earlier) {
         final String id = field.path(FormJson.ID).asString("");
-        if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || earlier.containsKey(id)) {
+        if (!FIELD_ID.matcher(id).matches() || RESERVED.contains(id) || FORM_ELEMENTS.equals(id) || earlier.containsKey(id)) {
             throw invalid(INVALID_FIELD_ID);
         }
         return id;

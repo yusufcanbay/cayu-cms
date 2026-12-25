@@ -36,7 +36,11 @@ import de.cayu.cms.core.version.control.ParkedSite;
 @PermitAll
 public class PublicFormResource {
 
-    static final int MAX_BODY = 64 * 1024;
+    /**
+     * The largest request. Room for the longest answer (FormDefinition.MAX_TEXT, 10 000 letters) in every script — sent, a Chinese letter takes nine
+     * bytes, so 90 KB — with more beside it. Caddy has the same limit and holds also without Content-Length (docker/Caddyfile, FormSizeTest).
+     */
+    static final int MAX_BODY = 256 * 1024;
 
     @Inject
     FormSubmissionService submissionService;

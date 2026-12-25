@@ -518,7 +518,7 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
   never change under their id) is taken over from the previous release via hardlink, new ones are copied streamed.
   So a video does not take up space four times (storage + 3 releases).
 - **Size limits**: Quarkus up to 101 MB; Caddy allows this only for `POST /api/admin/media`, all other
-  `/api/admin/*` up to 4 MB, forms up to 64 KB.
+  `/api/admin/*` up to 4 MB, forms up to 256 KB.
 - Admin: media page (upload via button or drag & drop, "Alt text missing" („Alt-Text fehlt“), details with alt text per language),
   image picker in the editor (click on the image/placeholder or in the sidebar, upload directly in the dialog).
 
@@ -606,7 +606,7 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
 - Component `form` (field kind `form` = form id) → plain HTML form with labels, required notice, honeypot
   (outside the viewport, `aria-hidden`, `tabindex=-1`); the `consent` field as a required checkbox with a link to the
   privacy page in the respective language. The browser checks required/format via HTML attributes, works without JavaScript.
-- `POST /api/form/{id}` (public, Caddy: max. 64 KB): `Origin`/`Referer` = own website → form → rate limit
+- `POST /api/form/{id}` (public, Caddy: max. 256 KB): `Origin`/`Referer` = own website → form → rate limit
   (only for a form that exists: 5 per 10 min per sender and form, IPv6 per /64 network; 30/h per form; 100/h
   for the whole website. With too many senders it forgets only those, never the counters of the forms and the website,
   `RateLimiter`) → unknown/duplicate fields → honeypot (then silently
@@ -778,7 +778,7 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
   repo is public.
 - **Caddy**: serves `site/current`, `404.html` for unknown paths; `/admin*`, `/api/admin/*`, `/api/auth/*`
   and `/q/webauthn/*` → core;
-  `/api/form/*` → core (public, max. 64 KB); otherwise `/api/*` → 404. Headers: strict CSP (only `'self'`; in the admin additionally `data:` images for icons of the
+  `/api/form/*` → core (public, max. 256 KB); otherwise `/api/*` → 404. Headers: strict CSP (only `'self'`; in the admin additionally `data:` images for icons of the
   design system), `X-Frame-Options DENY`, `nosniff`, Referrer/Permissions policy, HSTS with HTTPS, no
   `Server` header.
 - **Admin access** (in addition to login): `CAYU_ADMIN_FROM` = `private_ranges` (this computer, LAN, VPN —

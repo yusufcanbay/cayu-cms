@@ -114,6 +114,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Anmeldung zu Terminen: Sind je Anmeldung mehr Personen erlaubt, als es Plätze gibt, gelten die Plätze als Grenze. Bisher hieß es bei
   zu vielen Personen „ausgebucht“, obwohl alles frei war, oder die Anmeldung wartete für immer auf der Warteliste.
 - Warteliste: Kommt nach dem Nachrücken keine Mail an, weil der Mail-Server ausfällt, funktioniert der bisherige Link zum Abmelden weiter.
+- Formulare: Sehr lange Antworten (über 7.000 Zeichen) in Schriften wie Chinesisch oder Hindi kommen jetzt auch an. Bisher scheiterten sie, obwohl das Formular die
+  Länge erlaubte.
 
 ## 0.3.0 — 23.12.2026
 
