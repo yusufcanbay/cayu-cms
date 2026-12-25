@@ -42,13 +42,12 @@ export const saveWordsOf = createAsyncThunk('accessibility/saveWords', async (la
     }
 });
 
-/** A word not reported on this website any more, straight from a hint: the pages checked again, the own words loaded anew. */
+/** A word not reported on this website any more, straight from a hint: the pages checked again; its answer: the own words of that language. */
 export const ignoreWord = createAsyncThunk('accessibility/ignore', async ({ hint, view }, { dispatch, rejectWithValue }) => {
     try {
-        await ignoreHintWord(hint, view);
-        dispatch(openWords());
+        const saved = await ignoreHintWord(hint, view);
         dispatch(checkSite());
-        return null;
+        return saved;
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }

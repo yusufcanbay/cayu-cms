@@ -68,6 +68,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   happens for example when you delete the answer it looks at or move the field further up. Until now the form could then not be saved,
   and some field settings only showed an error message.
 - Forms: a double click on “New form” makes only one form.
+- Accessibility: own words not saved yet stay when you choose not to have a word of a hint reported any more, or go on typing while saving.
 
 ## 0.3.0 — 2026-12-23
 

@@ -70,6 +70,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   immer sichtbar ist. Das passiert zum Beispiel, wenn Sie die Antwort löschen, auf die sie schaut, oder das Feld weiter nach oben
   schieben. Bisher ließ sich das Formular dann nicht speichern, und manche Feld-Einstellungen zeigten nur eine Fehlermeldung.
 - Formulare: Ein Doppelklick auf „Neues Formular“ legt nur noch ein Formular an.
+- Barrierefreiheit: Eigene Wörter, die noch nicht gespeichert sind, bleiben stehen, wenn Sie bei einem Hinweis „nicht mehr melden“ wählen
+  oder beim Speichern weitertippen.
 
 ## 0.3.0 — 23.12.2026
 

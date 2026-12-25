@@ -54,6 +54,23 @@ export function wordsDraft(words) {
     return draft;
 }
 
+/**
+ * The draft of one language after the server added a word to its lists (before, after: the words as saved): a text field nobody typed in is as
+ * saved, one with something typed keeps it and gets what is new.
+ */
+export function draftWithNewWords(draft, before, after) {
+    const [old, fresh] = [wordsDraft(before), wordsDraft(after)];
+    const merged = (kind, part) => {
+        const typed = draft[kind][part];
+        if (typed === old[kind][part]) {
+            return fresh[kind][part];
+        }
+        const added = after[kind][part].filter(word => !before[kind][part].includes(word) && !lines(typed).includes(word));
+        return added.length ? [...lines(typed), ...added].join('\n') : typed;
+    };
+    return Object.fromEntries(Object.values(WORD_KIND).map(kind => [kind, { add: merged(kind, 'add'), ignore: merged(kind, 'ignore') }]));
+}
+
 /** What goes to the server for one language: the words of each text field. */
 export function wordsToSave(language, draft) {
     const words = { language };

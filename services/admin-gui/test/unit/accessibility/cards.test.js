@@ -92,10 +92,55 @@ describe('AccessibilityRequests', () => {
 
     it('ignoresAWordFromAHintAndSaysWhich', async () => {
         apiGet.mockImplementation(async (url) => ({ data: url.endsWith('/words') ? [WORDS_DE] : [] }));
-        post.mockResolvedValue({ data: null });
+        post.mockResolvedValue({ data: WORDS_DE });
         await store.dispatch(ignoreWord({ hint: HINT, view: 'de-x-easy' }));
         expect(post).toHaveBeenCalledWith('/api/admin/accessibility/words/de/ignore', { kind: 'VAGUE_LINKS', word: 'hier' });
         expect(store.getState().accessibility.message).toEqual({ key: 'accessibility.wordIgnored', values: { word: 'hier' } });
+    });
+
+    describe('own words typed but not saved', () => {
+        const drafts = () => store.getState().accessibility.wordDrafts.de;
+        const typed = (kind, part, text) => store.dispatch(wordsTyped({ language: 'de', kind, part, text }));
+        const IGNORED = { ...WORDS_DE, vagueLinks: { ...WORDS_DE.vagueLinks, ignore: ['hier'] } };
+
+        beforeEach(async () => {
+            apiGet.mockImplementation(async (url) => ({ data: url.endsWith('/words') ? [WORDS_DE] : [] }));
+            await store.dispatch(openWords());
+        });
+
+        it('stayWhenAWordOfAHintIsIgnored', async () => {
+            typed('vagueLinks', 'add', 'mehr\nweiter');
+            typed('vagueLinks', 'ignore', 'dort');
+            typed('emptyAlts', 'add', 'Foto 1');
+            post.mockResolvedValue({ data: IGNORED });
+            await store.dispatch(ignoreWord({ hint: HINT, view: 'de' }));
+            expect(drafts()).toEqual({ vagueLinks: { add: 'mehr\nweiter', ignore: 'dort\nhier' }, emptyAlts: { add: 'Foto 1', ignore: 'Foto' } });
+        });
+
+        it('areAsSavedWhenNothingWasTypedAndNeverTwice', async () => {
+            post.mockResolvedValue({ data: IGNORED });
+            await store.dispatch(ignoreWord({ hint: HINT, view: 'de' }));
+            expect(drafts()).toEqual(wordsDraft(IGNORED));
+            expect(store.getState().accessibility.words.languages).toEqual([IGNORED]);
+
+            await store.dispatch(openWords());
+            typed('vagueLinks', 'ignore', 'hier\n');
+            await store.dispatch(ignoreWord({ hint: HINT, view: 'de' }));
+            expect(drafts().vagueLinks.ignore).toBe('hier\n');
+        });
+
+        it('stayWhenTypedWhileTheOthersAreBeingSaved', async () => {
+            typed('vagueLinks', 'add', 'mehr\nweiter');
+            const saved = { ...WORDS_DE, vagueLinks: { ...WORDS_DE.vagueLinks, add: ['mehr', 'weiter'] } };
+            put.mockResolvedValue({ data: saved });
+            const saving = store.dispatch(saveWordsOf('de'));
+            typed('vagueLinks', 'add', 'mehr\nweiter\nklick');
+            await saving;
+            expect(drafts().vagueLinks.add).toBe('mehr\nweiter\nklick');
+
+            await store.dispatch(saveWordsOf('de'));
+            expect(drafts()).toEqual(wordsDraft(saved));
+        });
     });
 
     it('showsTheLoadErrorWhenTheCheckFails', async () => {
