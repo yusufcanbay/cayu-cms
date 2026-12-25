@@ -18,7 +18,7 @@ export const openForms = createAsyncThunk('forms/open', async (_, { rejectWithVa
     }
 });
 
-/** A new form as a contact form in the default language: its id (the page opens it). texts: see ContactForm. */
+/** A new form as a contact form in the default language: its id (the page opens it); one at a time (a double click). texts: see ContactForm. */
 export const createContactForm = createAsyncThunk('forms/create', async (texts, { rejectWithValue }) => {
     try {
         const site = await loadSite();
@@ -28,4 +28,4 @@ export const createContactForm = createAsyncThunk('forms/create', async (texts, 
         // the server refuses a new form only for its recipient: the one thing typed
         return rejectWithValue(errorInfo(err, 'forms.recipientInvalid'));
     }
-});
+}, { condition: (_, { getState }) => !getState().forms.creating });

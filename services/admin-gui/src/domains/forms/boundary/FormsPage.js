@@ -1,4 +1,5 @@
 import { html } from '../../../libs/lit-html.js';
+import { Router } from '../../../libs/vaadin-router.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
@@ -30,7 +31,7 @@ class FormsPage extends BaseElement {
             fieldMessage: get('forms.defaultFields.message'),
         }));
         if (createContactForm.fulfilled.match(created)) {
-            location.assign(`/admin/forms/${created.payload}`);
+            Router.go(`/admin/forms/${created.payload}`);
         }
     }
 
@@ -75,7 +76,8 @@ class FormsPage extends BaseElement {
         return html`
             <div class="pf-page pf-page--narrow">
                 ${pageHeader(get('forms.title'), get('forms.subtitle'), html`
-                    <button type="button" class="pf-btn pf-btn--filled" @click="${() => this._create()}">${icon('plus')} ${get('forms.new')}</button>`)}
+                    <button type="button" class="pf-btn pf-btn--filled" ?disabled="${this.state.creating}"
+                        @click="${() => this._create()}">${icon('plus')} ${get('forms.new')}</button>`)}
                 ${errorBanner(infoText(this.state.error))}
                 ${this._list()}
             </div>

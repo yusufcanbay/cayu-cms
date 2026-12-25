@@ -67,6 +67,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Forms: a condition “Only when …” that no longer fits is now removed, and the form builder says which field is now always visible. This
   happens for example when you delete the answer it looks at or move the field further up. Until now the form could then not be saved,
   and some field settings only showed an error message.
+- Forms: a double click on “New form” makes only one form.
 
 ## 0.3.0 — 2026-12-23
 

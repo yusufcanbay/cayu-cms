@@ -4,8 +4,8 @@ import { createContactForm, openForms } from '../control/FormsRequests.js';
 /** The forms by id, in the order the server sends them. */
 const formsAdapter = createEntityAdapter();
 
-/** The list of forms: spam held off per form id (blocked), error: errorInfo. */
-const initialState = formsAdapter.getInitialState({ loading: true, blocked: {}, error: null });
+/** The list of forms: spam held off per form id (blocked), creating: a new one is made or about to open, error: errorInfo. */
+const initialState = formsAdapter.getInitialState({ loading: true, blocked: {}, creating: false, error: null });
 
 const formsSlice = createSlice({
     name: 'forms',
@@ -23,10 +23,13 @@ const formsSlice = createSlice({
                 state.loading = false;
                 state.error = payload;
             })
+            // stays on when the form is there: its page opens, a second click in between must not make another one
             .addCase(createContactForm.pending, (state) => {
+                state.creating = true;
                 state.error = null;
             })
             .addCase(createContactForm.rejected, (state, { payload }) => {
+                state.creating = false;
                 state.error = payload;
             });
     },

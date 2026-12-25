@@ -54,8 +54,24 @@ describe('FormsRequests', () => {
         expect(created.payload).toBe('new');
         expect(post).toHaveBeenCalledWith('/api/admin/forms', contactForm('de', TEXTS));
 
+        await store.dispatch(openForms());
         post.mockRejectedValueOnce(new Error('400'));
         await store.dispatch(createContactForm(TEXTS));
-        expect(store.getState().forms.error).toMatchObject({ fallbackKey: 'forms.recipientInvalid' });
+        expect(store.getState().forms).toMatchObject({ creating: false, error: { fallbackKey: 'forms.recipientInvalid' } });
+    });
+
+    it('aDoubleClickMakesOneForm', async () => {
+        await store.dispatch(openForms());
+        apiGet.mockResolvedValue({ data: { defaultLanguage: 'de' } });
+        post.mockResolvedValue({ data: { id: 'new' } });
+        await Promise.all([store.dispatch(createContactForm(TEXTS)), store.dispatch(createContactForm(TEXTS))]);
+        // the second click may also come once the form is there and its page is about to open
+        await store.dispatch(createContactForm(TEXTS));
+        expect(post).toHaveBeenCalledTimes(1);
+
+        // back in the list: another one can be made
+        await store.dispatch(openForms());
+        await store.dispatch(createContactForm(TEXTS));
+        expect(post).toHaveBeenCalledTimes(2);
     });
 });
