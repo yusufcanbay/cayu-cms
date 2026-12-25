@@ -20,6 +20,11 @@ import jakarta.persistence.Table;
 @Table(name = "audit_event")
 public class AuditEvent {
 
+    /** Length of the column {@code label}: a longer name is cut. */
+    private static final int LABEL_LENGTH = 200;
+    /** At the end of a name that was cut. */
+    private static final String CUT = "…";
+
     @Id
     private UUID id;
 
@@ -37,7 +42,7 @@ public class AuditEvent {
     private String entityId;
 
     /** Readable name at the time, e.g. the page title — kept when the entity is deleted. */
-    @Column(length = 200)
+    @Column(length = LABEL_LENGTH)
     private String label;
 
     @Column(name = "user_id")
@@ -56,11 +61,10 @@ public class AuditEvent {
         event.action = action;
         event.entityType = entityType;
         event.entityId = entityId;
-        // the column takes 200 characters: a longer name is cut, with "…" at its end
-        if (label == null || label.length() <= 200) {
+        if (label == null || label.length() <= LABEL_LENGTH) {
             event.label = label;
         } else {
-            event.label = label.substring(0, 199) + "…";
+            event.label = label.substring(0, LABEL_LENGTH - CUT.length()) + CUT;
         }
         event.userId = userId;
         return event;

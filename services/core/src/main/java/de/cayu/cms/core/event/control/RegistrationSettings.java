@@ -38,8 +38,6 @@ public class RegistrationSettings {
     /** At least the day after; at most a year — as long as the log keeps names (AuditRetention). */
     static final int MIN_KEEP_DAYS = 1;
     static final int MAX_KEEP_DAYS = 365;
-    /** An address longer than this cannot be delivered (RFC 5321). */
-    private static final int MAX_EMAIL = 254;
     /** The names in the setting {@value #KEY}. */
     private static final String KEEP_DAYS = "keepDays";
     private static final String NOTIFY_EMAIL = "notifyEmail";
@@ -90,7 +88,7 @@ public class RegistrationSettings {
         String email = null;
         if (given.notifyEmail() != null && !given.notifyEmail().isBlank()) {
             email = given.notifyEmail().strip();
-            if (email.length() > MAX_EMAIL || !TextRules.EMAIL_PATTERN.matcher(email).matches()) {
+            if (email.length() > TextRules.EMAIL_LENGTH || !TextRules.EMAIL_PATTERN.matcher(email).matches()) {
                 throw ApiErrors.badRequest("registration.email");
             }
         }

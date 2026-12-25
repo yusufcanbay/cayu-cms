@@ -18,7 +18,7 @@ public record SiteBasicsDto(
         @Size(max = 20) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String postalCode,
         @Size(max = 100) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String city,
         @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String email
+        @NotBlank @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE) String email
 ) {
 
     /** What was typed for this field of the contact box. */

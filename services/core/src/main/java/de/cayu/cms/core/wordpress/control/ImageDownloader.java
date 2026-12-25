@@ -1,6 +1,7 @@
 package de.cayu.cms.core.wordpress.control;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -35,8 +36,6 @@ public class ImageDownloader {
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
     /** The whole image, headers and bytes: a server sending a byte now and then must not hold the import for ever (the timeout above ends with the headers). */
     private static final Duration WHOLE_TIMEOUT = Duration.ofSeconds(60);
-    /** The answer with the image (RFC 9110, 15.3.1) — anything else is no image. */
-    private static final int HTTP_OK = 200;
     /** Ports a website's images are served on: http, https (RFC 9110) — written out or left away. */
     private static final Set<Integer> WEB_PORTS = Set.of(80, 443);
 
@@ -80,7 +79,7 @@ public class ImageDownloader {
             final CompletableFuture<HttpResponse<byte[]>> sent = this.client.sendAsync(HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET().build(), limited);
             try {
                 final HttpResponse<byte[]> response = sent.get(this.wholeTimeout.toMillis(), TimeUnit.MILLISECONDS);
-                return response.statusCode() == HTTP_OK ? response.body() : null;
+                return response.statusCode() == HttpURLConnection.HTTP_OK ? response.body() : null;
             } catch (final TimeoutException exception) {
                 // cancelling closes the connection: the slow server sends nothing more
                 sent.cancel(true);

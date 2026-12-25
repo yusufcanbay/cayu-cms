@@ -222,8 +222,7 @@ public final class FormDefinition {
             putTexts(result, FormJson.LINK_LABEL, field.get(FormJson.LINK_LABEL), views, LINK_LABEL_LENGTH);
         }
         if (type.equals(FormJson.TYPE_TEXT) || type.equals(FormJson.TYPE_TEXTAREA)) {
-            final int fallback = type.equals(FormJson.TYPE_TEXTAREA) ? DEFAULT_TEXTAREA_LENGTH : DEFAULT_TEXT_LENGTH;
-            final int maxLength = field.path(FormJson.MAX_LENGTH).asInt(fallback);
+            final int maxLength = field.path(FormJson.MAX_LENGTH).asInt(defaultLength(type));
             if (maxLength < 1 || maxLength > MAX_TEXT) {
                 throw invalid(FormJson.MAX_LENGTH);
             }
@@ -256,6 +255,11 @@ public final class FormDefinition {
             }
         }
         return result;
+    }
+
+    /** Answer length of a text field when the form sets none. */
+    static int defaultLength(final String type) {
+        return type.equals(FormJson.TYPE_TEXTAREA) ? DEFAULT_TEXTAREA_LENGTH : DEFAULT_TEXT_LENGTH;
     }
 
     /** A condition on an earlier field, checked against what that field can answer. */

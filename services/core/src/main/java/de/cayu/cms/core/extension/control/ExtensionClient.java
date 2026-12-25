@@ -1,5 +1,6 @@
 package de.cayu.cms.core.extension.control;
 
+import java.net.HttpURLConnection;
 import java.time.Duration;
 
 import jakarta.annotation.PostConstruct;
@@ -29,7 +30,6 @@ public class ExtensionClient {
     static final Duration TIMEOUT = Duration.ofSeconds(5);
     /** Most bytes of an answer: a description or a block, not a whole catalogue. */
     static final int MAX_ANSWER_BYTES = 1024 * 1024;
-    private static final int OK = 200;
     private static final String TOO_BIG = "answer larger than " + MAX_ANSWER_BYTES + " bytes";
 
     @Inject
@@ -79,7 +79,7 @@ public class ExtensionClient {
     }
 
     private Uni<String> body(final HttpClientResponse response) {
-        if (response.statusCode() != OK) {
+        if (response.statusCode() != HttpURLConnection.HTTP_OK) {
             return Uni.createFrom().failure(new NoAnswer("status " + response.statusCode()));
         }
         // read piece by piece and hang up as soon as the answer is too big: never held in memory beyond the limit, not even with no length given

@@ -9,6 +9,7 @@ import { DELIVERY_KINDS, targetChanged } from '../entity/Delivery.js';
 import { NEW_TARGET, selectTargets, targetAddCancelled, targetAddStarted, targetDraftChanged, targetSecretCopied } from '../entity/FormTargetsSlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
+import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /**
  * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
@@ -66,7 +67,7 @@ class FormTargets extends BaseElement {
         return html`
             <cayu-input control-id="cayu-ft-${key}-name" required maxlength="100" describedby="cayu-ft-name-hint" .label="${get('forms.targets.name')}"
                 .value="${draft.name}" @field-change="${change('name')}"></cayu-input>
-            <cayu-input control-id="cayu-ft-${key}-email" type="email" required maxlength="254" .label="${get('forms.recipient')}"
+            <cayu-input control-id="cayu-ft-${key}-email" type="email" required maxlength="${EMAIL_MAX}" .label="${get('forms.recipient')}"
                 .value="${draft.recipientEmail}" @field-change="${change('recipientEmail')}"></cayu-input>
             <cayu-chip-group .label="${get('forms.delivery.title')}" .value="${draft.kind}"
                 .options="${DELIVERY_KINDS.map(option => ({ value: option, label: get(`forms.delivery.kinds.${option}`) }))}"

@@ -50,9 +50,8 @@ public class RegistrationService {
     public static final String DAY_OFFERED = "days";
     /** What a ticked checkbox sends. */
     private static final String TICKED = "on";
-    /** Lengths of the columns (V10__event_registration.sql); an address longer than 254 characters cannot be delivered (RFC 5321). */
+    /** Length of the column event_registration.name. */
     private static final int MAX_NAME = 200;
-    private static final int MAX_EMAIL = 254;
     /** More fields than the form has: sent by something else. */
     private static final Set<String> FIELDS = Set.of(NAME, EMAIL, PERSONS, DAY, DAY_OFFERED, CONSENT, FormSubmissionService.HONEYPOT, FormSubmissionService.VIEW);
     /** The limits of the forms count registrations per date apart from the forms. */
@@ -309,7 +308,7 @@ public class RegistrationService {
         if (name.isEmpty() || name.length() > MAX_NAME || name.indexOf('\n') >= 0 || TextRules.CONTROL_CHARACTERS.matcher(name).find()) {
             return null;
         }
-        if (email.length() > MAX_EMAIL || !TextRules.EMAIL_PATTERN.matcher(email).matches()) {
+        if (email.length() > TextRules.EMAIL_LENGTH || !TextRules.EMAIL_PATTERN.matcher(email).matches()) {
             return null;
         }
         if (!TICKED.equals(FormSubmissionService.value(params, CONSENT))) {

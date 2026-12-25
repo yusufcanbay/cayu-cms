@@ -15,7 +15,7 @@ import de.cayu.cms.core.common.TextRules;
  */
 public record FormSaveDto(
         @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String name,
-        @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String recipientEmail,
+        @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String recipientEmail,
         @NotNull JsonNode definition
 ) {
 }

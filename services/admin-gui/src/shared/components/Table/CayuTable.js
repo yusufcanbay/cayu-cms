@@ -30,6 +30,8 @@ import { icon } from '../../icons.js';
  *   size-change   → { size }
  *   row-click     → { item }
  */
+/** How long after the last key press the search is sent (milliseconds): not every letter asks the server. */
+const SEARCH_DELAY = 400;
 const PAGE_SIZES = [10, 20, 50, 100];
 
 class CayuTable extends HTMLElement {
@@ -99,7 +101,7 @@ class CayuTable extends HTMLElement {
         clearTimeout(this._debounce);
         this._debounce = setTimeout(() => {
             this._emit('filter-change', { query: this._query });
-        }, 400);
+        }, SEARCH_DELAY);
     }
 
     // For screen readers: how the table is sorted by this column

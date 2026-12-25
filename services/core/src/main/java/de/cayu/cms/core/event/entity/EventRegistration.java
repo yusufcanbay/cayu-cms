@@ -18,6 +18,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 
+import de.cayu.cms.core.common.TextRules;
+
 /**
  * Somebody signed up for a date (table event_registration, V10, ticket #31) — the first data CaYu keeps of visitors, so only what is needed: name,
  * address, how many come, the view the mails are written in. {@code days}: only the chosen days of a repeated date; empty = the whole series.
@@ -36,7 +38,7 @@ public class EventRegistration {
     @Column(name = "name", nullable = false, length = 200)
     private String name;
 
-    @Column(name = "email", nullable = false, length = 254)
+    @Column(name = "email", nullable = false, length = TextRules.EMAIL_LENGTH)
     private String email;
 
     @Column(name = "persons", nullable = false)

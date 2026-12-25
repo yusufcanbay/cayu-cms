@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.entity.UuidEntity;
 
 /**
@@ -24,7 +25,7 @@ public class Form extends UuidEntity implements WebhookFields {
     private String name;
 
     // null: no address yet, or the answers go to an endpoint only (an agreed exception, V1__init.sql) — a page with such a form needs one of both to go online
-    @Column(name = "recipient_email", length = 254)
+    @Column(name = "recipient_email", length = TextRules.EMAIL_LENGTH)
     private String recipientEmail;
 
     @Column(name = "webhook_url", length = 1000)

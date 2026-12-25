@@ -1,5 +1,6 @@
 package de.cayu.cms.core.auth.control;
 
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Optional;
@@ -76,7 +77,7 @@ public class AdminTokenMechanism implements HttpAuthenticationMechanism {
 
     @Override
     public Uni<ChallengeData> getChallenge(final RoutingContext context) {
-        return Uni.createFrom().item(new ChallengeData(401, null, null));
+        return Uni.createFrom().item(new ChallengeData(HttpURLConnection.HTTP_UNAUTHORIZED, null, null));
     }
 
     @Override

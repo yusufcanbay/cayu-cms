@@ -20,7 +20,7 @@ public record MailSettingsDto(
         @NotNull @Pattern(regexp = "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$") String host,
         @Min(1) @Max(65535) Integer port,
         @NotNull @Pattern(regexp = "^(starttls|tls)$") String security,
-        @Size(max = 254) String username,
+        @Size(max = TextRules.EMAIL_LENGTH) String username,
         @Size(max = 500) String password,
         @NotNull @Pattern(regexp = TextRules.EMAIL) String from,
         Boolean hasPassword,

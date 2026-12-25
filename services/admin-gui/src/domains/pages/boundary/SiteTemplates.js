@@ -10,6 +10,7 @@ import { basicsChanged, templateChosen } from '../entity/SiteTemplatesSlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { siteTemplateTile } from './SiteTemplateTile.js';
+import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /**
  * <cayu-site-templates>: on an empty website, "Where would you like to start?" — a whole website per trade (practice,
@@ -80,7 +81,7 @@ class SiteTemplates extends BaseElement {
                     ${this._field('city', 'text', { maxlength: 100, autocomplete: 'address-level2' })}
                 </div>
                 ${this._field('phone', 'tel', { maxlength: 30, autocomplete: 'tel' })}
-                ${this._field('email', 'email', { required: true, maxlength: 254, autocomplete: 'email', hint: get('siteTemplates.hints.email') })}
+                ${this._field('email', 'email', { required: true, maxlength: EMAIL_MAX, autocomplete: 'email', hint: get('siteTemplates.hints.email') })}
                 <div class="pf-section__actions">
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}" @click="${() => store.dispatch(templateChosen(null))}">${get('common.cancel')}</button>
                     <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get(busy ? 'siteTemplates.building' : 'siteTemplates.build')}</button>

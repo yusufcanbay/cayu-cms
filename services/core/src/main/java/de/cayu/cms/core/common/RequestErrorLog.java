@@ -1,5 +1,7 @@
 package de.cayu.cms.core.common;
 
+import java.net.HttpURLConnection;
+
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 
@@ -17,14 +19,14 @@ public class RequestErrorLog {
     @ServerResponseFilter
     public void log(final ContainerRequestContext request, final ContainerResponseContext response) {
         final int status = response.getStatus();
-        if (status < 400) {
+        if (status < HttpURLConnection.HTTP_BAD_REQUEST) {
             return;
         }
         final String fullPath = request.getUriInfo().getPath();
         final String path = fullPath.startsWith("/") ? fullPath.substring(1) : fullPath;
         final String call = request.getMethod() + " /" + path;
         final String reason = response.getEntity() instanceof ErrorDto error ? reason(error) : "";
-        if (status >= 500) {
+        if (status >= HttpURLConnection.HTTP_INTERNAL_ERROR) {
             Log.warnf("%s → %d %s", call, status, reason);
         } else {
             Log.debugf("%s → %d %s", call, status, reason);

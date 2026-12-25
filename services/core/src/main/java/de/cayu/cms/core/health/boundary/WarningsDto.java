@@ -10,7 +10,7 @@ import de.cayu.cms.core.common.TextRules;
  * {@code defaultTo} shows (read only; null while the website has none).
  */
 public record WarningsDto(
-        @Size(max = 254) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String to,
+        @Size(max = TextRules.EMAIL_LENGTH) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String to,
         String defaultTo
 ) {
 }

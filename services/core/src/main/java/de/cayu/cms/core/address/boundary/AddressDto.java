@@ -21,7 +21,7 @@ public record AddressDto(
         @Size(max = 20) @Pattern(regexp = TextRules.ONE_LINE) String postalCode,
         @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String city,
         @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
-        @Size(max = 254) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String email,
+        @Size(max = TextRules.EMAIL_LENGTH) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String email,
         Boolean main,
         List<UUID> pages
 ) {

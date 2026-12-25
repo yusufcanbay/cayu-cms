@@ -1,5 +1,6 @@
 package de.cayu.cms.core.health.control;
 
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
@@ -67,7 +68,7 @@ public class WebsiteProbe {
         final SSLSession session = response.request().connection().sslSession();
         final Instant validUntil = session != null ? validUntil(session) : null;
         // 5xx: Caddy is there, but not the website
-        final boolean reachable = response.statusCode() < 500;
+        final boolean reachable = response.statusCode() < HttpURLConnection.HTTP_INTERNAL_ERROR;
         if (!reachable) {
             Log.debugf("website answered %d", response.statusCode());
         }

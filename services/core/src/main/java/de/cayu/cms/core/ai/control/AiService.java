@@ -12,6 +12,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Response;
 
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -159,7 +160,7 @@ public class AiService {
     }
 
     private JsonNode read(final int status, final String content) {
-        if (status < 200 || status >= 300) {
+        if (Response.Status.Family.familyOf(status) != Response.Status.Family.SUCCESSFUL) {
             // 401/403: the key; 404: the model or the address; 429: too many requests or no credit left
             throw new AiFailure("ai.status", String.valueOf(status));
         }

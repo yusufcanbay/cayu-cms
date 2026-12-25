@@ -1,4 +1,5 @@
 import { createRichToolbar, runCommand, updateToolbar } from '../../../../shared/utils/richText.js';
+import { TOOLBAR_HIDE_DELAY } from './frameTiming.js';
 
 /**
  * The small toolbar for formatted text in the preview: shown at the text being typed, its buttons format it.
@@ -10,7 +11,7 @@ export const richToolbarParts = {
         const toolbar = createRichToolbar(this.doc, this.options.label, (command) => this._format(command), { headings: true });
         toolbar.hidden = true;
         // leaving the toolbar (Tab) hides it like leaving the text
-        toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
+        toolbar.addEventListener('focusout', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), TOOLBAR_HIDE_DELAY));
         this.doc.body.appendChild(toolbar);
         this.richToolbar = toolbar;
         this.doc.addEventListener('selectionchange', () => {

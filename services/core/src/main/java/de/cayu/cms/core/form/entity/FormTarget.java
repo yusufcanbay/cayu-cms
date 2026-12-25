@@ -6,6 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
+import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.entity.UuidEntity;
 
 /**
@@ -22,7 +23,7 @@ public class FormTarget extends UuidEntity implements WebhookFields {
     @Column(length = 100, nullable = false)
     private String name;
 
-    @Column(name = "recipient_email", length = 254, nullable = false)
+    @Column(name = "recipient_email", length = TextRules.EMAIL_LENGTH, nullable = false)
     private String recipientEmail;
 
     @Column(name = "webhook_url", length = 1000)

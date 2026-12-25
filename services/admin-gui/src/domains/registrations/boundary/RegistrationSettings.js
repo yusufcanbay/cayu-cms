@@ -11,12 +11,11 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { openRegistrationSettings, saveRegistrationSettings } from '../control/RegistrationSettingsRequests.js';
 import { registrationSettingChanged } from '../entity/RegistrationSettingsSlice.js';
+import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /** Bounds of the time to keep — the server checks the same (RegistrationSettings): at least a day, at most a year. */
 const MIN_KEEP_DAYS = 1;
 const MAX_KEEP_DAYS = 365;
-/** An address longer than this cannot be delivered (RFC 5321). */
-const MAX_EMAIL = 254;
 
 /**
  * The card of the registration for dates in the settings, admins only: how long the people are kept, a mail to the website on a new one, whether only
@@ -63,7 +62,7 @@ class RegistrationSettings extends BaseElement {
                         <cayu-input control-id="cayu-registration-keep" type="number" inputmode="numeric" min="${MIN_KEEP_DAYS}" max="${MAX_KEEP_DAYS}" required
                             .label="${get('settings.registration.keepDays')}" .hint="${get('settings.registration.keepDaysHint')}" .value="${draft.keepDays}"
                             @field-change="${(event) => this._changed('keepDays', event.detail.value)}"></cayu-input>
-                        <cayu-input control-id="cayu-registration-notify" type="email" autocomplete="email" maxlength="${MAX_EMAIL}"
+                        <cayu-input control-id="cayu-registration-notify" type="email" autocomplete="email" maxlength="${EMAIL_MAX}"
                             .label="${get('settings.registration.notifyEmail')}" .hint="${get('settings.registration.notifyEmailHint')}" .value="${draft.notifyEmail}"
                             @field-change="${(event) => this._changed('notifyEmail', event.detail.value)}"></cayu-input>
                         <cayu-checkbox .label="${get('settings.registration.adminsOnly')}" .hint="${get('settings.registration.adminsOnlyHint')}"

@@ -2,6 +2,9 @@ import { html, render, nothing } from '../../libs/lit-html.js';
 import { icon } from '../icons.js';
 import { filterOptions, labelOf } from '../utils/comboboxFilter.js';
 
+/** How long after losing the focus the list closes (milliseconds): the focus may come straight back. */
+const CLOSE_DELAY = 150;
+
 let nextId = 1;
 
 /*
@@ -147,7 +150,7 @@ class CayuCombobox extends HTMLElement {
             if (!this.contains(document.activeElement)) {
                 this._hide();
             }
-        }, 150);
+        }, CLOSE_DELAY);
     }
 
     _toggle() {

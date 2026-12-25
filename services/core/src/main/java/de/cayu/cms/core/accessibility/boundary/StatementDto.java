@@ -22,7 +22,7 @@ public record StatementDto(
         @NotNull Status status,
         @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String contactName,
         @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
-        @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String email,
+        @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String email,
         @Size(max = 30) List<@NotNull @Valid BarrierDto> barriers,
         LocalDate created,
         LocalDate reviewed,

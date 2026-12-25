@@ -52,8 +52,6 @@ public class ComponentValidator {
     private static final int URL_LENGTH = 1000;
     /** Longest name of an icon of the website icon set ("calendar-check"). */
     private static final int ICON_LENGTH = 40;
-    /** Longest e-mail address: the limit of a path in SMTP (RFC 5321, 4.5.3.1.3) less the angle brackets. */
-    static final int EMAIL_LENGTH = 254;
     /** Longest phone number as people type it, with spaces, "+", "/" and "-". */
     static final int PHONE_LENGTH = 30;
     /** A time as "hh:mm". */
@@ -196,7 +194,7 @@ public class ComponentValidator {
             }
             case ICON -> this.matching(blockId, path, value, ICON_LENGTH, SiteIcons::exists);
             case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text) || Urls.isSiteContact(text));
-            case EMAIL -> this.matching(blockId, path, value, EMAIL_LENGTH, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
+            case EMAIL -> this.matching(blockId, path, value, TextRules.EMAIL_LENGTH, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
             case PHONE -> this.matching(blockId, path, value, PHONE_LENGTH, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, TIME_LENGTH, this::isTime);
             case DATE -> this.matching(blockId, path, value, DATE_LENGTH, TextRules::isDate);

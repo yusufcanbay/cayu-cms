@@ -35,6 +35,9 @@ public final class TextRules {
     /** Like {@link #NO_SPACE}, or nothing at all. */
     public static final String NO_SPACE_OR_EMPTY = "^\\S*$";
 
+    /** Longest e-mail address: the limit of a path in SMTP (RFC 5321, 4.5.3.1.3) less the angle brackets. */
+    public static final int EMAIL_LENGTH = 254;
+
     /**
      * A mail address, checked simply on purpose (the mail server does the real check): up to 64 characters without
      * "@" or space, "@", a domain with at least one dot and two characters after the last one.

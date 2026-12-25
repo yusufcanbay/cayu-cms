@@ -9,6 +9,7 @@ import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
 import { openMail, resetMailServer, saveMailServer, saveWarningsTo, sendTestMail } from '../control/MailRequests.js';
 import { mailDraftChanged, passwordTyped, securityChosen, testAddressTyped, warningsAddressTyped } from '../entity/MailSlice.js';
+import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /**
  * <cayu-mail-settings>: the mail server the forms send their mails over — changed here without a restart. A test
@@ -56,7 +57,7 @@ class MailSettings extends BaseElement {
         return html`
             <form class="cayu-mail-settings__warnings" aria-labelledby="cayu-mail-warnings-title" @submit="${(event) => this._saveWarnings(event)}">
                 <h3 class="pf-label" id="cayu-mail-warnings-title">${get('settings.mail.warningsTitle')}</h3>
-                <cayu-input control-id="cayu-mail-warnings" type="email" autocomplete="email" maxlength="254" .label="${get('settings.mail.warningsTo')}"
+                <cayu-input control-id="cayu-mail-warnings" type="email" autocomplete="email" maxlength="${EMAIL_MAX}" .label="${get('settings.mail.warningsTo')}"
                     .hint="${hint}" .placeholder="${warnings.defaultTo ?? null}" .value="${warnings.to}"
                     @field-change="${(event) => store.dispatch(warningsAddressTyped(event.detail.value))}"></cayu-input>
                 <div class="pf-section__actions">
@@ -106,11 +107,11 @@ class MailSettings extends BaseElement {
                     <cayu-select control-id="cayu-mail-security" .label="${get('settings.mail.fields.security')}" .value="${draft.security}"
                         .options="${securities}" @field-change="${(event) => store.dispatch(securityChosen(event.detail.value))}"></cayu-select>
                     ${this._field('port', 'number', { required: true, min: 1, max: 65535, hint: get('settings.mail.hints.port') })}
-                    ${this._field('username', 'text', { maxlength: 254, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
+                    ${this._field('username', 'text', { maxlength: EMAIL_MAX, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
                     <cayu-input control-id="cayu-mail-password" type="password" autocomplete="new-password" maxlength="500"
                         .label="${get('settings.mail.fields.password')}" .hint="${get(passwordHint)}" .value="${password}"
                         @field-change="${(event) => store.dispatch(passwordTyped(event.detail.value))}"></cayu-input>
-                    ${this._field('from', 'email', { required: true, maxlength: 254, hint: get('settings.mail.hints.from') })}
+                    ${this._field('from', 'email', { required: true, maxlength: EMAIL_MAX, hint: get('settings.mail.hints.from') })}
                     <div class="pf-section__actions">
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${busy}">${get('common.save')}</button>
                         ${saved.source === 'admin' ? html`<button type="button" class="pf-btn pf-btn--text" ?disabled="${busy}"
@@ -118,7 +119,7 @@ class MailSettings extends BaseElement {
                     </div>
                 </form>
                 <div class="cayu-mail-settings__test">
-                    <cayu-input control-id="cayu-mail-to" type="email" autocomplete="email" required maxlength="254" .label="${get('settings.mail.testTo')}"
+                    <cayu-input control-id="cayu-mail-to" type="email" autocomplete="email" required maxlength="${EMAIL_MAX}" .label="${get('settings.mail.testTo')}"
                         .hint="${get('settings.mail.testHint')}" .value="${to}"
                         @field-change="${(event) => store.dispatch(testAddressTyped(event.detail.value))}"></cayu-input>
                     <div class="pf-section__actions">

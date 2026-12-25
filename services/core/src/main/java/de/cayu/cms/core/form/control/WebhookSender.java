@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form.control;
 
+import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -21,6 +22,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.quarkus.logging.Log;
@@ -236,7 +238,7 @@ public class WebhookSender {
 
     /** 2xx: the receiver took it; any other status is a refusal. */
     private Uni<Integer> accepted(final int status) {
-        if (status >= 200 && status < 300) {
+        if (Response.Status.Family.familyOf(status) == Response.Status.Family.SUCCESSFUL) {
             return Uni.createFrom().item(status);
         }
         return Uni.createFrom().failure(this.refusedFor(status));
@@ -244,7 +246,7 @@ public class WebhookSender {
 
     /** 401/403: the endpoint did not take the sign-in (or wants one) — the admin knows what to look at. */
     private Refused refusedFor(final int status) {
-        final boolean signIn = status == 401 || status == 403;
+        final boolean signIn = status == HttpURLConnection.HTTP_UNAUTHORIZED || status == HttpURLConnection.HTTP_FORBIDDEN;
         return new Refused(signIn ? AUTH : STATUS, String.valueOf(status));
     }
 

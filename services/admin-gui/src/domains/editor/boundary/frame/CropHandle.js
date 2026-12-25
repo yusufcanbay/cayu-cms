@@ -10,6 +10,8 @@
  * Like the resize handle, the slider's place is computed, so it is set as style (CSS variables).
  */
 
+import { KEYS_SAVE_DELAY } from './frameTiming.js';
+
 export const CENTER = 50;
 export const MIN_ZOOM = 100;
 export const MAX_ZOOM = 400;
@@ -188,7 +190,7 @@ export function attachCrop(doc, image, options) {
         show(next);
         // several key presses in a row are saved once
         clearTimeout(timer);
-        timer = setTimeout(commit, 700);
+        timer = setTimeout(commit, KEYS_SAVE_DELAY);
     });
     image.addEventListener('blur', () => {
         clearTimeout(timer);

@@ -17,7 +17,7 @@ import de.cayu.cms.core.common.TextRules;
 public record FormTargetDto(
         UUID id,
         @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String name,
-        @NotBlank @Size(max = 254) @Email @Pattern(regexp = TextRules.NO_SPACE) String recipientEmail,
+        @NotBlank @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE) String recipientEmail,
         @Size(max = 1000) String webhookUrl,
         @Valid WebhookAuthDto auth,
         String secret,

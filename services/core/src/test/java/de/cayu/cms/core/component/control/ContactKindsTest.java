@@ -11,6 +11,8 @@ import jakarta.ws.rs.BadRequestException;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.common.TextRules;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -32,7 +34,7 @@ class ContactKindsTest {
     void anEMailAddressUpToItsLength() {
         // 64 + "@" + domain + ".de": the domain fits the pattern on both sides, only the whole length decides
         final String local = "a".repeat(LOCAL_PART);
-        final int domain = ComponentValidator.EMAIL_LENGTH - LOCAL_PART - 1 - DOMAIN_END.length();
+        final int domain = TextRules.EMAIL_LENGTH - LOCAL_PART - 1 - DOMAIN_END.length();
         final String longest = local + "@" + "b".repeat(domain) + DOMAIN_END;
         assertThat(this.checked("email", longest)).isEqualTo(longest);
         assertThatThrownBy(() -> this.checked("email", local + "@" + "b".repeat(domain + 1) + DOMAIN_END)).isInstanceOf(BadRequestException.class);

@@ -8,6 +8,8 @@
  * Its place is computed, so it is the one thing set as style (CSS variables) — like the toolbars.
  */
 
+import { KEYS_SAVE_DELAY } from './frameTiming.js';
+
 const WIDTH_CLASS = /--w(\d+)$/;
 
 /**
@@ -113,7 +115,7 @@ export function attachResize(doc, block, target, options) {
         show(next);
         // several key presses in a row are saved once
         clearTimeout(timer);
-        timer = setTimeout(commit, 700);
+        timer = setTimeout(commit, KEYS_SAVE_DELAY);
     });
     handle.addEventListener('blur', () => {
         clearTimeout(timer);

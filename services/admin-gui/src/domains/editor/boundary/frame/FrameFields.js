@@ -3,6 +3,7 @@ import { fieldLabel as nameOfField } from '../../entity/ComponentName.js';
 import { icon } from '../../../../shared/icons.js';
 import { pastePlain, pasteRich, shortcut } from '../../../../shared/utils/richText.js';
 import { FIELD_KIND } from '../../../../shared/contracts.js';
+import { TOOLBAR_HIDE_DELAY } from './frameTiming.js';
 
 // the same rules as the server (ComponentValidator) — an empty field is allowed (the value is removed)
 const PATTERNS = {
@@ -96,7 +97,7 @@ export const fieldParts = {
             element.addEventListener('focus', () => this._showRichToolbar(element, field));
             // a click elsewhere in the same text: the toolbar comes along
             element.addEventListener('pointerup', (event) => setTimeout(() => this._placeRichToolbar(true, event.clientX)));
-            element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), 150));
+            element.addEventListener('blur', () => setTimeout(() => this._hideRichToolbarUnlessFocused(), TOOLBAR_HIDE_DELAY));
             // Ctrl/⌘ + B, I, K
             element.addEventListener('keydown', (event) => {
                 const command = shortcut(event);

@@ -322,8 +322,8 @@ public class FormSubmissionService {
             return false;
         }
         return switch (type) {
-            case FormJson.TYPE_TEXT, FormJson.TYPE_TEXTAREA -> value.length() <= field.path(FormJson.MAX_LENGTH).asInt(200);
-            case FormJson.TYPE_EMAIL -> value.length() <= 254 && TextRules.EMAIL_PATTERN.matcher(value).matches();
+            case FormJson.TYPE_TEXT, FormJson.TYPE_TEXTAREA -> value.length() <= field.path(FormJson.MAX_LENGTH).asInt(FormDefinition.defaultLength(type));
+            case FormJson.TYPE_EMAIL -> value.length() <= TextRules.EMAIL_LENGTH && TextRules.EMAIL_PATTERN.matcher(value).matches();
             case FormJson.TYPE_PHONE -> TextRules.PHONE_PATTERN.matcher(value).matches();
             case FormJson.TYPE_NUMBER -> NUMBER.matcher(value).matches();
             case FormJson.TYPE_CHECKBOX, FormJson.TYPE_CONSENT -> value.equals(CHECKBOX_ON);

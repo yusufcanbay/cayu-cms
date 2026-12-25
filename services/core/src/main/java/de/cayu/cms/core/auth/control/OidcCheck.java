@@ -5,6 +5,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -39,7 +40,6 @@ public class OidcCheck {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     /** A discovery document is a few KB; more is no provider — read no further. */
     private static final int MAX_ANSWER_BYTES = 64 * 1024;
-    private static final int OK = 200;
     private static final String UNREACHABLE = "oidc.unreachable";
     private static final String NOT_OIDC = "oidc.notOidc";
     private static final String ISSUER_MISMATCH = "oidc.issuerMismatch";
@@ -121,7 +121,7 @@ public class OidcCheck {
         try {
             final HttpResponse<InputStream> response = this.client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream body = response.body()) {
-                if (response.statusCode() != OK) {
+                if (response.statusCode() != HttpURLConnection.HTTP_OK) {
                     throw ApiErrors.badRequest(NOT_OIDC);
                 }
                 final byte[] read = body.readNBytes(MAX_ANSWER_BYTES);

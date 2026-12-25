@@ -3,6 +3,7 @@ package de.cayu.cms.core.map.control;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -78,7 +79,7 @@ public class OsmClient {
                 Thread.sleep(wait);
             }
             final HttpResponse<byte[]> response = this.http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() != 200) {
+            if (response.statusCode() != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + response.statusCode() + " from " + request.uri().getHost());
             }
             return response.body();

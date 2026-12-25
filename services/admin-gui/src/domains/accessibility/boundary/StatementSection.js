@@ -8,6 +8,7 @@ import { openStatement, saveStatementDraft } from '../control/AccessibilityReque
 import { fullBlocked, statementDue } from '../entity/AccessibilityModel.js';
 import { barrierAdded, barrierChanged, barrierRemoved, statementChanged } from '../entity/StatementSlice.js';
 import { STATEMENT_STATUS } from '../../../shared/contracts.js';
+import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 const STATUSES = Object.values(STATEMENT_STATUS);
 /** What the browser may fill in for a field, by its type. */
@@ -19,10 +20,9 @@ const BARRIER_FIELDS = [['title', 120], ['description', 1000], ['measure', 500],
 const ONE_LINE_MAX = 200;
 /** Lines of such a box. */
 const BARRIER_ROWS = 2;
-/** The longest organisation or contact person, phone and email address (core: StatementDto; email: RFC 5321). */
+/** The longest organisation or contact person, and phone number (core: StatementDto). */
 const NAME_MAX = 200;
 const PHONE_MAX = 30;
-const EMAIL_MAX = 254;
 
 /**
  * The accessibility statement (admins): what CaYu cannot know — who is responsible, how accessible, further barriers.
