@@ -56,6 +56,7 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Pflichtfeld hatte.
 - Öffnungszeiten: Die Fußzeile schreibt die Uhrzeiten jetzt wie der Baustein auf der Seite. Auf einer englischen Seite in den USA stand
   bisher unten „09:00“ und oben „9:00 AM“.
+- Kopf, der oben stehen bleibt: Er verdeckt nicht mehr die Stelle, zu der ein Link springt, und auch nicht das Bild neben einem langen Text.
 
 ## 0.3.0 — 23.12.2026
 

@@ -1200,7 +1200,8 @@ img.cayu-text-image__image {
     .cayu-text-image--side .cayu-text-image__image {
         align-self: start;
         position: sticky;
-        top: var(--pf-space-6);
+        /* below the header where that stays at the top too */
+        top: var(--cayu-header-room, var(--pf-space-6));
         margin-top: 0;
     }
 
@@ -3224,8 +3225,27 @@ img.cayu-text-image__image {
         box-shadow: var(--md-sys-elevation-level2);
     }
 
+    /* CSS cannot ask how high the header is: room for a logo and a menu in two rows, by the arrangement of the menu — e2e/tests/sticky-header.spec.js
+       measures it */
     html:has(.cayu-header-sticky:not(.cayu-nav-side)) {
-        scroll-padding-top: 8rem;
+        --cayu-header-menu-room: 11rem;
+        --cayu-header-bar-room: 0rem;
+        --cayu-header-room: calc(var(--cayu-header-menu-room) + var(--cayu-header-bar-room));
+        scroll-padding-top: var(--cayu-header-room);
+    }
+
+    /* name, menu and tools below each other */
+    html:has(.cayu-header-sticky.cayu-nav-centered) {
+        --cayu-header-menu-room: 14.5rem;
+    }
+
+    /* only a button instead of the menu */
+    html:has(.cayu-header-sticky:is(.cayu-nav-hamburger, .cayu-nav-panel)) {
+        --cayu-header-menu-room: 6rem;
+    }
+
+    html:has(.cayu-header-sticky .cayu-contact-bar) {
+        --cayu-header-bar-room: 2rem;
     }
 }
 
