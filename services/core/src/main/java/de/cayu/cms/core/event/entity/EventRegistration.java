@@ -89,6 +89,7 @@ public class EventRegistration {
     public int getPersons() { return this.persons; }
     public String getLanguage() { return this.language; }
     public RegistrationStatus getStatus() { return this.status; }
+    public String getTokenHash() { return this.tokenHash; }
     public Instant getDateCreated() { return this.dateCreated; }
     /** The chosen days — empty: every day of the date. */
     public Set<LocalDate> getDays() { return this.days; }

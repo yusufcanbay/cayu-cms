@@ -23,6 +23,7 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
 
 import de.cayu.cms.core.event.control.RegistrationService;
+import de.cayu.cms.core.event.control.RegistrationService.Click;
 import de.cayu.cms.core.form.control.FormSubmissionService;
 import de.cayu.cms.core.publish.control.RegistrationPage;
 import de.cayu.cms.core.publish.control.RegistrationPages;
@@ -105,8 +106,8 @@ public class PublicRegistrationResource {
         return setting.flatMap(site -> {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
-                final Uni<RegistrationPage> page = this.unlessUpdating(() -> this.registrationService.confirm(token, siteName(site)));
-                return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
+                final Uni<Click> click = this.unlessUpdating(() -> this.registrationService.confirm(token, siteName(site)));
+                return click.call(this::rebuild).map(result -> this.redirect(site, result.page(), found));
             });
         });
     }
@@ -119,17 +120,17 @@ public class PublicRegistrationResource {
         return setting.flatMap(site -> {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
-                final Uni<RegistrationPage> page = this.unlessUpdating(() -> this.registrationService.cancel(token));
-                return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
+                final Uni<Click> click = this.unlessUpdating(() -> this.registrationService.cancel(token));
+                return click.call(this::rebuild).map(result -> this.redirect(site, result.page(), found));
             });
         });
     }
 
     /** Not during an update: its way back would lose the change, while the person believes it counts. The link of the mail works again afterwards. */
-    private Uni<RegistrationPage> unlessUpdating(final Supplier<Uni<RegistrationPage>> change) {
+    private Uni<Click> unlessUpdating(final Supplier<Uni<Click>> change) {
         if (this.updateLock.active()) {
             Log.infof("registration not changed: an update runs");
-            return Uni.createFrom().item(RegistrationPage.FAILED);
+            return Uni.createFrom().item(new Click(RegistrationPage.FAILED, false));
         }
         return change.get();
     }
@@ -156,16 +157,16 @@ public class PublicRegistrationResource {
 
     /**
      * A place taken or freed: the website is made anew, so its pages show the free places. Not made: the person still gets the page of the result —
-     * the registration counts all the same, and the next build shows it.
+     * the registration counts all the same, and the next build shows it. Nothing else makes it anew: a link clicked again and again would keep the
+     * server busy with the whole website each time.
      */
-    private Uni<Void> rebuild(final RegistrationPage page) {
-        return switch (page) {
-            case CONFIRMED, CANCELLED -> this.siteGenerator.generate()
-                    .onFailure().invoke(failure -> Log.warnf("website not made anew after a registration changed: %s", failure.getClass().getSimpleName()))
-                    .onFailure().recoverWithNull();
-            // nothing changed on these: no new website (a registration on the waiting list takes no place)
-            case WAITING, SENT, FAILED, FULL, CLOSED, INVALID, CONFIRM, CANCEL -> Uni.createFrom().voidItem();
-        };
+    private Uni<Void> rebuild(final Click click) {
+        if (!click.placesChanged()) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.siteGenerator.generate()
+                .onFailure().invoke(failure -> Log.warnf("website not made anew after a registration changed: %s", failure.getClass().getSimpleName()))
+                .onFailure().recoverWithNull();
     }
 
     private Response redirect(final JsonNode site, final RegistrationPage page, final String view) {

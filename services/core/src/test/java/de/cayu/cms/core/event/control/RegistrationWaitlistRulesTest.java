@@ -67,6 +67,20 @@ class RegistrationWaitlistRulesTest {
     }
 
     @Test
+    void neverMorePersonsThanPlacesWhateverTheSettingSays() {
+        final Event event = new Event();
+        event.setRegistration(PLACES, PLACES + TWO, true, true, null);
+        final EventRegistrationSetup setup = event.getRegistration();
+        final List<LocalDate> days = List.of(DAY);
+        assertThat(RegistrationPlaces.decide(setup, days, TODAY, Set.of(), PLACES, List.of()).taken()).as("as many as places").isTrue();
+        assertThat(RegistrationPlaces.decide(setup, days, TODAY, Set.of(), PLACES + 1, List.of()).refused()).as("one more").isEqualTo(RegistrationPage.FAILED);
+        // fewer persons than places: the setting itself is the limit
+        event.setRegistration(PLACES, TWO, true, true, null);
+        assertThat(RegistrationPlaces.decide(setup, days, TODAY, Set.of(), TWO, List.of()).taken()).isTrue();
+        assertThat(RegistrationPlaces.decide(setup, days, TODAY, Set.of(), PLACES, List.of()).refused()).isEqualTo(RegistrationPage.FAILED);
+    }
+
+    @Test
     void theFirstWhoCameMovesUpAndTheNextThatFitsWhenItDoesNot() {
         final List<LocalDate> days = List.of(DAY);
         final EventRegistration big = waiting(PERSONS_MAX, Set.of());

@@ -109,6 +109,11 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Verwaltung auf Englisch: Anführungszeichen, Tastenkürzel („Ctrl“ statt „Strg“) und das Datumsmuster im Formular-Baukasten sind jetzt auch
   englisch. Der Dateiname einer Karte und die Beispiel-Antworten beim Testen eines Endpunkts richten sich nach der Sprache der Website.
 - Verwaltung: Nach einem Fehler beim Anzeigen einer Seite erscheint sie wieder, sobald es geht, ohne Neuladen.
+- Anmeldung zu Terminen: Anfragen mit erfundenen Terminen sperren nicht mehr alle Formulare der Website für eine Stunde.
+- Anmeldung zu Terminen: Wer mehrmals auf „Bestätigen“ klickt, bekommt nur eine Mail, und die Website wird nicht jedes Mal neu erzeugt.
+- Anmeldung zu Terminen: Sind je Anmeldung mehr Personen erlaubt, als es Plätze gibt, gelten die Plätze als Grenze. Bisher hieß es bei
+  zu vielen Personen „ausgebucht“, obwohl alles frei war, oder die Anmeldung wartete für immer auf der Warteliste.
+- Warteliste: Kommt nach dem Nachrücken keine Mail an, weil der Mail-Server ausfällt, funktioniert der bisherige Link zum Abmelden weiter.
 
 ## 0.3.0 — 23.12.2026
 

@@ -45,7 +45,8 @@ Wer angemeldet ist, muss gezählt und wieder abgemeldet werden können. Deshalb 
 2. Der Link führt zur **Anmeldeseite** des Termins: `…/termine/anmeldung/<id>/` je Sprache, vom Generator erzeugt (statisch). Oben steht der Termin, darunter das
    Formular: Name, E-Mail, Anzahl Personen, Einwilligung (Feldart wie bei Formularen)
 3. Absenden: dieselben Grenzen gegen Spam wie bei Formularen (`RateLimiter`, Honeypot, kein Cookie, kein JavaScript nötig). Antwort-Seite „Fast geschafft:
-   Bitte bestätigen Sie in der Mail“
+   Bitte bestätigen Sie in der Mail“. Gezählt wird erst, was gespeichert würde: erfundene, geschlossene oder ausgebuchte Termine verbrauchen die Grenze nicht.
+   Mehr Personen als Plätze gehen nie, auch wenn beim Termin mehr „Personen je Anmeldung“ eingetragen sind (`EventRegistrationSetup.personsAllowed`)
 4. **Mail 1** mit Link „Anmeldung bestätigen“. Erst der Klick belegt Plätze. Sind sie inzwischen weg, steht das auf der Seite hinter dem Link
 5. **Mail 2** „Sie sind angemeldet“ mit Datum, Ort und **Link zum Abmelden**. Abmelden geht ohne Login, ein Klick und eine Nachfrage
 6. Die Anzeige „noch X Plätze“ wird beim nächsten Erzeugen der Website neu geschrieben (siehe unten)

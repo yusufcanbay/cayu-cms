@@ -96,7 +96,7 @@ public class RegistrationMail {
                 });
     }
 
-    /** Moved up from the waiting list (ticket #42): signed up now, with a new link to sign off. Not sent: the place is theirs all the same — only logged. */
+    /** Moved up from the waiting list (ticket #42): signed up now, with a new link to sign off. Fails if it cannot be sent — the caller knows what then. */
     Uni<Void> movedUp(final EventRegistration registration, final Event event, final String token, final List<LocalDate> days) {
         final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
         return site.flatMap(loaded -> {
@@ -106,12 +106,7 @@ public class RegistrationMail {
                     String.valueOf(registration.getPersons()), this.link(CANCEL_PATH, token));
             final Mail mail = Mail.withText(registration.getEmail(), texts.mailConfirmedSubject(title), withFooter(body, texts, loaded.name()));
             return this.mailSender.send(mail);
-        })
-                .invoke(() -> Log.infof("registration %s for event %s: moved up, mail sent", registration.getId(), event.getId()))
-                .onFailure().recoverWithItem(failure -> {
-                    Log.warnf("registration %s: mail after moving up not sent (%s)", registration.getId(), MailSender.failureOf(failure));
-                    return null;
-                });
+        }).invoke(() -> Log.infof("registration %s for event %s: moved up, mail sent", registration.getId(), event.getId()));
     }
 
     /**

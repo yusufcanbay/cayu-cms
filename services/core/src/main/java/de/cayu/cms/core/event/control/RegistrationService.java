@@ -94,6 +94,18 @@ public class RegistrationService {
         }
     }
 
+    /** What a click on a button of a mail led to: the page to show, and whether places were taken or freed (then the website shows others). */
+    public record Click(RegistrationPage page, boolean placesChanged) {
+
+        static Click unchanged(final RegistrationPage page) {
+            return new Click(page, false);
+        }
+    }
+
+    /** Signed off: the date it was for, and whether the registration had places there. */
+    record SignedOff(UUID eventId, boolean hadPlaces) {
+    }
+
     /** Somebody signs up on the page of a date in {@code view}: the page to show next. */
     public Uni<RegistrationPage> submit(final UUID eventId, final MultivaluedMap<String, String> params, final String client, final String origin,
                                         final String referer, final String view, final String siteName) {
@@ -110,12 +122,8 @@ public class RegistrationService {
             Log.infof("registration for event %s refused: not filled in as the form asks", eventId);
             return Uni.createFrom().item(RegistrationPage.FAILED);
         }
-        if (!this.rateLimiter.allow(LIMIT_KEY + eventId, client)) {
-            Log.warnf("registration for event %s refused: too many from %s", eventId, RateLimiter.sender(client));
-            return Uni.createFrom().item(RegistrationPage.FAILED);
-        }
         final String token = SecretTokens.newToken();
-        final Uni<Kept> kept = this.kept(eventId, request, view, SecretTokens.hash(token));
+        final Uni<Kept> kept = this.kept(eventId, request, view, SecretTokens.hash(token), client);
         return kept.flatMap(result -> {
             if (result.registration() == null) {
                 return Uni.createFrom().item(result.page());
@@ -140,7 +148,7 @@ public class RegistrationService {
 
     /** Checked against the date and its places, kept as waiting for the click in the mail. */
     @WithTransaction
-    Uni<Kept> kept(final UUID eventId, final Request request, final String view, final String tokenHash) {
+    Uni<Kept> kept(final UUID eventId, final Request request, final String view, final String tokenHash, final String client) {
         final Uni<Event> found = this.eventRepository.findWithParts(eventId);
         return found.flatMap(event -> {
             if (event == null || !event.isPublished() || event.getRegistration() == null) {
@@ -155,6 +163,11 @@ public class RegistrationService {
                     Log.infof("registration for event %s refused: %s", eventId, decision.refused());
                     return Uni.createFrom().item(Kept.refused(decision.refused()));
                 }
+                // counted only for what would be kept and mailed, as for the forms: made-up dates must not use up the limit of the whole website
+                if (!this.rateLimiter.allow(LIMIT_KEY + eventId, client)) {
+                    Log.warnf("registration for event %s refused: too many from %s", eventId, RateLimiter.sender(client));
+                    return Uni.createFrom().item(Kept.refused(RegistrationPage.FAILED));
+                }
                 final EventRegistration registration = EventRegistration.pending(eventId, request.name(), request.email(), request.persons(), view,
                         decision.days(), tokenHash);
                 final Uni<EventRegistration> saved = this.registrationRepository.persist(registration);
@@ -166,30 +179,33 @@ public class RegistrationService {
     }
 
     /** The link in the first mail, button clicked: the places are taken if there is still room — then the second mail. */
-    public Uni<RegistrationPage> confirm(final String token, final String siteName) {
+    public Uni<Click> confirm(final String token, final String siteName) {
         if (!SecretTokens.plausible(token)) {
-            return Uni.createFrom().item(RegistrationPage.INVALID);
+            return Uni.createFrom().item(Click.unchanged(RegistrationPage.INVALID));
         }
         final Uni<Kept> confirmed = this.confirmed(SecretTokens.hash(token));
         return confirmed.flatMap(result -> {
             if (result.registration() == null) {
-                return Uni.createFrom().item(result.page());
+                return Uni.createFrom().item(Click.unchanged(result.page()));
             }
             if (result.registration().isWaiting()) {
                 final Uni<Void> waiting = this.registrationMail.waiting(result.registration(), result.event(), token, result.days(), result.place(), siteName);
-                return waiting.map(_ -> result.page());
+                return waiting.map(_ -> Click.unchanged(result.page()));
             }
             final Uni<Void> mailed = this.registrationMail.confirmed(result.registration(), result.event(), token, result.days(), siteName);
             return mailed
                     .call(() -> this.registrationMail.notifyNew(result.registration(), result.event(), result.days()))
-                    .map(_ -> result.page());
+                    .map(_ -> new Click(result.page(), true));
         });
     }
 
-    /** Confirmed in the transaction, the setup of the date locked: two clicks at once never take the last place twice. Again: nothing changes. */
+    /**
+     * Confirmed in the transaction, the setup of the date locked: two clicks at once never take the last place twice, nor mail twice.
+     * Again: nothing changes.
+     */
     @WithTransaction
     Uni<Kept> confirmed(final String tokenHash) {
-        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHash(tokenHash);
+        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHashLocked(tokenHash);
         return found.flatMap(registration -> {
             if (registration == null) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.INVALID));
@@ -203,8 +219,8 @@ public class RegistrationService {
             if (!stillValid(registration.getDateCreated(), Instant.now())) {
                 return Uni.createFrom().item(Kept.refused(RegistrationPage.INVALID));
             }
-            final Uni<List<EventRegistration>> locked = this.registrationRepository.listByEventLocked(registration.getEventId());
-            return locked.flatMap(list -> {
+            final Uni<List<EventRegistration>> registrations = this.registrationRepository.listByEvent(registration.getEventId());
+            return registrations.flatMap(list -> {
                 final Uni<Event> event = this.eventRepository.findWithParts(registration.getEventId());
                 return event.map(loaded -> this.confirmedOn(registration, loaded, list));
             });
@@ -234,24 +250,24 @@ public class RegistrationService {
     }
 
     /** The link in the second mail (or the first), button clicked: the registration is deleted, its places are free — the waiting list moves up. */
-    public Uni<RegistrationPage> cancel(final String token) {
+    public Uni<Click> cancel(final String token) {
         if (!SecretTokens.plausible(token)) {
-            return Uni.createFrom().item(RegistrationPage.INVALID);
+            return Uni.createFrom().item(Click.unchanged(RegistrationPage.INVALID));
         }
-        final Uni<UUID> signedOff = this.signedOff(SecretTokens.hash(token));
-        return signedOff.flatMap(eventId -> {
-            if (eventId == null) {
-                return Uni.createFrom().item(RegistrationPage.INVALID);
+        final Uni<SignedOff> signedOff = this.signedOff(SecretTokens.hash(token));
+        return signedOff.flatMap(gone -> {
+            if (gone == null) {
+                return Uni.createFrom().item(Click.unchanged(RegistrationPage.INVALID));
             }
-            final Uni<Integer> moved = this.registrationWaitlist.moveUp(eventId);
-            return moved.replaceWith(RegistrationPage.CANCELLED);
+            final Uni<Integer> moved = this.registrationWaitlist.moveUp(gone.eventId());
+            return moved.map(count -> new Click(RegistrationPage.CANCELLED, gone.hadPlaces() || count > 0));
         });
     }
 
-    /** Deleted — the date it was for, or null for a secret that is no registration. */
+    /** Deleted — null for a secret that is no registration (any more: signed off by another click at the same moment). */
     @WithTransaction
-    Uni<UUID> signedOff(final String tokenHash) {
-        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHash(tokenHash);
+    Uni<SignedOff> signedOff(final String tokenHash) {
+        final Uni<EventRegistration> found = this.registrationRepository.findByTokenHashLocked(tokenHash);
         return found.flatMap(registration -> {
             if (registration == null) {
                 return Uni.createFrom().nullItem();
@@ -259,7 +275,7 @@ public class RegistrationService {
             final Uni<Long> deleted = this.registrationRepository.deleteRow(registration.getId());
             return deleted
                     .invoke(() -> Log.infof("registration %s for event %s signed off", registration.getId(), registration.getEventId()))
-                    .map(_ -> registration.getEventId());
+                    .map(_ -> new SignedOff(registration.getEventId(), registration.isConfirmed()));
         });
     }
 

@@ -52,7 +52,7 @@ public final class RegistrationPlaces {
         if (!open(setup, coming, today)) {
             return Decision.refusedWith(RegistrationPage.CLOSED);
         }
-        if (persons < 1 || persons > setup.getPersonsMax() || !coming.containsAll(chosen)) {
+        if (persons < 1 || persons > setup.personsAllowed() || !coming.containsAll(chosen)) {
             return Decision.refusedWith(RegistrationPage.FAILED);
         }
         final boolean selectable = setup.isDaysSelectable() && days.size() > 1;

@@ -55,6 +55,10 @@ public class EventRegistrationSetup {
 
     public int getPlaces() { return this.places; }
     public int getPersonsMax() { return this.personsMax; }
+
+    /** How many persons one registration may really have: never more than there are places — they would find the empty date full, or wait for ever. */
+    public int personsAllowed() { return Math.min(this.personsMax, this.places); }
+
     public boolean isDaysSelectable() { return this.daysSelectable; }
     public boolean isWaitlist() { return this.waitlist; }
 

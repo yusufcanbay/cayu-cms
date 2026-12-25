@@ -106,6 +106,11 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Admin in English: quotation marks, keyboard shortcuts (“Ctrl” instead of “Strg”) and the date pattern in the form builder are now English,
   too. The file name of a map and the example answers when testing an endpoint follow the language of the website.
 - Admin: after an error while showing a page it appears again as soon as possible, without reloading.
+- Registration for events: requests for made-up events no longer block all forms of the website for an hour.
+- Registration for events: clicking “Confirm” several times sends only one mail, and the website is not built again each time.
+- Registration for events: if more persons per registration are allowed than there are places, the places are the limit. Until now too many
+  persons read “fully booked” although everything was free, or waited on the waiting list for ever.
+- Waiting list: if no mail goes out after moving up because the mail server fails, the link to sign off you already have still works.
 
 ## 0.3.0 — 2026-12-23
 

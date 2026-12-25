@@ -94,7 +94,7 @@ public final class CalendarEvents {
                 return null;
             }
             final Map<LocalDate, Integer> free = RegistrationPlaces.free(setup, days, confirmed);
-            return new Registration(setup.getPlaces(), setup.getPersonsMax(), setup.isDaysSelectable(), setup.isWaitlist(), setup.getLastDay(),
+            return new Registration(setup.getPlaces(), setup.personsAllowed(), setup.isDaysSelectable(), setup.isWaitlist(), setup.getLastDay(),
                     Map.copyOf(free));
         }
 

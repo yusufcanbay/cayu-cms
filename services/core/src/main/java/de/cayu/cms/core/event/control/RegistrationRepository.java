@@ -21,6 +21,23 @@ public class RegistrationRepository implements RowDelete<EventRegistration> {
         return this.find("tokenHash = ?1", tokenHash).firstResult();
     }
 
+    /**
+     * The registration of the secret in a link, the setup of its date locked until the transaction ends (as in {@link #listByEventLocked}) — locked first,
+     * read after: of two clicks at once the second one sees what the first one did. Null if there is none (any more).
+     */
+    public Uni<EventRegistration> findByTokenHashLocked(final String tokenHash) {
+        final Uni<Object> locked = this.getSession().flatMap(session -> session.createNativeQuery("""
+                SELECT setup.event_id FROM event_registration_setup setup
+                JOIN event_registration registration ON registration.event_id = setup.event_id
+                WHERE registration.token_hash = ?1 FOR UPDATE OF setup""").setParameter(1, tokenHash).getSingleResultOrNull());
+        return locked.flatMap(_ -> this.findByTokenHash(tokenHash));
+    }
+
+    /** The link with the secret of {@code current} leads nowhere: the one of {@code before} is valid again — how many (0: gone or changed since). */
+    public Uni<Integer> takeBackTokenHash(final UUID registrationId, final String current, final String before) {
+        return this.update("tokenHash = ?1 where id = ?2 and tokenHash = ?3", before, registrationId, current);
+    }
+
     /** All registrations of a date, the earliest first. */
     public Uni<List<EventRegistration>> listByEvent(final UUID eventId) {
         return this.find("eventId = ?1 order by dateCreated, id", eventId).list();
