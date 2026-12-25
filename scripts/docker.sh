@@ -14,9 +14,9 @@
 #   scripts/docker.sh owner "Name"      emergency: this admin becomes the owner (when the owner is gone) — only on the server
 #   scripts/docker.sh db-password   a new random database password (back to the old one if core does not get ready with it)
 #   scripts/docker.sh backup [N]   back up database + media to backups/ (keep only the newest N, if given)
-#   scripts/docker.sh restore FILE  replace everything with a backup (asks first)
+#   scripts/docker.sh restore FILE  replace everything with a backup (asks first, --yes: not; the state of now is backed up before)
 #   scripts/docker.sh down    stop (data stays)
-#   scripts/docker.sh reset   stop and delete all data
+#   scripts/docker.sh reset   stop and delete all data (asks first, --yes: not)
 #   scripts/docker.sh fresh   reset + up + demo (needed after a change of V1__init.sql until the first release)
 #   scripts/docker.sh edge join|leave|list   several websites on one server: this one behind the shared entrance (docker/edge/) or alone again
 set -euo pipefail
@@ -438,40 +438,81 @@ unlock_admin() {
 # tables ("permission denied for schema …"): its owners are taken from the backup again — every "ALTER … OWNER TO" there that is not cayu's.
 # A user that does not exist (any more) only gives a warning; CaYu's own data is restored either way.
 restore_owners() {
-    local dump="$1"
+    local dump="$1" database="$2"
     "${COMPOSE[@]}" exec -T db pg_restore --schema-only -f - < "$dump" \
         | { grep -E '^ALTER .+ OWNER TO ' || true; } \
         | { grep -vE ' OWNER TO cayu;$' || true; } \
-        | "${COMPOSE[@]}" exec -T db psql -q -U cayu -d cayu
+        | "${COMPOSE[@]}" exec -T db psql -q -U cayu -d "$database"
 }
 
 backup_name() {
     echo "backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
 }
 
-# Database and media from a backup, core stopped meanwhile. "keep-site": the published website stays (a way back after an update — the
-# website from before is still there); otherwise it is removed and core makes it anew from the restored database.
+# A backup is first put into this database beside the real one: only a whole one takes its place
+RESTORE_DB=cayu_restore
+# how restore_data ends when it broke off after the old state was replaced — any other failure: nothing was changed yet
+RESTORE_HALF=2
+
+# Database and media from a backup. "keep-site": the published website stays (a way back after an update — the website from before is
+# still there); otherwise it is removed and core makes it anew from the restored database. core is stopped only for the last step, starting it
+# again is up to the caller.
 restore_data() {
-    local file="$1" site="${2:-}" tmp
+    local file="$1" site="${2:-}" tmp result=0
     # next to the backups, not in /tmp: on Debian 13 that is a tmpfs in RAM, too small for the media of a small server
     mkdir -p backups
     tmp=$(mktemp -d backups/.tmp.XXXXXX)
-    local removeSite='rm -f /srv/site/current'
-    [ "$site" = keep-site ] && removeSite=true
-    # dropdb --force: an extension (CAYU_EXTENSIONS) may still be connected to the database, it would block dropping it — and core would stay stopped
     # each step checked by hand: called as "if ! restore_data", where bash ignores set -e
-    local result=0
-    tar -C "$tmp" -xzf "$file" db.dump media.tar \
-        && "${COMPOSE[@]}" up -d db \
-        && "${COMPOSE[@]}" stop core \
-        && "${COMPOSE[@]}" exec -T db sh -c 'dropdb -U cayu --if-exists --force cayu && createdb -U cayu cayu' \
-        && "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d cayu --no-owner < "$tmp/db.dump" \
-        && restore_owners "$tmp/db.dump" \
-        && "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
-            "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar" \
-        || result=$?
+    if restore_beside "$file" "$tmp"; then
+        restore_swap "$tmp" "$site" || result=$RESTORE_HALF
+    else
+        result=1
+        "${COMPOSE[@]}" exec -T db dropdb -U cayu --if-exists --force "$RESTORE_DB" > /dev/null 2>&1 || true
+    fi
     rm -rf "$tmp"
     return "$result"
+}
+
+# the backup unpacked and checked, its database whole beside the real one — the website runs on, nothing is replaced yet
+restore_beside() {
+    local file="$1" tmp="$2"
+    tar -C "$tmp" -xzf "$file" db.dump media.tar \
+        && tar -tf "$tmp/media.tar" > /dev/null \
+        && "${COMPOSE[@]}" up -d --wait db \
+        && "${COMPOSE[@]}" exec -T db sh -c "dropdb -U cayu --if-exists --force $RESTORE_DB && createdb -U cayu $RESTORE_DB" \
+        && "${COMPOSE[@]}" exec -T db pg_restore -U cayu -d "$RESTORE_DB" --no-owner < "$tmp/db.dump" \
+        && restore_owners "$tmp/db.dump" "$RESTORE_DB"
+}
+
+# the old state replaced. dropdb --force: an extension (CAYU_EXTENSIONS) may still be connected to the database, it would block dropping it
+restore_swap() {
+    local tmp="$1" site="$2" removeSite='rm -f /srv/site/current'
+    [ "$site" = keep-site ] && removeSite=true
+    "${COMPOSE[@]}" stop core \
+        && "${COMPOSE[@]}" exec -T db sh -c \
+            "dropdb -U cayu --if-exists --force cayu && psql -q -U cayu -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE $RESTORE_DB RENAME TO cayu'" \
+        && "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c \
+            "find /srv/media -mindepth 1 -delete && tar -C /srv/media -xf - && $removeSite" < "$tmp/media.tar"
+}
+
+# Is the backup from a newer CaYu than the code here? Its database would have steps this version does not know, core would not start.
+backup_is_newer() {
+    local version
+    version=$(tar -xzOf "$1" version 2> /dev/null) || return 1
+    # a commit git does not know (older installations, own changes): cannot be told
+    git cat-file -e "$version^{commit}" 2> /dev/null || return 1
+    [ "$(git rev-parse "$version^{commit}")" != "$(git rev-parse HEAD)" ] && git merge-base --is-ancestor HEAD "$version"
+}
+
+# confirmed TEXT [--yes] — asks before something is deleted; without anybody to answer (a script) the answer is no
+confirmed() {
+    local answer=""
+    [ "${2:-}" != --yes ] || return 0
+    read -rp "$1 Weiter? (ja/nein) " answer || true
+    if [ "$answer" != ja ]; then
+        echo "Abgebrochen."
+        return 1
+    fi
 }
 
 # One command at a time that changes this installation: the nightly backup, an update from the admin and one by hand would get in each other's way.
@@ -751,6 +792,8 @@ case "${1:-up}" in
         lock_admin || true
         # PostgreSQL and Caddy stay on the images just fetched: within the same major version (18, 2) they work with the data as before
         # the website from before is still there: it stays online the whole time
+        # the new version must not go on working on the database while it is replaced
+        "${COMPOSE[@]}" stop core || true
         # set -e would end the script here without the hint where the backup is
         if ! restore_data "$backup" keep-site; then
             echo "Die Sicherung ließ sich nicht zurückspielen — core ist gestoppt. Sicherung: $backup (scripts/docker.sh restore)." >&2
@@ -994,6 +1037,7 @@ case "${1:-up}" in
         esac
         ;;
     fresh)
+        confirmed "Alle Inhalte, Medien und Zugänge von „${INSTANCE}“ werden gelöscht, danach kommt die Demo. Sicherungen in backups/ bleiben." "${2:-}" || exit 1
         alone_or_exit
         "${COMPOSE[@]}" down -v
         "$SELF" up
@@ -1112,20 +1156,45 @@ case "${1:-up}" in
             echo "usage: scripts/docker.sh restore backups/cayu-….tar.gz" >&2
             exit 1
         fi
-        if [ "${3:-}" != "--yes" ]; then
-            read -rp "Alle jetzigen Inhalte, Medien und Zugänge werden durch die Sicherung ersetzt. Weiter? (ja/nein) " answer
-            [ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
+        if backup_is_newer "$file"; then
+            echo "Die Sicherung stammt von einer neueren Version als der hier — erst: scripts/docker.sh update" >&2
+            exit 1
         fi
+        confirmed "Alle jetzigen Inhalte, Medien und Zugänge von „${INSTANCE}“ werden durch die Sicherung ersetzt." "${3:-}" || exit 1
         alone_or_exit
+        # the wrong file, or changes made since: the state of now stays as a backup too
+        before=$(backup_name)
+        echo "Der jetzige Stand wird vorher gesichert …"
+        if ! CAYU_BACKUP_FILE="$before" "$SELF" backup; then
+            echo "Der jetzige Stand ließ sich nicht sichern." >&2
+            # a damaged database may be the very reason to restore: a person may go on, a script (--yes) not
+            [ "${3:-}" != --yes ] || exit 1
+            confirmed "Ohne diese Sicherung ist er danach weg." || exit 1
+            before="keine"
+        fi
         # media replaced; the published website is removed, core generates it from the restored database on start
-        restore_data "$file"
+        result=0
+        restore_data "$file" || result=$?
+        if [ "$result" = "$RESTORE_HALF" ]; then
+            echo "Das Wiederherstellen ist mittendrin abgebrochen (Speicher voll?), core ist gestoppt — Grund beheben, dann noch einmal." >&2
+            echo "Sicherung des Stands davor: $before" >&2
+            exit 1
+        elif [ "$result" != 0 ]; then
+            echo "Die Sicherung $file ließ sich nicht einspielen (beschädigt?) — nichts geändert, der jetzige Stand läuft weiter." >&2
+            exit 1
+        fi
         "${COMPOSE[@]}" start core
-        echo "Wiederhergestellt aus $file."
+        if ! wait_core_ready; then
+            echo "Die Sicherung ist eingespielt, aber CaYu startet damit nicht. Sicherung des Stands davor: $before" >&2
+            exit 1
+        fi
+        echo "Wiederhergestellt aus $file. Sicherung des Stands davor: $before"
         ;;
     down)
         "${COMPOSE[@]}" down
         ;;
     reset)
+        confirmed "Alle Inhalte, Medien und Zugänge von „${INSTANCE}“ werden gelöscht. Sicherungen in backups/ bleiben." "${2:-}" || exit 1
         alone_or_exit
         # its domain out of the entrance too — the entrance would otherwise send it to nothing
         if [ "$(env_value CAYU_EDGE)" = yes ]; then

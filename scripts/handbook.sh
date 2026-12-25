@@ -31,7 +31,7 @@ PDF="$PWD/build/handbook/$PDF_NAME"
 OUT="$PWD/build/handbook/$HANDBOOK_LANGUAGE"
 
 if docker volume inspect "${INSTANCE}_db" > /dev/null 2>&1; then
-    echo "Es gibt noch eine Installation „$INSTANCE“ (abgebrochener Lauf?) — erst löschen: docker compose -p $INSTANCE down -v" >&2
+    echo "Es gibt noch eine Installation „${INSTANCE}“ (abgebrochener Lauf?) — erst löschen: docker compose -p $INSTANCE down -v" >&2
     exit 1
 fi
 [ -z "$(git status --porcelain)" ] || echo "Achtung: Die Bilder zeigen den letzten Commit, nicht die Änderungen, die hier noch offen sind."
@@ -39,7 +39,7 @@ fi
 work=$(mktemp -d)
 cleanup() {
     if [ -f "$work/cayu/docker/.env" ]; then
-        "$work/cayu/scripts/docker.sh" reset > /dev/null 2>&1 || echo "Aufräumen hat nicht geklappt: docker compose -p $INSTANCE down -v" >&2
+        "$work/cayu/scripts/docker.sh" reset --yes > /dev/null 2>&1 || echo "Aufräumen hat nicht geklappt: docker compose -p $INSTANCE down -v" >&2
     fi
     rm -rf "$work"
 }

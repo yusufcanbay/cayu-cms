@@ -34,7 +34,7 @@ scripts/docker.sh demo    # Demo-Inhalte (Hausarztpraxis, DE/EN/Leichte Sprache,
 scripts/docker.sh setup-code   # Code für die erste Admin-Person (Login mit Passkey, ohne Passkey mit Passwort + App-Code)
 scripts/docker.sh recovery "Name"   # Notfall-Link, z. B. wenn der einzige Admin-Passkey verloren ist
 scripts/docker.sh owner "Name"      # Notfall: diese Admin-Person wird Inhaber (wenn der Inhaber nicht mehr da ist)
-scripts/docker.sh reset   # alles löschen
+scripts/docker.sh reset   # alles löschen (fragt nach, --yes: ohne Rückfrage; ebenso fresh)
 scripts/docker.sh fresh   # reset + up + demo — nötig nach Änderung an V1__init.sql (bis zum ersten Release)
 
 # Server (Linux mit Docker, Domain zeigt auf den Server): fragt Domain, SMTP, Admin-Zugriff → HTTPS automatisch
@@ -51,7 +51,7 @@ scripts/docker.sh update              # neue Version sicher: Verwaltung gesperrt
 scripts/update-test.sh                # gutes und kaputtes Update gegen das laufende Docker ausprobieren (Rückweg, Sperre, Inhalte)
 scripts/handbook.sh [--en] [Adresse] ["wen fragen"]  # Benutzerbuch als PDF (deutsch, --en englisch) mit Bildern dieser Version → build/handbook/ (Wegwerf-Installation, Texte: e2e/handbook/handbook.de.html + handbook.en.html, immer beide ändern)
 scripts/docker.sh backup [14]         # Datenbank + Medien nach backups/ (die neuesten 14 behalten)
-scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung ersetzen
+scripts/docker.sh restore backups/cayu-….tar.gz   # alles durch die Sicherung ersetzen (fragt nach; sichert vorher den jetzigen Stand, beschädigte Sicherung ändert nichts)
 scripts/fetch-backups.sh root@server  # auf dem eigenen Rechner: Sicherungen des Servers nach ~/CaYu-Sicherungen/ holen (nur neue)
 scripts/docker.sh db-password         # neues zufälliges Datenbank-Passwort (docker/secrets/), nicht bereit → zurück zum alten
 scripts/docker.sh admin-access on|off # Verwaltung von überall / nur aus privaten Netzen

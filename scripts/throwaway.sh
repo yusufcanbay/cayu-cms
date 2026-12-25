@@ -21,7 +21,7 @@ throwaway_remove() {
         if grep -q "^CAYU_OIDC_TEST='yes'" "$CAYU/docker/.env"; then
             "$CAYU/scripts/docker.sh" oidc-test off > /dev/null 2>&1 || true
         fi
-        "$CAYU/scripts/docker.sh" reset > /dev/null 2>&1 || echo "Aufräumen hat nicht geklappt: docker compose -p $INSTANCE down -v" >&2
+        "$CAYU/scripts/docker.sh" reset --yes > /dev/null 2>&1 || echo "Aufräumen hat nicht geklappt: docker compose -p $INSTANCE down -v" >&2
     fi
     rm -rf "$CAYU"
 }
@@ -35,7 +35,7 @@ trap throwaway_exit EXIT
 # $1 = where the code comes from (a folder or a bare repository)
 throwaway_clone() {
     if docker volume inspect "${INSTANCE}_db" > /dev/null 2>&1; then
-        echo "Es gibt noch eine Installation „$INSTANCE“ (abgebrochener Lauf?) — erst löschen: docker compose -p $INSTANCE down -v" >&2
+        echo "Es gibt noch eine Installation „${INSTANCE}“ (abgebrochener Lauf?) — erst löschen: docker compose -p $INSTANCE down -v" >&2
         exit 1
     fi
     git clone --quiet "$1" "$CAYU"

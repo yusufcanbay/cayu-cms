@@ -38,7 +38,7 @@ expect() {
     if [ "$got" = "$3" ]; then
         echo "  ✓ $1"
     else
-        echo "  ✗ $1: erwartet „$3“, war „$got“ ($(cat "$work/message"))" >&2
+        echo "  ✗ $1: erwartet „$3“, war „${got}“ ($(cat "$work/message"))" >&2
         failures=$((failures + 1))
     fi
 }

@@ -823,9 +823,10 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
   via address + port from `SSH_CONNECTION`. Then `sshd -t`, check with `sshd -T`, `reload` (running sessions stay).
   No firewall: Docker publishes ports bypassing `ufw`. Container logs: at most 3 × 10 MB (`x-logging` in
   `docker-compose.yml`).
-- **Restore**: `scripts/docker.sh restore <file>` (asks for confirmation; `--yes` without prompt) — stops core,
-  replaces the database (`dropdb`/`pg_restore`) and media, deletes `site/current`; on start core regenerates the website
-  (`SiteStartup`). Also works on a freshly installed server (migration).
+- **Restore**: `scripts/docker.sh restore <file>` (asks for confirmation; `--yes` without prompt) — backs up the
+  current state first, puts the backup into a second database (`cayu_restore`) and replaces only once that is whole: core
+  stopped, database renamed, media replaced, `site/current` deleted; on start core regenerates the website (`SiteStartup`).
+  With a damaged backup everything stays as it is; one from a newer version is refused. Also works on a freshly installed server (migration).
 
 ## Ports
 

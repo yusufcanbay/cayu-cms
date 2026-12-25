@@ -110,7 +110,7 @@ scripts/docker.sh demo
 
 Das füllt eine **leere** Website mit einer Beispiel-Praxis in Deutsch, Englisch und Leichter Sprache (jeder Baustein einmal,
 mit Video und Karte) und stellt sie online. Danach unter http://localhost:8480/ ansehen. Hat die Website schon Seiten:
-`scripts/docker.sh fresh` (löscht alles und lädt die Demo neu).
+`scripts/docker.sh fresh` (fragt nach, löscht alles und lädt die Demo neu).
 
 ### Wichtige Befehle
 
@@ -119,7 +119,7 @@ scripts/docker.sh up          # starten (oder nach einer Änderung neu bauen)
 scripts/docker.sh down        # anhalten, die Daten bleiben
 scripts/docker.sh logs        # das Log von core mitlesen (beenden mit Strg+C)
 scripts/docker.sh backup      # Sicherung nach backups/
-scripts/docker.sh reset       # anhalten und ALLE Daten löschen
+scripts/docker.sh reset       # anhalten und ALLE Daten löschen (fragt nach)
 ```
 
 ### Wenn etwas nicht klappt

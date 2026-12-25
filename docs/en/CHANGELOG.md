@@ -39,6 +39,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Updates: a damaged lock no longer locks the admin for good, but for 30 minutes at most.
 - Updates: backup, update and restore never run at the same time any more. If an update at night could not even begin, for example without
   a network, it comes again the next night. Until now that version counted as failed for good.
+- Bringing back a backup: the current state is backed up first and only replaced once the backup is completely in. A damaged backup no longer
+  changes anything. Until now the old state was already deleted then. `reset` and `fresh` now ask before they delete everything (without
+  asking: `--yes`).
 
 ## 0.3.0 — 2026-12-23
 

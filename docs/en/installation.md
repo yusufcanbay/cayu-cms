@@ -113,7 +113,7 @@ scripts/docker.sh demo
 
 This fills an **empty** website with a sample medical practice in German, English and Easy Language (every block once,
 with video and map) and publishes it. Then have a look at http://localhost:8480/. If the website already has pages:
-`scripts/docker.sh fresh` (deletes everything and loads the demo again).
+`scripts/docker.sh fresh` (asks first, deletes everything and loads the demo again).
 
 ### Important commands
 
@@ -122,7 +122,7 @@ scripts/docker.sh up          # start (or rebuild after a change)
 scripts/docker.sh down        # stop, the data stays
 scripts/docker.sh logs        # follow the core log (quit with Ctrl+C)
 scripts/docker.sh backup      # backup to backups/
-scripts/docker.sh reset       # stop and delete ALL data
+scripts/docker.sh reset       # stop and delete ALL data (asks first)
 ```
 
 ### If something does not work

@@ -34,7 +34,8 @@ case "$*" in
     *image.revision*)                 cat "$STUB_DIR/running" ;;
     *"cat /srv/state/update-wanted"*) cat "$STUB_DIR/wanted" 2> /dev/null ;;
     *"rm -f /srv/state/update-wanted"*) rm -f "$STUB_DIR/wanted" ;;
-    *" -cf - ."*|*pg_dump*)           echo content ;;
+    *" -cf - ."*)                     tar -C "$STUB_DIR/bin" -cf - . ;;
+    *pg_dump*)                        echo content ;;
     *" sh -c mkdir -p /srv/state/update "*) cat > /dev/null ;;
     *psql*)                           cat > /dev/null; echo 1 ;;
 esac
@@ -119,6 +120,38 @@ run auto-update
 check "klappt" "$result" 0
 check "die Fehlerkorrektur ist da" "$(git describe --tags)" v1.0.1
 check "die Sicherung davor auch" "$(ls backups/cayu-*.tar.gz | wc -l | tr -d ' ')" 1
+
+echo "Zurückspielen und Löschen …"
+fresh_installation
+run backup
+good=$(ls backups/cayu-*.tar.gz)
+mv "$good" "$work/good.tar.gz"
+: > "$work/docker.log"
+# read out of the calls of docker: was the database of now dropped, was core stopped?
+replaced() { grep -c "force cayu &&" "$work/docker.log" || true; }
+STUB_FAIL='pg_restore -U cayu' run restore "$work/good.tar.gz" --yes
+check "unvollständige Datenbank: abgelehnt, nichts ersetzt" "$result $(replaced) $(grep -c " stop core" "$work/docker.log")" "1 0 0"
+check "… der jetzige Stand ist gesichert" "$(ls backups/cayu-*.tar.gz | wc -l | tr -d ' ')" 1
+STUB_FAIL=pg_dump run restore "$work/good.tar.gz" --yes
+check "jetziger Stand nicht zu sichern: nichts ersetzt" "$result $(replaced)" "1 0"
+run restore "$work/good.tar.gz"
+check "ohne Antwort: abgebrochen" "$result $(replaced)" "1 0"
+# made by the version after this one
+mkdir "$work/newer"
+tar -C "$work/newer" -xzf "$work/good.tar.gz"
+git rev-parse --short v1.0.1 > "$work/newer/version"
+tar -C "$work/newer" -czf "$work/newer.tar.gz" db.dump media.tar version
+run restore "$work/newer.tar.gz" --yes
+check "Sicherung einer neueren Version: abgelehnt" "$result $(replaced)" "1 0"
+run restore "$work/good.tar.gz" --yes
+check "heile Sicherung: eingespielt" "$result $(replaced)" "0 1"
+for command in reset fresh; do
+    : > "$work/docker.log"
+    run "$command"
+    check "$command fragt erst" "$result $(grep -c "down -v" "$work/docker.log")" "1 0"
+done
+run reset --yes
+check "reset --yes löscht" "$result $(grep -c "down -v" "$work/docker.log")" "0 1"
 
 echo "Immer nur ein Vorgang …"
 if command -v flock > /dev/null; then

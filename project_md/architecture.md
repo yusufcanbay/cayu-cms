@@ -823,9 +823,10 @@ Ein kleiner Editor für alle formatierten Texte (Textblöcke im Seiten-Editor, H
   über Adresse + Port aus `SSH_CONNECTION`. Danach `sshd -t`, Prüfung mit `sshd -T`, `reload` (laufende Sitzungen bleiben).
   Keine Firewall: Docker veröffentlicht Ports an `ufw` vorbei. Container-Logs: höchstens 3 × 10 MB (`x-logging` in
   `docker-compose.yml`).
-- **Wiederherstellen**: `scripts/docker.sh restore <Datei>` (fragt nach; `--yes` ohne Rückfrage) — stoppt core,
-  ersetzt Datenbank (`dropdb`/`pg_restore`) und Medien, löscht `site/current`; beim Start erzeugt core die Website
-  neu (`SiteStartup`). Funktioniert auch auf einem frisch installierten Server (Umzug).
+- **Wiederherstellen**: `scripts/docker.sh restore <Datei>` (fragt nach; `--yes` ohne Rückfrage) — sichert erst den
+  jetzigen Stand, spielt die Sicherung in eine zweite Datenbank (`cayu_restore`) ein und ersetzt erst, wenn sie ganz ist:
+  core gestoppt, Datenbank umbenannt, Medien ersetzt, `site/current` gelöscht; beim Start erzeugt core die Website neu
+  (`SiteStartup`). Ist die Sicherung beschädigt, bleibt alles, wie es ist; eine aus einer neueren Version wird abgelehnt. Funktioniert auch auf einem frisch installierten Server (Umzug).
 
 ## Ports
 

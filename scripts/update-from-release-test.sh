@@ -140,6 +140,31 @@ next_update_works() {
     check "alle Inhalte da, jede Seite online" "$(nothing_lost "$work/$1.json")" yes
 }
 
+# A damaged backup changes nothing, a whole one brings everything back
+restore_works() {
+    local result=0 backup page unpacked="$work/unpacked"
+    echo "Sicherung zurückspielen …"
+    backup="$work/backup.tar.gz"
+    (cd "$CAYU" && CAYU_BACKUP_FILE="$backup" scripts/docker.sh backup > "$work/restore.log" 2>&1)
+    # half of the database in a whole archive: tar alone does not notice
+    mkdir "$unpacked"
+    tar -C "$unpacked" -xzf "$backup"
+    head -c "$(( $(wc -c < "$unpacked/db.dump") / 2 ))" "$unpacked/db.dump" > "$unpacked/half" && mv "$unpacked/half" "$unpacked/db.dump"
+    tar -C "$unpacked" -czf "$work/damaged.tar.gz" db.dump media.tar version
+    "$CAYU/scripts/docker.sh" restore "$work/damaged.tar.gz" --yes >> "$work/restore.log" 2>&1 || result=$?
+    check "beschädigte Sicherung abgelehnt" "$result" 1
+    check "alle Inhalte noch da" "$(nothing_lost "$work/$1.json")" yes
+
+    page=$(curl -sf -H "Authorization: Bearer $(throwaway_token)" "$URL/api/admin/pages" | node -e "console.log(JSON.parse(require('fs').readFileSync(0, 'utf8'))[0].id)")
+    curl -sf -o /dev/null -X DELETE -H "Authorization: Bearer $(throwaway_token)" "$URL/api/admin/pages/$page"
+    result=0
+    "$CAYU/scripts/docker.sh" restore "$backup" --yes >> "$work/restore.log" 2>&1 || result=$?
+    [ "$result" = 0 ] || tail -"$LOG_LINES" "$work/restore.log" >&2
+    check "heile Sicherung eingespielt" "$result" 0
+    check "core bereit" "$(health)" healthy
+    check "auch die gelöschte Seite ist wieder da" "$(nothing_lost "$work/$1.json")" yes
+}
+
 update_goes_back() {
     local result=0
     echo "Update, das scheitert (ein Datenbank-Schritt) …"
@@ -163,6 +188,7 @@ if [ "$only" = schule ]; then
     old_version_with schule
     update_works schule
     next_update_works schule
+    restore_works schule
 else
     if [ -z "$only" ]; then
         scripts/update-from-release-test.sh "$old" --only schule > "$work/schule.log" 2>&1 &

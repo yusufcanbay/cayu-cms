@@ -40,6 +40,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Updates: Eine beschädigte Sperre sperrt die Verwaltung nicht mehr für immer, sondern höchstens 30 Minuten.
 - Updates: Sicherung, Update und Wiederherstellen laufen nie mehr gleichzeitig. Konnte ein nächtliches Update gar nicht erst beginnen, zum
   Beispiel ohne Netz, kommt es in der nächsten Nacht wieder. Bisher galt die Version dann für immer als fehlgeschlagen.
+- Sicherung zurückspielen: Der jetzige Stand wird vorher gesichert und erst ersetzt, wenn die Sicherung vollständig eingespielt ist. Eine
+  beschädigte Sicherung ändert nichts mehr. Bisher war der alte Stand dann schon gelöscht. `reset` und `fresh` fragen jetzt nach, bevor sie
+  alles löschen (ohne Rückfrage: `--yes`).
 
 ## 0.3.0 — 23.12.2026
 
