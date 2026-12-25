@@ -45,6 +45,16 @@ class CayuSelect extends FieldElement {
         return html`<option value="${option.value}" lang="${option.lang ?? nothing}" ?selected="${option.value === this._props.value}">${option.label}</option>`;
     }
 
+    /** The chosen option set by hand as well: once somebody chose, the browser no longer follows the attribute "selected". */
+    _render() {
+        super._render();
+        const options = [...this.querySelectorAll('option')];
+        const chosen = options.find((option) => option.value === this._props.value);
+        if (chosen) {
+            chosen.selected = true;
+        }
+    }
+
     _chosen(event) {
         event.stopPropagation();
         this._props.value = event.target.value;

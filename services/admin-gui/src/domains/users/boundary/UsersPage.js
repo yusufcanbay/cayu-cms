@@ -70,6 +70,14 @@ class UsersPage extends BaseElement {
         store.dispatch(handOverOwner(user));
     }
 
+    /** The list shows what is saved: refused or cancelled at the passkey, it goes back to the role before. */
+    async _changeRole(select, user) {
+        const changed = await store.dispatch(changeRole({ user, role: select.value }));
+        if (changed.error) {
+            select.value = user.role;
+        }
+    }
+
     /** The role of a person: chosen in the list — the owner stays admin, shown as text. */
     _role(user) {
         if (user.owner) {
@@ -77,8 +85,8 @@ class UsersPage extends BaseElement {
         }
         return html`
             <select class="pf-input pf-input--select pf-input--small" aria-label="${get('users.roleOf', { name: user.name })}"
-                @change="${(event) => store.dispatch(changeRole({ user, role: event.target.value }))}">
-                ${CHOOSABLE_ROLES.map(role => html`<option value="${role}" ?selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
+                @change="${(event) => this._changeRole(event.target, user)}">
+                ${CHOOSABLE_ROLES.map(role => html`<option value="${role}" .selected="${role === user.role}">${get(`users.roles.${role}`)}</option>`)}
             </select>`;
     }
 

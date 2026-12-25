@@ -73,6 +73,15 @@ describe('cayu-select', () => {
         await userEvent.selectOptions(select, '');
         expect(changes).toHaveBeenCalledWith('');
     });
+
+    it('showsTheValueSetFromOutsideEvenAfterAChoice', async () => {
+        const field = mount('cayu-select', { label: 'Aktion', options, value: 'DELETE' });
+        const select = screen.getByRole('combobox', { name: 'Aktion' });
+        await userEvent.selectOptions(select, '');
+        // the choice was refused: the page sets the old value again
+        field.value = 'DELETE';
+        expect(select.value).toBe('DELETE');
+    });
 });
 
 describe('cayu-checkbox', () => {
@@ -83,5 +92,14 @@ describe('cayu-checkbox', () => {
         await userEvent.click(screen.getByText('Für Suchmaschinen'));
         expect(changes).toHaveBeenCalledWith(true);
         expect(screen.getByRole('checkbox', { name: 'Für Suchmaschinen' }).checked).toBe(true);
+    });
+
+    it('showsTheStateSetFromOutsideEvenAfterAClick', async () => {
+        const field = mount('cayu-checkbox', { label: 'Für Suchmaschinen', checked: false });
+        const box = screen.getByRole('checkbox', { name: 'Für Suchmaschinen' });
+        await userEvent.click(box);
+        // the click was refused: the page sets the old state again
+        field.checked = false;
+        expect(box.checked).toBe(false);
     });
 });

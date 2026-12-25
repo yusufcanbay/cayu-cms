@@ -83,7 +83,7 @@ export const withdrawInvite = createAsyncThunk('users/withdrawInvite', async (us
     }
 });
 
-/** Another role; the list is loaded again either way (a refused change shows the role as it is). */
+/** Another role; the list is loaded again either way. */
 export const changeRole = createAsyncThunk('users/role', async ({ user, role }, { dispatch, rejectWithValue }) => {
     try {
         await put(`${USERS}/${user.id}`, { name: user.name, role });

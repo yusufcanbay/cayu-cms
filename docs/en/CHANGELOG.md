@@ -79,6 +79,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - New page: if only the menu entry cannot be created, for example because the menu is full, CaYu now says that the page exists and is only
   missing in the menu. Until now it showed an error, and on the second try the address was already taken. If somebody changed the menu
   meanwhile, the page still goes below the entry you chose.
+- Users: if a new role or “may review” is not saved, for example because you cancel the confirmation with the passkey, the list shows the
+  saved state again.
 
 ## 0.3.0 — 2026-12-23
 

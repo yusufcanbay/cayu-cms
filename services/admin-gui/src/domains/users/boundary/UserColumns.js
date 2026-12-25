@@ -19,6 +19,14 @@ export function mailCell(user) {
         aria-label="${get('users.addMailFor', { name: user.name })}">${get('users.addMail')}</button>`;
 }
 
+/** The box shows what is saved: refused or cancelled at the passkey, it goes back. */
+async function changeReviewerIn(box, user) {
+    const changed = await store.dispatch(changeReviewer({ user, reviewer: box.checked }));
+    if (changed.error) {
+        box.checked = Boolean(user.reviewer);
+    }
+}
+
 /** "darf freigeben" for the editorial team; admins review always. */
 export function reviewerCell(user) {
     if (!choosesReviewer(user)) {
@@ -28,7 +36,7 @@ export function reviewerCell(user) {
         <label class="pf-checkbox">
             <input class="pf-checkbox__input" type="checkbox" .checked="${Boolean(user.reviewer)}"
                 aria-label="${get('users.reviewerOf', { name: user.name })}"
-                @change="${(event) => store.dispatch(changeReviewer({ user, reviewer: event.target.checked }))}">
+                @change="${(event) => changeReviewerIn(event.target, user)}">
             <span class="pf-checkbox__box" aria-hidden="true"></span>
             <span class="pf-checkbox__label" aria-hidden="true">${get('users.reviewer')}</span>
         </label>`;

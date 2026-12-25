@@ -58,6 +58,28 @@ test('deletedAreaStaysALimitInTheList', async ({ page }) => {
     }
 });
 
+// The list shows what is saved: a refused role or "darf freigeben" goes back to what it was.
+test('aRefusedChangeShowsTheSavedValueAgain', async ({ page }) => {
+    const name = `E2E Abgelehnt ${Math.random().toString(36).slice(2, 7)}`;
+    const { user } = await createUser(name, 'EDITOR');
+    try {
+        await page.route(new RegExp(`/api/admin/users/${user.id}(/reviewer)?$`), (route) => route.fulfill({ status: 403, json: { code: 'auth.refusedByTest' } }));
+        await page.goto('/admin/users');
+        const row = await openPerson(page, name);
+        const role = row.getByRole('combobox', { name: `Rolle von ${name}` });
+        await role.selectOption({ label: 'Admin' });
+        await expect(page.getByRole('alert')).toBeVisible();
+        await expect(role).toHaveValue('EDITOR');
+
+        const reviewer = row.getByRole('checkbox', { name: `${name} darf freigeben` });
+        // the drawn box lies over the real one
+        await reviewer.click({ force: true });
+        await expect(reviewer).not.toBeChecked();
+    } finally {
+        await deleteUser(user.id);
+    }
+});
+
 // Ticket #3: an open invitation shows until when it is valid and can be withdrawn — the person stays.
 test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
     const name = `E2E Einladung ${Math.random().toString(36).slice(2, 7)}`;

@@ -14,7 +14,7 @@ function conditionValues(field, condition, trigger, view) {
             return html`
                 <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionValue')}"
                     @change="${(event) => store.dispatch(conditionValueChosen({ id: field.id, value: event.target.value }))}">
-                    ${trigger.options.map(option => html`<option value="${option.value}" ?selected="${option.value === condition.value}">${optionText(option)}</option>`)}
+                    ${trigger.options.map(option => html`<option value="${option.value}" .selected="${option.value === condition.value}">${optionText(option)}</option>`)}
                 </select>`;
         case CONDITION.IN:
             return html`
@@ -59,12 +59,12 @@ export function fieldVisibility(definition, field, view) {
                         @change="${(event) => changeTo(newCondition(findField(definition, event.target.value)))}">
                         ${groups.map(group => html`
                             <optgroup label="${anyText(group.step.title, view) || get('forms.builder.untitledStep')}">
-                                ${group.fields.map(choice => html`<option value="${choice.id}" ?selected="${choice.id === condition.field}">${anyText(choice.label, view) || get(`forms.types.${choice.type}`)}</option>`)}
+                                ${group.fields.map(choice => html`<option value="${choice.id}" .selected="${choice.id === condition.field}">${anyText(choice.label, view) || get(`forms.types.${choice.type}`)}</option>`)}
                             </optgroup>`)}
                     </select>
                     <select class="pf-input pf-input--select pf-input--small" aria-label="${get('forms.builder.conditionType')}"
                         @change="${(event) => changeTo(newCondition(trigger, event.target.value))}">
-                        ${conditionTypesFor(trigger).map(type => html`<option value="${type}" ?selected="${type === condition.type}">${get(`forms.builder.conditionTypes.${type}`)}</option>`)}
+                        ${conditionTypesFor(trigger).map(type => html`<option value="${type}" .selected="${type === condition.type}">${get(`forms.builder.conditionTypes.${type}`)}</option>`)}
                     </select>
                     ${conditionValues(field, condition, trigger, view)}
                 </div>` : ''}

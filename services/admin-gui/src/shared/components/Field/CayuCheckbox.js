@@ -30,6 +30,15 @@ class CayuCheckbox extends FieldElement {
             ${this.errorPart()}`;
     }
 
+    /** The tick set by hand as well: lit-html leaves out a value it set before, also when a click changed the box since. */
+    _render() {
+        super._render();
+        const box = this.querySelector('input');
+        if (box) {
+            box.checked = Boolean(this._props.checked);
+        }
+    }
+
     _ticked(event) {
         event.stopPropagation();
         this._props.checked = event.target.checked;
