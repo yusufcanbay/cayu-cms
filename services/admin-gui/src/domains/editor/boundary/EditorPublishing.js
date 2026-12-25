@@ -25,12 +25,6 @@ import { frameEditor, inEditor, refreshPreview, saveAndRefresh } from './EditorH
 const editor = () => store.getState().editor;
 const site = () => store.getState().site.site;
 
-/** The draft saved first; false when that failed (the error shows — nothing else happens then). */
-async function savedFirst() {
-    await saveNow();
-    return editor().status !== 'error';
-}
-
 export async function switchView(view) {
     await saveNow();
     store.dispatch(viewChosen(view));
@@ -119,7 +113,7 @@ async function consentChecked() {
 }
 
 export async function publish() {
-    if (!await savedFirst() || !await consentChecked() || !await checkedBeforePublishing()) {
+    if (!await saveNow() || !await consentChecked() || !await checkedBeforePublishing()) {
         return;
     }
     // an admin's footer goes online with the page (ticket #45), first and without building: the page's publishing builds the website once —
@@ -153,7 +147,7 @@ export async function publish() {
 
 /** Only the footer of every page online (ticket #45) — when the page itself has nothing new to publish. */
 export async function publishFooter() {
-    if (!await savedFirst()) {
+    if (!await saveNow()) {
         return;
     }
     const published = await store.dispatch(footerPublished());
@@ -164,7 +158,7 @@ export async function publishFooter() {
 
 /** Four-eyes principle (ticket #8): the draft saved, then handed in for review instead of published. */
 export async function handIn() {
-    if (!await savedFirst()) {
+    if (!await saveNow()) {
         return;
     }
     const submitted = await store.dispatch(submitPage(editor().page.id));
@@ -195,7 +189,7 @@ export async function discard() {
 
 /** Takes the page off the website for a while — it stays as a draft, publishing brings it back. */
 export async function unpublish() {
-    if (!await savedFirst()) {
+    if (!await saveNow()) {
         return;
     }
     const unpublished = await store.dispatch(unpublishOne(editor().page.id));
@@ -224,7 +218,7 @@ export async function unpublishFromMenu(menu, pageId) {
 
 /** The AI's view of this view of the page — saved first, so it sees what is on the screen. */
 export async function checkWithAi() {
-    if (!await savedFirst()) {
+    if (!await saveNow()) {
         return;
     }
     const { page, view, ai } = editor();
@@ -303,7 +297,9 @@ export async function saveTemplate() {
     if (!name?.trim()) {
         return;
     }
-    await saveNow();
+    if (!await saveNow()) {
+        return;
+    }
     const saved = await store.dispatch(saveAsTemplate({ name: name.trim(), pageId: page.id }));
     if (!saved.error) {
         store.dispatch(editorSaid({ key: 'editor.templateSaved', values: { name: name.trim() } }));

@@ -6,6 +6,7 @@ import store from '../../../store/Store.js';
 import { pageTitle, pageViews } from '../../../shared/utils/views.js';
 import { isAdmin } from '../../../shared/session.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
+import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../events/boundary/EventDialog.js';
@@ -13,7 +14,7 @@ import { loadPreview, loadRevisionPreview } from '../../pages/control/PageContro
 import { PAGE_STATUS } from '../../../shared/contracts.js';
 import { loadHints, openEditor, refreshAddresses, saveSiteName } from '../control/EditorRequests.js';
 import { loadVersions } from '../control/EditorPageRequests.js';
-import { edited, saveNow } from '../control/EditorSaving.js';
+import { edited, hasUnsaved, saveNow } from '../control/EditorSaving.js';
 import { blockOf, draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
 import { blockValueChanged, initialState, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
 import { elementAt, focusPath } from './frame/FocusPath.js';
@@ -49,6 +50,11 @@ const PANELS = {
  * change; publishing is a separate step. Earlier versions are shown read-only in the same frame and can be restored.
  */
 class EditorPage extends BaseElement {
+    constructor() {
+        super();
+        this._guard = new UnsavedGuard(hasUnsaved);
+    }
+
     extractState(state) {
         return { ...state.editor, site: state.site.site, review: state.review.page, eventDialog: state.events.dialog };
     }
@@ -58,18 +64,21 @@ class EditorPage extends BaseElement {
         this.pageId = location.params.id;
     }
 
+    /** Vaadin Router: the draft saves itself, so there is only something to ask when that does not work. */
+    async onBeforeLeave(_location, commands) {
+        if (!hasUnsaved() || await saveNow()) {
+            return undefined;
+        }
+        return this._guard.beforeLeave(commands);
+    }
+
     connectedCallback() {
         registerEditor(this);
         super.connectedCallback();
-        this._onBeforeUnload = (event) => {
-            if (store.getState().editor.dirty) {
-                event.preventDefault();
-            }
-        };
-        window.addEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.start();
         // CaYu was updated: what is not saved yet is saved before the admin reloads
         this._onBeforeReload = (event) => {
-            if (store.getState().editor.dirty) {
+            if (hasUnsaved()) {
                 event.detail.wait(saveNow());
             }
         };
@@ -79,16 +88,23 @@ class EditorPage extends BaseElement {
     }
 
     disconnectedCallback() {
-        window.removeEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.stop();
         window.removeEventListener('cayu-before-reload', this._onBeforeReload);
-        if (store.getState().editor.dirty) {
-            saveNow();
-        }
+        this._saveBeforeLeaving();
         unregisterEditor(this);
         super.disconnectedCallback();
     }
 
+    /** Saved while the store still holds the page; another one is only loaded after it (openEditor). */
+    _saveBeforeLeaving() {
+        if (hasUnsaved()) {
+            saveNow();
+        }
+    }
+
     async _open() {
+        // the router may put the next page in before it takes the last one out
+        this._saveBeforeLeaving();
         // opened from a hint of the overview: its view and block (?view=de&block=b1)
         const params = new URLSearchParams(location.search);
         // no save yet: the preview drawn below marks the page and loads its hints — not afterViewUpdate a second time

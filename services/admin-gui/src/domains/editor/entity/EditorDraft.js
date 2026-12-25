@@ -145,5 +145,24 @@ export function publishState(page) {
 /** Why the editor itself refuses something (no address for a map …), in the shape of an error of the server (errorInfo). */
 export const refusal = (key, values = {}) => ({ code: null, details: values, cancelled: false, fallbackKey: key });
 
+/** Whether the page is the one open now — an answer of the server may come once another one is. */
+export const isOpen = (state, pageId) => state.page?.id === pageId;
+
+/** Which save failed (error.fromSave): page and footer are saved side by side, only the save of the same one takes its error away. */
+export const SAVE_OF = { PAGE: 'page', FOOTER: 'footer' };
+
+/** After a save that worked: its own error goes, the status is that of page and footer together. */
+export function saveSucceeded(state, saveOf) {
+    if (state.error?.fromSave === saveOf) {
+        state.error = null;
+    }
+    if (state.error?.fromSave) {
+        state.status = 'error';
+    } else {
+        state.status = state.dirty || state.footerDirty ? 'unsaved' : 'saved';
+    }
+    state.savedAt += 1;
+}
+
 /** What the server says after saving or publishing that the draft takes over — the texts typed meanwhile stay. */
 export const SERVER_FIELDS = ['version', 'postDate', 'views', 'status', 'unpublishedChanges'];

@@ -596,6 +596,8 @@ export default {
             online:  { label: 'Ist online', hint: 'Die Seite ist so auf der Website, wie Sie sie hier sehen.' },
         },
         published:       'Veröffentlicht: {{online}}.',
+        leftNotSaved:    'Die letzten Änderungen an „{{title}}“ konnten nicht gespeichert werden.',
+        leftFooterNotSaved: 'Die letzten Änderungen an der Fußzeile konnten nicht gespeichert werden.',
         publishedPartly: 'Veröffentlicht: {{online}}. Noch nicht: {{offline}}.',
         componentToolbar:'Baustein {{name}}',
         unknownComponent:'Unbekannter Baustein',

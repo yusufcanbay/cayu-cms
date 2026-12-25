@@ -71,6 +71,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Accessibility: own words not saved yet stay when you choose not to have a word of a hint reported any more, or go on typing while saving.
 - Settings: after an export was brought in they show the name, languages and start page of the file at once. Until now the old ones stayed
   there, and “Save” wrote them over the website brought in.
+- Editor: whoever quickly goes to another page no longer loses the last change, nor one of the footer. If saving does not work, CaYu asks
+  before leaving. “Publish” only goes on once page and footer are saved. Until now it could say “Published” although the last change was
+  missing.
 
 ## 0.3.0 — 2026-12-23
 

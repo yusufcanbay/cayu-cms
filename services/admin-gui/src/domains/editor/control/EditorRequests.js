@@ -13,6 +13,7 @@ import { openingView } from '../entity/EditorDraft.js';
 import { extensionSchemas } from '../entity/ComponentName.js';
 import { ADDRESS_FIELDS } from '../../../shared/contracts.js';
 import { footerOf } from '../entity/FooterEdit.js';
+import { footerSaves } from './FooterRequests.js';
 
 // own file next to the other controls: the slice needs these for its extraReducers (one file would be a cycle, like audit)
 
@@ -33,6 +34,8 @@ const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
  */
 export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { dispatch, requestId, rejectWithValue }) => {
     try {
+        // what is still being saved comes first: the page opened again (or the footer, the same on every page) must not be the one before
+        await Promise.all([saving, footerSaves()]);
         const data = (await get(`/api/admin/editor/${pageId}`)).data;
         // the store freezes what it holds: each slice gets its own copy
         dispatch(siteLoaded(structuredClone(data.site)));
@@ -50,26 +53,46 @@ export const openEditor = createAsyncThunk('editor/open', async ({ pageId, asked
     }
 });
 
-/** The draft as it is now, saved — the server answers its new version and state. Only when it was changed. */
-export const draftSaved = createAsyncThunk('editor/save', async (_, { getState, rejectWithValue }) => {
-    const { page } = getState().editor;
+/**
+ * The draft as it is now, saved — the server answers its new version and state. Only when it was changed; left: the page as it was when it was
+ * left (another one is open now), with changes for sure.
+ */
+export const draftSaved = createAsyncThunk('editor/save', async ({ page }, { rejectWithValue }) => {
     try {
         return await savePage(page.id, { translations: page.translations, content: page.content, postDate: page.postDate ?? null, version: page.version });
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }
-}, { condition: (_, { getState }) => getState().editor.dirty });
+}, { condition: ({ left }, { getState }) => left || getState().editor.dirty });
 
 /**
  * One save after the other: each starts once the one before is in the store — so the version it sends is the newest
  * (the server refuses an older one). Resolves when this save is done or failed.
  */
 let saving = Promise.resolve();
+/** The answer of the last save: its version is the newest also for a page no longer in the store. */
+let lastSaved = null;
 
-export const saveDraft = () => (dispatch) => {
-    saving = saving.then(() => dispatch(draftSaved()));
+export const saveDraft = () => (dispatch, getState) => {
+    const { page: asked, dirty } = getState().editor;
+    saving = saving.then(async () => {
+        const { page } = getState().editor;
+        const left = dirty && page?.id !== asked.id;
+        const result = await dispatch(draftSaved({ page: left ? withNewestVersion(asked) : page, left }));
+        if (!result.error) {
+            lastSaved = result.payload;
+        }
+        return result;
+    });
     return saving;
 };
+
+function withNewestVersion(page) {
+    if (lastSaved?.id !== page.id) {
+        return page;
+    }
+    return { ...page, version: Math.max(page.version, lastSaved.version) };
+}
 
 /** The media again (newly uploaded ones: their names in the side panel). */
 export const loadEditorMedia = request('editor/media', () => loadMedia());
@@ -78,7 +101,7 @@ export const loadEditorMedia = request('editor/media', () => loadMedia());
 export const refreshAddresses = request('editor/addresses', () => loadAddresses());
 
 /** The accessibility hints of a view; without them the editor works as before. */
-export const loadHints = createAsyncThunk('editor/hints', async ({ pageId, view }) => ({ view, hints: await loadPageHints(pageId, view) }));
+export const loadHints = createAsyncThunk('editor/hints', async ({ pageId, view }) => ({ pageId, view, hints: await loadPageHints(pageId, view) }));
 
 /** The name of the website typed in the header (it applies to every page). */
 export const saveSiteName = request('editor/siteName', (name, { getState }) => saveSite({ ...getState().site.site, name }));

@@ -596,6 +596,8 @@ export default {
             online:  { label: 'Is online', hint: 'The page is on the website as you see it here.' },
         },
         published:       'Published: {{online}}.',
+        leftNotSaved:    'The last changes to “{{title}}” could not be saved.',
+        leftFooterNotSaved: 'The last changes to the footer could not be saved.',
         publishedPartly: 'Published: {{online}}. Not yet: {{offline}}.',
         componentToolbar:'Component {{name}}',
         unknownComponent:'Unknown component',

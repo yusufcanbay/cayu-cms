@@ -1,4 +1,3 @@
-import store from '../../../store/Store.js';
 import { saveNow } from '../control/EditorSaving.js';
 
 /*
@@ -29,8 +28,7 @@ export const refreshPreview = () => host?.refreshPreview() ?? Promise.resolve();
 
 /** The draft saved now and, if that worked, the preview drawn anew. */
 export async function saveAndRefresh() {
-    await saveNow();
-    if (store.getState().editor.status !== 'error') {
+    if (await saveNow()) {
         await refreshPreview();
     }
 }

@@ -74,6 +74,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   oder beim Speichern weitertippen.
 - Einstellungen: Nach „Export einspielen“ stehen dort gleich Name, Sprachen und Startseite aus der Datei. Bisher blieb der alte Stand
   stehen, und „Speichern“ schrieb ihn über die eingespielte Website.
+- Editor: Wer schnell zu einer anderen Seite wechselt, verliert die letzte Änderung nicht mehr, auch nicht an der Fußzeile. Klappt das
+  Speichern nicht, fragt CaYu vor dem Verlassen. „Veröffentlichen“ geht erst weiter, wenn Seite und Fußzeile gespeichert sind. Bisher
+  konnte dort „Veröffentlicht“ stehen, obwohl die letzte Änderung fehlte.
 
 ## 0.3.0 — 23.12.2026
 

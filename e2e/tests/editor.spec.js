@@ -945,3 +945,43 @@ test('rejectedSaveShowsWhatWentWrong', async ({ page: browserPage }) => {
     await expect(browserPage.getByRole('alert')).toContainText('Ein Baustein enthält eine Einstellung, die es nicht mehr gibt.');
     await expect(browserPage.getByRole('alert')).not.toContainText('Das hat nicht geklappt');
 });
+
+/** How long a slow server takes for a save (milliseconds): longer than anyone needs to click on. */
+const SLOW_SAVE = 1500;
+
+test('leavingRightAfterTypingKeepsTheLastWordsAlsoWithASlowServer', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Schnell weg' } }, [HERO]);
+    await browserPage.route(`**/api/admin/pages/${page.id}`, async (route) => {
+        await new Promise(resolve => { setTimeout(resolve, SLOW_SAVE); });
+        await route.continue();
+    });
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' });
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially(' und tschüss');
+    await browserPage.locator('.cayu-editor a[href="/admin/pages"]').first().click();
+    await expect(browserPage).toHaveURL(/\/admin\/pages$/);
+    expect((await loadPage(page.id)).content.blocks[0].data.heading.de).toBe('Hallo Welt und tschüss');
+});
+
+test('leavingAsksWhenTheLastChangesCannotBeSaved', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Ohne Netz' } }, [HERO]);
+    await browserPage.route(`**/api/admin/pages/${page.id}`, (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' });
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially(' ohne Netz');
+    const back = browserPage.locator('.cayu-editor a[href="/admin/pages"]').first();
+    const question = browserPage.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+
+    await back.click();
+    await question.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(browserPage).toHaveURL(new RegExp(`/admin/pages/${page.id}$`));
+    await expect(heading).toHaveText('Hallo Welt ohne Netz');
+
+    // the network is back: leaving saves and asks nothing
+    await browserPage.unroute(`**/api/admin/pages/${page.id}`);
+    await back.click();
+    await expect(browserPage).toHaveURL(/\/admin\/pages$/);
+    expect((await loadPage(page.id)).content.blocks[0].data.heading.de).toBe('Hallo Welt ohne Netz');
+});

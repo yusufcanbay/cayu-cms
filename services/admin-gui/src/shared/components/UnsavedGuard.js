@@ -3,7 +3,7 @@ import { confirmDialog } from './ConfirmDialog.js';
 
 /**
  * Asks before a page with changes not saved is left — one for every page saved with a button (own CSS, menu, form
- * builder). The page starts it in connectedCallback, stops it in disconnectedCallback and hands its onBeforeLeave on.
+ * builder) and for the editor when saving on its own failed. The page starts it in connectedCallback, stops it in disconnectedCallback and hands its onBeforeLeave on.
  * isUnsaved: whether something would be lost right now (read from the store, not from what was drawn last).
  */
 export class UnsavedGuard {

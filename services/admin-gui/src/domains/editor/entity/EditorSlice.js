@@ -2,7 +2,7 @@ import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { pageViews } from '../../../shared/utils/views.js';
 import { changeAddress, chooseLogo, createAddressFor, loadEditorMedia, makeMap, openEditor, refreshAddresses, removeAddress, draftSaved,
     saveSiteName } from '../control/EditorRequests.js';
-import { blockOf, changeList, cropPaths, newTranslation, optionsBlock, SERVER_FIELDS } from './EditorDraft.js';
+import { blockOf, changeList, cropPaths, isOpen, newTranslation, optionsBlock, refusal, saveSucceeded, SAVE_OF, SERVER_FIELDS } from './EditorDraft.js';
 import { moveBlock, moveBlockTo, newBlock, writeValue } from './EditorModel.js';
 import { applyMenuChange } from './MenuEdit.js';
 import { footerBlockId, holderOf } from './FooterEdit.js';
@@ -233,27 +233,39 @@ const editorSlice = createSlice({
     extraReducers: (builder) => {
         builder
             .addCase(openEditor.pending, (state, { meta }) => ({ ...initialState, pageId: meta.arg.pageId }))
-            .addCase(openEditor.fulfilled, (state, { payload }) => {
-                Object.assign(state, { loading: false, ...payload });
-            })
-            .addCase(openEditor.rejected, (state, { payload }) => {
-                Object.assign(state, { loading: false, error: payload });
-            })
-            // the draft as it is now goes to the server: changes meanwhile make it unsaved again
-            .addCase(draftSaved.pending, (state) => {
-                state.dirty = false;
-            })
-            .addCase(draftSaved.fulfilled, (state, { payload: saved }) => {
-                SERVER_FIELDS.forEach(field => {
-                    state.page[field] = saved[field];
-                });
-                Object.assign(state, { status: state.dirty || state.footerDirty ? 'unsaved' : 'saved', savedAt: state.savedAt + 1 });
-                if (state.error?.fromSave) {
-                    state.error = null;
+            // another page opened meanwhile: the answer about the one before is no longer wanted
+            .addCase(openEditor.fulfilled, (state, { payload, meta }) => {
+                if (meta.arg.pageId === state.pageId) {
+                    Object.assign(state, { loading: false, ...payload });
                 }
             })
-            .addCase(draftSaved.rejected, (state, { payload }) => {
-                Object.assign(state, { dirty: true, status: 'error', error: { ...payload, fromSave: true } });
+            .addCase(openEditor.rejected, (state, { payload, meta }) => {
+                if (meta.arg.pageId === state.pageId) {
+                    Object.assign(state, { loading: false, error: payload });
+                }
+            })
+            // the draft as it is now goes to the server: changes meanwhile make it unsaved again
+            .addCase(draftSaved.pending, (state, { meta }) => {
+                if (isOpen(state, meta.arg.page.id)) {
+                    state.dirty = false;
+                }
+            })
+            .addCase(draftSaved.fulfilled, (state, { payload: saved, meta }) => {
+                if (isOpen(state, meta.arg.page.id)) {
+                    SERVER_FIELDS.forEach(field => {
+                        state.page[field] = saved[field];
+                    });
+                    saveSucceeded(state, SAVE_OF.PAGE);
+                }
+            })
+            .addCase(draftSaved.rejected, (state, { payload, meta }) => {
+                const { page } = meta.arg;
+                if (isOpen(state, page.id)) {
+                    Object.assign(state, { dirty: true, status: 'error', error: { ...payload, fromSave: SAVE_OF.PAGE } });
+                } else {
+                    // left already: its changes are lost — said on the page open now, with its name
+                    state.error = refusal('editor.leftNotSaved', { title: Object.values(page.translations)[0].title });
+                }
             })
             .addCase(loadEditorMedia.fulfilled, (state, { payload: media }) => {
                 state.media = media;
