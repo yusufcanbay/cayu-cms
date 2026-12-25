@@ -1266,6 +1266,7 @@ export default {
                 username: 'Usually the e-mail address of the mailbox.',
                 password: 'The password of the mailbox — it is stored encrypted.',
                 passwordSaved: 'Saved (encrypted). Leave empty to keep it.',
+                passwordAgain: 'Another server or port: please type the password again. The saved one only counts for the previous one.',
                 from: 'Mails come from this address — usually the same as the user name.' },
             security: { starttls: 'STARTTLS (usually port 587)', tls: 'SSL/TLS (usually port 465)' },
             reset:            'Use the setting of the installation',

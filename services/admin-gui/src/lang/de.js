@@ -1266,6 +1266,7 @@ export default {
                 username: 'Meist die E-Mail-Adresse des Postfachs.',
                 password: 'Das Passwort des Postfachs — es wird verschlüsselt gespeichert.',
                 passwordSaved: 'Gespeichert (verschlüsselt). Leer lassen, um es zu behalten.',
+                passwordAgain: 'Anderer Server oder Port: Bitte geben Sie das Passwort noch einmal ein. Das gespeicherte gilt nur für den bisherigen.',
                 from: 'Von dieser Adresse kommen die Mails — meist dieselbe wie der Benutzername.' },
             security: { starttls: 'STARTTLS (meist Port 587)', tls: 'SSL/TLS (meist Port 465)' },
             reset:            'Einstellung der Installation verwenden',

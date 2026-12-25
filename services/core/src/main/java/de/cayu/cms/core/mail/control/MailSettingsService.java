@@ -122,7 +122,7 @@ public class MailSettingsService {
             return null;
         }
         if (sameServer(this.installedHost, this.installedPort, host, port)) {
-            return this.installedPassword.filter(text -> !text.isBlank()).orElse(null);
+            return this.passwordOfInstallation().orElse(null);
         }
         return null;
     }
@@ -169,24 +169,37 @@ public class MailSettingsService {
     }
 
     /**
-     * The password as SecretBox.resealed keeps it — spaces at its ends belong to it. The stored one is only kept for the same host and port:
+     * The password as SecretBox.resealed keeps it — spaces at its ends belong to it. The one of before is only kept for the same host and port:
      * whoever changes the server types the password again.
      */
     private String sealedPassword(final MailSettingsDto given, final SiteSetting existing) {
-        String stored = null;
-        if (existing != null && existing.getValue() != null) {
-            final JsonNode value = existing.getValue();
-            if (sameServer(value.path(HOST).asString(null), value.path(PORT).asInt(DEFAULT_PORT), given.host().strip(), given.port())) {
-                stored = this.textOrNull(value, PASSWORD);
+        final String before = this.sealedBefore(existing, given.host().strip(), given.port());
+        return this.secretBox.resealed(given.password(), before);
+    }
+
+    /** The password used until now for this host and port, sealed: the stored one — saved for the first time, the installation's. */
+    private String sealedBefore(final SiteSetting existing, final String host, final int port) {
+        if (existing == null || existing.getValue() == null) {
+            if (!sameServer(this.installedHost, this.installedPort, host, port)) {
+                return null;
             }
+            return this.passwordOfInstallation().map(this.secretBox::seal).orElse(null);
         }
-        return this.secretBox.resealed(given.password(), stored);
+        final JsonNode value = existing.getValue();
+        if (!sameServer(value.path(HOST).asString(null), value.path(PORT).asInt(DEFAULT_PORT), host, port)) {
+            return null;
+        }
+        return this.textOrNull(value, PASSWORD);
+    }
+
+    private Optional<String> passwordOfInstallation() {
+        return this.installedPassword.filter(text -> !text.isBlank());
     }
 
     private MailSettingsDto toDto(final SiteSetting setting) {
         if (setting == null || setting.getValue() == null) {
             final String username = this.installedUsername.filter(text -> !text.isBlank()).orElse(null);
-            final boolean hasPassword = this.installedPassword.filter(text -> !text.isBlank()).isPresent();
+            final boolean hasPassword = this.passwordOfInstallation().isPresent();
             return new MailSettingsDto(this.installedHost, this.installedPort, STARTTLS, username, null, this.installedFrom,
                     hasPassword, INSTALLATION, this.testMode);
         }

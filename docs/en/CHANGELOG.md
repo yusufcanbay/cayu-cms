@@ -28,6 +28,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   uploading.
 - Own templates: if something goes wrong on the server while a template is brought up to date, the previous template is kept. Until now
   it could disappear from the list.
+- Sending e-mail: whoever saved the details of the installation in the admin for the first time lost the password, and the forms could no
+  longer send mails. Now it is kept. For another server or port the admin asks for the password again. **Please check once:** if no mails
+  of the forms arrive, type the password again under "Settings" in the e-mail section and send a test mail.
 
 ## 0.3.0 — 2026-12-23
 

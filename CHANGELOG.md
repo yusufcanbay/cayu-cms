@@ -28,6 +28,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   beim Hochladen auf.
 - Eigene Vorlagen: Geht beim Aktualisieren einer Vorlage auf dem Server etwas schief, bleibt die bisherige Vorlage erhalten. Bisher
   konnte sie aus der Liste verschwinden.
+- E-Mail-Versand: Wer die Angaben aus der Installation zum ersten Mal in der Verwaltung speicherte, verlor dabei das Passwort, und die
+  Formulare konnten keine Mails mehr schicken. Jetzt bleibt es erhalten. Bei einem anderen Server oder Port verlangt die Verwaltung das
+  Passwort noch einmal. **Bitte einmal nachsehen:** Kommen keine Formular-Mails an, geben Sie unter „Einstellungen“ beim E-Mail-Versand das
+  Passwort neu ein und schicken Sie eine Test-Mail.
 
 ## 0.3.0 — 23.12.2026
 

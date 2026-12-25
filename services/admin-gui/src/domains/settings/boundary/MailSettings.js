@@ -9,12 +9,13 @@ import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
 import { openMail, resetMailServer, saveMailServer, saveWarningsTo, sendTestMail } from '../control/MailRequests.js';
 import { mailDraftChanged, passwordTyped, securityChosen, testAddressTyped, warningsAddressTyped } from '../entity/MailSlice.js';
+import { passwordKept, passwordMissing } from '../entity/MailDraft.js';
 import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /**
  * <cayu-mail-settings>: the mail server the forms send their mails over — changed here without a restart. A test
  * mail goes out with what is typed (before saving), so a mistake shows before it counts. The password is never shown:
- * left empty, the saved one stays. Below, on its own, where the mails of a warning go (Settings → State of the server checks, the server mails):
+ * left empty, the saved one stays — for another host or port it has to be typed again. Below, on its own, where the mails of a warning go (Settings → State of the server checks, the server mails):
  * saved apart from the mail server — that one may well be the installation's, which this form must not turn into a setting of its own.
  * The state lives in the store (entity/MailSlice.js).
  */
@@ -86,8 +87,10 @@ class MailSettings extends BaseElement {
             source = 'settings.mail.fromAdmin';
         }
         let passwordHint = 'settings.mail.hints.password';
-        if (saved.hasPassword) {
+        if (passwordKept(draft, saved)) {
             passwordHint = 'settings.mail.hints.passwordSaved';
+        } else if (passwordMissing(draft, saved)) {
+            passwordHint = 'settings.mail.hints.passwordAgain';
         }
         let testLabel = 'settings.mail.test';
         if (busy) {
@@ -108,7 +111,7 @@ class MailSettings extends BaseElement {
                         .options="${securities}" @field-change="${(event) => store.dispatch(securityChosen(event.detail.value))}"></cayu-select>
                     ${this._field('port', 'number', { required: true, min: 1, max: 65535, hint: get('settings.mail.hints.port') })}
                     ${this._field('username', 'text', { maxlength: EMAIL_MAX, autocomplete: 'username', hint: get('settings.mail.hints.username') })}
-                    <cayu-input control-id="cayu-mail-password" type="password" autocomplete="new-password" maxlength="500"
+                    <cayu-input control-id="cayu-mail-password" type="password" autocomplete="new-password" maxlength="500" ?required="${passwordMissing(draft, saved)}"
                         .label="${get('settings.mail.fields.password')}" .hint="${get(passwordHint)}" .value="${password}"
                         @field-change="${(event) => store.dispatch(passwordTyped(event.detail.value))}"></cayu-input>
                     ${this._field('from', 'email', { required: true, maxlength: EMAIL_MAX, hint: get('settings.mail.hints.from') })}

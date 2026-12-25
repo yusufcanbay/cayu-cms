@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
     errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
 
-import { typedMail, warningsSavedMessage, withSecurity } from '../../../src/domains/settings/entity/MailDraft.js';
+import { passwordKept, passwordMissing, typedMail, warningsSavedMessage, withSecurity } from '../../../src/domains/settings/entity/MailDraft.js';
 import mailReducer, { mailDraftChanged, passwordTyped } from '../../../src/domains/settings/entity/MailSlice.js';
 import { openMail, saveMailServer, sendTestMail } from '../../../src/domains/settings/control/MailRequests.js';
 import { chosenCountry, siteLanguages, typedCountry, zonesOfCountry } from '../../../src/domains/settings/entity/CountryDraft.js';
@@ -23,6 +23,24 @@ describe('MailDraft', () => {
     it('keepsTheSavedPasswordWhenNoneIsTyped', () => {
         expect(typedMail(MAIL, '')).toEqual({ host: 'smtp.example.org', port: STARTTLS_PORT, security: 'starttls', username: null, from: 'a@example.org', password: null });
         expect(typedMail(MAIL, 'geheim').password).toBe('geheim');
+    });
+
+    it('keepsTheSavedPasswordOnlyForTheSameServer', () => {
+        expect(passwordKept(MAIL, MAIL)).toBe(true);
+        // written differently, the same server; the port of the field is a text, the saved one a number
+        expect(passwordKept({ ...MAIL, host: 'SMTP.Example.org' }, { ...MAIL, port: STARTTLS_PORT })).toBe(true);
+        expect(passwordKept({ ...MAIL, host: 'smtp.example.net' }, MAIL)).toBe(false);
+        expect(passwordKept(withSecurity(MAIL, 'tls'), MAIL)).toBe(false);
+        expect(passwordKept(MAIL, { ...MAIL, hasPassword: false })).toBe(false);
+    });
+
+    it('asksForThePasswordAgainWhenTheSavedOneWouldBeLost', () => {
+        const otherServer = { ...MAIL, host: 'smtp.example.net', username: 'a@example.org' };
+        expect(passwordMissing(otherServer, MAIL)).toBe(true);
+        expect(passwordMissing({ ...otherServer, host: MAIL.host }, MAIL)).toBe(false);
+        // a server without a user name needs no password, and none was saved that could be lost
+        expect(passwordMissing({ ...otherServer, username: ' ' }, MAIL)).toBe(false);
+        expect(passwordMissing(otherServer, { ...MAIL, hasPassword: false })).toBe(false);
     });
 
     it('changesThePortOnlyWhenItWasTheUsualOne', () => {

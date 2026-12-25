@@ -13,6 +13,17 @@ export function typedMail(draft, password) {
         from: draft.from.trim(), password: typedPassword };
 }
 
+/** Whether the saved password counts for the typed server too: the server keeps it only for the same host and port (MailSettingsService). */
+export function passwordKept(draft, saved) {
+    const sameHost = draft.host.trim().toLowerCase() === saved.host.trim().toLowerCase();
+    return saved.hasPassword && sameHost && Number(draft.port) === Number(saved.port);
+}
+
+/** Another server with a user name, but the saved password stays with the one before: it must be typed again, or no mail goes out any more. */
+export function passwordMissing(draft, saved) {
+    return saved.hasPassword && !passwordKept(draft, saved) && Boolean(draft.username?.trim());
+}
+
 /** Another kind of encryption: the port too, when it was the usual one of the kind before. */
 export function withSecurity(draft, security) {
     const changed = { ...draft, security };
