@@ -34,7 +34,8 @@ const reviewSlice = createSlice({
             state.rejecting.reason = payload;
         },
         rejectClosed: (state) => {
-            state.rejecting = null;
+            // the reason why it did not work belongs to the dialog
+            Object.assign(state, { rejecting: null, error: null });
         },
     },
     extraReducers: (builder) => {
@@ -59,6 +60,7 @@ const reviewSlice = createSlice({
             .addCase(submitPage.rejected, failed)
             .addCase(rejectPage.pending, (state) => {
                 state.rejecting.saving = true;
+                state.error = null;
             })
             .addCase(rejectPage.fulfilled, (state, action) => {
                 pageLoaded(state, action);

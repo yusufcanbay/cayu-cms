@@ -51,8 +51,14 @@ const newPageSlice = createSlice({
                 state.parents = pages;
                 state.draft.areaPage = state.draft.areaPage || (pages[0]?.id ?? '');
             })
+            .addCase(removePageTemplate.pending, (state) => {
+                state.error = null;
+            })
             .addCase(removePageTemplate.fulfilled, (state) => {
                 state.draft.template = '';
+            })
+            .addCase(removePageTemplate.rejected, (state, { payload }) => {
+                state.error = payload;
             })
             .addCase(createNewPage.pending, (state) => {
                 Object.assign(state, { saving: true, error: null, slugError: null });

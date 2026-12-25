@@ -41,6 +41,17 @@ export const remove = (url)        => api.delete(url);
 /** The request needed the passkey once more and the person cancelled — the action simply did not happen. */
 export const isCancelled = (err) => err?.cayuCancelled === true;
 
+/** From here on the server itself failed (HTTP 5xx). */
+const SERVER_ERROR = 500;
+/** HTTP: too many requests in a short time. */
+const TOO_MANY_REQUESTS = 429;
+
+/** No proper answer — no connection, an error in the server, too many requests: says nothing about what was asked for. */
+export function isServerTrouble(err) {
+    const status = err?.response?.status;
+    return !status || status >= SERVER_ERROR || status === TOO_MANY_REQUESTS;
+}
+
 /** Stable error code of the admin API ({"code": "page.slugTaken"}), or null. */
 export const errorCode = (err) => err?.response?.data?.code ?? null;
 

@@ -9,7 +9,7 @@ import './RejectDialog.js';
 
 /**
  * The four-eyes principle in the editor (ticket #8): whether the page waits for review, why it was sent back, that one's
- * own change is reviewed by another person — and the dialog of the reason. The state is in the store (review slice).
+ * own change is reviewed by another person — and the dialog of the reason (which then says itself what went wrong). The state is in the store (review slice).
  */
 class PageReview extends BaseElement {
     extractState(state) {
@@ -20,7 +20,7 @@ class PageReview extends BaseElement {
         const { page: review, rejecting, message, error } = this.state;
         return html`
             <cayu-notice .message="${message ? get(message) : null}"></cayu-notice>
-            ${errorBanner(infoText(error))}
+            ${rejecting ? '' : errorBanner(infoText(error))}
             ${review?.waiting ? html`
                 <p class="pf-banner pf-banner--info" role="status">
                     ${get('review.waiting', { by: review.waiting.by, date: formatDateTime(review.waiting.at) })}</p>` : ''}

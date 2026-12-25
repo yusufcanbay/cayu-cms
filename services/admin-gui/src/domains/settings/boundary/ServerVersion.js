@@ -66,19 +66,30 @@ class ServerVersion extends BaseElement {
 
     view() {
         const { loading, asking, version, error } = this.state;
-        if (loading || !version?.known) {
+        if (loading) {
+            return html``;
+        }
+        if (!version) {
+            return this._card(errorBanner(infoText(error)));
+        }
+        if (!version.known) {
             return html``;
         }
         const failed = version.failed
             ? html`<p class="pf-banner pf-banner--error" role="alert">${get('settings.version.failed', { version: version.failed })}</p>`
             : '';
+        return this._card(html`
+            <p class="pf-hint">${get('settings.version.running', { version: version.running })}</p>
+            ${errorBanner(infoText(error))}
+            ${failed}
+            ${this._offer(version, asking)}`);
+    }
+
+    _card(content) {
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-settings-version">
                 <h2 class="pf-section__title" id="cayu-settings-version">${get('settings.version.title')}</h2>
-                <p class="pf-hint">${get('settings.version.running', { version: version.running })}</p>
-                ${errorBanner(infoText(error))}
-                ${failed}
-                ${this._offer(version, asking)}
+                ${content}
             </section>`;
     }
 }

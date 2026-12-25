@@ -3,17 +3,17 @@ import { ignoreWordBeforePublishing, runAiCheck } from '../control/PageCheckRequ
 import { withoutWord } from './AccessibilityModel.js';
 
 /**
- * The checks of a page in the editor: the hints before publishing (hints: [{ view, hints }]) and the AI check (ai: step
+ * The checks of a page in the editor: the hints before publishing (hints: [{ view, hints }], error: errorInfo when a word could not be ignored) and the AI check (ai: step
  * ask | running | done, its hints by view, error: errorInfo, request: the check of the open dialog — an answer for the one closed before does not count). Each dialog starts its own afresh.
  */
-const initialState = { hints: [], ai: { step: 'ask', groups: [], error: null, request: null } };
+const initialState = { hints: [], error: null, ai: { step: 'ask', groups: [], error: null, request: null } };
 
 const pageCheckSlice = createSlice({
     name: 'pageCheck',
     initialState,
     reducers: {
         publishCheckOpened: (state, { payload: hints }) => {
-            state.hints = hints;
+            Object.assign(state, { hints, error: null });
         },
         aiCheckOpened: (state) => {
             state.ai = initialState.ai;
@@ -21,6 +21,12 @@ const pageCheckSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(ignoreWordBeforePublishing.pending, (state) => {
+                state.error = null;
+            })
+            .addCase(ignoreWordBeforePublishing.rejected, (state, { payload }) => {
+                state.error = payload;
+            })
             .addCase(ignoreWordBeforePublishing.fulfilled, (state, { payload: { hint, view } }) => {
                 state.hints = withoutWord(state.hints, hint, view);
             })

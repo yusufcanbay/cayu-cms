@@ -119,11 +119,11 @@ describe('SiteTemplateRequests', () => {
         expect(store.getState().siteTemplates.message.key).toBe('siteTemplates.collection.saved');
     });
 
-    it('staysBusyWhileGoingToWorkOnATemplateAndDeletesOwnOnes', async () => {
+    it('goesToWorkOnATemplateAndDeletesOwnOnes', async () => {
         post.mockReturnValueOnce(answer({}));
         await store.dispatch(workOnTemplate({ key: OWN.key, backupName: 'Sicherung' }));
         expect(post).toHaveBeenCalledWith(`/api/admin/site-templates/${OWN.key}/edit`, { backupName: 'Sicherung' });
-        expect(store.getState().siteTemplates.saving).toBe(true);
+        expect(store.getState().siteTemplates.saving).toBe(false);
 
         remove.mockReturnValueOnce(answer(null));
         await store.dispatch(removeTemplate({ key: OWN.key, name: OWN.name }));

@@ -9,9 +9,6 @@ export function uploadErrorText(error) {
     if (error.tooLarge) {
         return get('media.errors.tooLargeFile', { name: error.name });
     }
-    if (!error.name) {
-        return infoText(error.info);
-    }
     return `${error.name}: ${infoText(error.info)}`;
 }
 

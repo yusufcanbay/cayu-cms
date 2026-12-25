@@ -9,7 +9,7 @@ const versionSlice = createSlice({
     extraReducers: (builder) => {
         builder
             .addCase(checkVersion.pending, (state, { meta }) => {
-                state.request = meta.requestId;
+                Object.assign(state, { request: meta.requestId, error: null });
             })
             .addCase(checkVersion.fulfilled, (state, { payload, meta }) => {
                 if (meta.requestId === state.request) {

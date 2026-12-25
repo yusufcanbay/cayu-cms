@@ -71,8 +71,10 @@ const siteTemplatesSlice = createSlice({
             .addCase(saveWebsiteAsTemplate.fulfilled, done('saving'))
             .addCase(saveWebsiteAsTemplate.rejected, failed('saving'))
             .addCase(workOnTemplate.pending, started('saving'))
-            // stays busy: the page changes to the list of pages
-            .addCase(workOnTemplate.fulfilled, () => {})
+            // says nothing here: the admin goes on to the list of pages
+            .addCase(workOnTemplate.fulfilled, (state) => {
+                state.saving = false;
+            })
             .addCase(workOnTemplate.rejected, failed('saving'))
             .addCase(uploadTemplate.pending, started('uploading'))
             .addCase(uploadTemplate.fulfilled, done('uploading'))

@@ -9,7 +9,7 @@ export const checkVersion = createAsyncThunk('version/check', async (_, { reject
     try {
         return await loadVersion();
     } catch (err) {
-        return rejectWithValue(errorInfo(err));
+        return rejectWithValue(errorInfo(err, 'settings.version.loadFailed'));
     }
 });
 

@@ -85,6 +85,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Admin: if the server answers slowly, an older answer no longer overwrites the newer one. This concerns preview, dates, registrations,
   users, the list of pages and the accessibility check. In the check with AI, even the result of another page could appear. Old messages
   and errors are also gone the next time you open a page.
+- Admin: more errors are shown instead of nothing happening, for example when sending a page back, deleting a page template or when the media
+  do not load. If the server does not answer, that is said, instead of showing the login or “Invitation invalid”.
+- Website templates: after “Edit” of a template the buttons stayed disabled until the page was reloaded. This is fixed.
 
 ## 0.3.0 — 2026-12-23
 

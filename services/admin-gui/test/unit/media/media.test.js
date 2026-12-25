@@ -122,7 +122,7 @@ describe('MediaSlice', () => {
     it('showsWhyTheLibraryCouldNotBeLoaded', async () => {
         apiGet.mockRejectedValue({ code: null });
         await store.dispatch(loadLibrary());
-        expect(store.getState().media).toMatchObject({ loading: false, errors: [{ info: { fallbackKey: 'errors.load' } }] });
+        expect(store.getState().media).toMatchObject({ loading: false, loadError: { fallbackKey: 'errors.load' } });
         // without an answer no buttons to change: the server would refuse anyway
         expect(store.getState().media.changeable).toEqual({ all: false, ids: [] });
     });

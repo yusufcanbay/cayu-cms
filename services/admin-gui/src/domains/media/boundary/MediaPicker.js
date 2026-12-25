@@ -7,7 +7,8 @@ import { MEDIA_KINDS } from '../entity/MediaFiles.js';
 import { mediaGrid } from './MediaGrid.js';
 import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
-import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
@@ -23,6 +24,10 @@ export function pickMedia({ language, kind = 'image' }) {
         const upload = async (files) => {
             uploadedHere = true;
             const done = await store.dispatch(uploadToLibrary(files));
+            // only a mistake in the code would end up here (uploadToLibrary)
+            if (done.error) {
+                return;
+            }
             const { ids, errors } = done.payload;
             // one new file: that is the choice
             if (ids.length === 1 && errors.length === 0) {
@@ -30,8 +35,21 @@ export function pickMedia({ language, kind = 'image' }) {
             }
         };
         const drop = fileDrop((active) => { dragging = active; draw(); }, upload);
+        const chooseFrom = (items, { loading, loadError }) => {
+            if (items.length > 0) {
+                return mediaGrid(items, { language, onPick: (media) => close(media.id) });
+            }
+            if (loading) {
+                return spinner();
+            }
+            // not known whether there are any: the error above says so
+            if (loadError) {
+                return '';
+            }
+            return html`<div class="pf-empty">${get('media.empty')}</div>`;
+        };
         const view = () => {
-            const { busy } = store.getState().media;
+            const { busy, loading, loadError } = store.getState().media;
             const errors = uploadedHere ? store.getState().media.errors : [];
             const items = selectMedia(store.getState().media).filter(matches);
             return html`
@@ -43,9 +61,8 @@ export function pickMedia({ language, kind = 'image' }) {
                     </div>
                     ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), onFiles: upload })}
                     <div aria-live="polite">${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}</div>
-                    ${errorBanner(errors.map(uploadErrorText))}
-                    ${items.length === 0 ? html`<div class="pf-empty">${get('media.empty')}</div>`
-                        : mediaGrid(items, { language, onPick: (media) => close(media.id) })}
+                    ${errorBanner([infoText(loadError), ...errors.map(uploadErrorText)].filter(Boolean))}
+                    ${chooseFrom(items, { loading, loadError })}
                     <div class="pf-dialog__actions">
                         <button type="button" class="pf-btn pf-btn--text" @click="${() => close(null)}">${get('common.cancel')}</button>
                     </div>

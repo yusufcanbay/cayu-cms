@@ -88,6 +88,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Verwaltung: Antwortet der Server einmal langsam, überschreibt eine ältere Antwort nicht mehr die neuere. Das betrifft Vorschau, Termine,
   Anmeldungen, Benutzer, Seitenliste und die Prüfung der Barrierefreiheit. Bei der Prüfung mit KI konnte sogar das Ergebnis einer
   anderen Seite erscheinen. Alte Meldungen und Fehler stehen beim nächsten Öffnen auch nicht mehr da.
+- Verwaltung: Mehr Fehler werden angezeigt, statt dass einfach nichts passiert, zum Beispiel beim Ablehnen einer Seite, beim Löschen einer
+  Seitenvorlage oder wenn die Medien nicht laden. Antwortet der Server nicht, steht das da, statt der Anmeldung oder „Einladung ungültig“.
+- Website-Vorlagen: Nach „Bearbeiten“ einer Vorlage blieben die Knöpfe gesperrt, bis man die Seite neu lud. Das ist behoben.
 
 ## 0.3.0 — 23.12.2026
 

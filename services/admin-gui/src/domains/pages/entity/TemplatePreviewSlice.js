@@ -29,7 +29,7 @@ const templatePreviewSlice = createSlice({
                 Object.assign(state, { loading: false, error: payload });
             })
             .addCase(showTemplatePage.pending, (state, { meta }) => {
-                Object.assign(state, { path: meta.arg.path, requestId: meta.requestId });
+                Object.assign(state, { path: meta.arg.path, requestId: meta.requestId, error: null });
             })
             .addCase(showTemplatePage.fulfilled, (state, { payload, meta }) => {
                 if (meta.requestId === state.requestId) {

@@ -33,7 +33,14 @@ async function helpOf(violation) {
         return violation.help;
     }
     localeText ??= fetch(locale).then(response => response.json());
-    const texts = await localeText;
+    let texts;
+    try {
+        texts = await localeText;
+    } catch {
+        // the finding counts, not its language: said in English, the next check asks for the texts again
+        localeText = null;
+        return violation.help;
+    }
     return texts.rules?.[violation.id]?.help ?? violation.help;
 }
 

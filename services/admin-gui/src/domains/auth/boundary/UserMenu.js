@@ -2,6 +2,8 @@ import { html } from '../../../libs/lit-html.js';
 import { get, listenForLangChanged } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import MenuButton from '../../../shared/components/MenuButton.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
+import { errorText } from '../../../shared/utils/errorText.js';
 import { me } from '../../../shared/session.js';
 import { Router } from '../../../libs/vaadin-router.js';
 import { logout } from '../control/AuthControl.js';
@@ -20,13 +22,27 @@ class UserMenu extends MenuButton {
         super.disconnectedCallback();
     }
 
+    /** Opened again without the error of the last time. */
+    toggle(event) {
+        this._error = null;
+        super.toggle(event);
+    }
+
     _account() {
         this.close();
         Router.go('/admin/account');
     }
 
     async _logout() {
-        await logout();
+        this._error = null;
+        try {
+            await logout();
+        } catch (err) {
+            // still signed in: said in the menu, which stays open
+            this._error = errorText(err, 'auth.signOutFailed');
+            this.update();
+            return;
+        }
         location.assign('/admin/');
     }
 
@@ -51,6 +67,7 @@ class UserMenu extends MenuButton {
                                 ${icon('logout', 18)} <span>${get('auth.signOut')}</span>
                             </button>
                         </li>
+                        ${this._error ? html`<li role="none">${errorBanner(this._error)}</li>` : ''}
                     </ul>` : ''}
             </div>
         `;

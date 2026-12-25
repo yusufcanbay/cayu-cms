@@ -2,6 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
+import { isServerTrouble } from '../../../shared/services/Action.js';
 import { errorText } from '../../../shared/utils/errorText.js';
 import { loadInvite, loadTotp, oidcConnectAddress, registerPasskey, registerPassword } from '../control/AuthControl.js';
 import { passkeyError } from './PasskeyErrors.js';
@@ -9,6 +10,7 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { passkeyHelp } from './PasskeyHelp.js';
 import { passwordSetupForm } from './PasswordSetupForm.js';
 import { recoveryCodesView } from './RecoveryCodes.js';
+import { unreachableText } from './Unreachable.js';
 import { passwordOffered } from '../../../shared/session.js';
 
 /** What the page shows: the choice, the password form, the recovery codes after setting up. */
@@ -22,7 +24,7 @@ const MODE = { CHOOSE: 'choose', PASSWORD: 'password', CODES: 'codes' };
 class InvitePage extends BaseElement {
     constructor() {
         super();
-        this.state = { loading: true, invite: null, busy: false, error: null, mode: MODE.CHOOSE, totp: null, codes: [] };
+        this.state = { loading: true, unreachable: false, invite: null, busy: false, error: null, mode: MODE.CHOOSE, totp: null, codes: [] };
         this.token = location.hash.slice(1);
     }
 
@@ -30,7 +32,7 @@ class InvitePage extends BaseElement {
         super.connectedCallback();
         loadInvite(this.token)
             .then(invite => this._set({ loading: false, invite }))
-            .catch(() => this._set({ loading: false, invite: null }));
+            .catch((err) => this._set({ loading: false, invite: null, unreachable: isServerTrouble(err) }));
     }
 
     async _register() {
@@ -68,6 +70,19 @@ class InvitePage extends BaseElement {
         } catch (err) {
             this._set({ busy: false, error: errorText(err, 'auth.failed') });
         }
+    }
+
+    _invitation() {
+        const { invite, unreachable } = this.state;
+        if (unreachable) {
+            return unreachableText();
+        }
+        if (!invite) {
+            return html`
+                <h1 class="pf-page__title">${get('auth.inviteInvalidTitle')}</h1>
+                <p class="pf-page__subtitle">${get('auth.inviteInvalidText')}</p>`;
+        }
+        return this._content();
     }
 
     _content() {
@@ -111,16 +126,12 @@ class InvitePage extends BaseElement {
     }
 
     view() {
-        const { loading, invite } = this.state;
+        const { loading } = this.state;
         return html`
             <main class="cayu-auth">
                 <div class="pf-card cayu-auth__card">
                     <span class="pf-nav__logo">${icon('world', 24)}</span>
-                    ${loading ? html`<div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div>`
-                    : !invite ? html`
-                        <h1 class="pf-page__title">${get('auth.inviteInvalidTitle')}</h1>
-                        <p class="pf-page__subtitle">${get('auth.inviteInvalidText')}</p>`
-                    : this._content()}
+                    ${loading ? html`<div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div>` : this._invitation()}
                 </div>
             </main>
         `;

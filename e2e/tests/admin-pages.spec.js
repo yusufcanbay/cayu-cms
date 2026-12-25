@@ -105,6 +105,17 @@ test('aPageWhoseMenuEntryIsRefusedIsCreatedAndSaidSo', async ({ page }) => {
     await expect(row).toHaveCount(0);
 });
 
+// The server does not answer: said as it is — the login would look as if the person had been signed out.
+test('aServerThatDoesNotAnswerIsSaidInsteadOfTheLogin', async ({ page }) => {
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 503, body: '' }));
+    await page.goto('/admin/pages');
+    await expect(page.getByRole('heading', { level: 1, name: 'CaYu ist gerade nicht erreichbar' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await page.unroute('**/api/auth/me');
+    await page.getByRole('button', { name: 'Neu laden' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Seiten' })).toBeVisible();
+});
+
 test('adminLanguageCanBeSwitchedToEnglish', async ({ page }) => {
     await page.goto('/admin/pages');
     await page.getByRole('button', { name: 'Sprache der Verwaltung: DE' }).click();

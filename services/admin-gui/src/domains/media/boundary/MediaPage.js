@@ -9,6 +9,7 @@ import { mediaGrid } from './MediaGrid.js';
 import { mediaDetailDialog } from './MediaDetailDialog.js';
 import { mayChange } from '../entity/MediaFiles.js';
 import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
 
 /**
@@ -49,18 +50,22 @@ class MediaPage extends BaseElement {
     }
 
     _content() {
-        const { loading, media, site } = this.state;
+        const { loading, media, site, loadError } = this.state;
         if (loading) {
             return spinner();
         }
         if (media.length === 0) {
+            // not known whether there are any: the error above says so
+            if (loadError) {
+                return '';
+            }
             return html`<div class="pf-empty">${get('media.empty')}</div>`;
         }
         return mediaGrid(media, { language: site?.defaultLanguage ?? 'de', onPick: (medium) => this._open(medium) });
     }
 
     view() {
-        const { busy, message, errors } = this.state;
+        const { busy, message, errors, loadError } = this.state;
         const drop = this._drop();
         return html`
             <div class="pf-page" @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
@@ -70,7 +75,7 @@ class MediaPage extends BaseElement {
                     ${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}
                     <cayu-notice .message="${message ? get(message.key, message.values) : null}"></cayu-notice>
                 </div>
-                ${errorBanner(errors.map(uploadErrorText))}
+                ${errorBanner([infoText(loadError), ...errors.map(uploadErrorText)].filter(Boolean))}
                 ${this._content()}
             </div>
         `;

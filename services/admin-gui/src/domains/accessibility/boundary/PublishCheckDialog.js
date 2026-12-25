@@ -1,6 +1,8 @@
 import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
+import { errorBanner } from '../../../shared/components/PageParts.js';
+import { infoText } from '../../../shared/utils/errorText.js';
 import store from '../../../store/Store.js';
 import { ignoreWordBeforePublishing } from '../control/PageCheckRequests.js';
 import { publishCheckOpened } from '../entity/PageCheckSlice.js';
@@ -21,7 +23,7 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
         // "not on this website": the word's hints go from every view of its language at once
         const ignore = (hint, view) => store.dispatch(ignoreWordBeforePublishing({ hint, view }));
         const view = () => {
-            const groups = store.getState().pageCheck.hints;
+            const { hints: groups, error } = store.getState().pageCheck;
             const count = groups.reduce((sum, group) => sum + group.hints.length, 0);
             return html`
             <div class="pf-dialog-scrim">
@@ -30,6 +32,7 @@ export function publishCheckDialog(groups, ai = { enabled: false }) {
                     <h2 class="pf-dialog__title" id="cayu-hints-title">${get('accessibility.dialogTitle')}</h2>
                     <p class="pf-dialog__text" id="cayu-hints-intro">${count
                         ? introText(count) : get('accessibility.ai.beforePublishing')}</p>
+                    ${errorBanner(infoText(error))}
                     ${groups.map(group => html`
                         ${several ? html`<h3 class="cayu-hints__view">${viewName(group.view)}</h3>` : ''}
                         ${hintList(group.hints, hint => html`

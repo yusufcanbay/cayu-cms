@@ -8,10 +8,10 @@ const mediaAdapter = createEntityAdapter();
 const NONE_CHANGEABLE = { all: false, ids: [] };
 
 /**
- * The media library: the media, an upload running, message { key, values }, errors: of the upload ({ name, tooLarge,
- * info }) or of loading ({ info }); changeable: which files may be changed here ({ all, ids }, ticket #34).
+ * The media library: the media, an upload running, message { key, values }, errors: why files did not come in
+ * ({ name, tooLarge, info }), loadError: errorInfo when the media could not be loaded; changeable: which files may be changed here ({ all, ids }, ticket #34).
  */
-const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [], changeable: NONE_CHANGEABLE });
+const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [], loadError: null, changeable: NONE_CHANGEABLE });
 
 const mediaSlice = createSlice({
     name: 'media',
@@ -28,6 +28,9 @@ const mediaSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(loadLibrary.pending, (state) => {
+                state.loadError = null;
+            })
             .addCase(loadLibrary.fulfilled, (state, { payload: media }) => {
                 state.loading = false;
                 mediaAdapter.setAll(state, media);
@@ -40,7 +43,7 @@ const mediaSlice = createSlice({
             })
             .addCase(loadLibrary.rejected, (state, { payload }) => {
                 state.loading = false;
-                state.errors = [{ info: payload }];
+                state.loadError = payload;
             })
             .addCase(uploadToLibrary.pending, (state) => {
                 state.busy = true;

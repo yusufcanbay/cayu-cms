@@ -7,10 +7,11 @@ import './shared/components/UpdateNotice.js';
 import './domains/auth/boundary/LoginPage.js';
 import './domains/auth/boundary/InvitePage.js';
 import './domains/auth/boundary/UserMenu.js';
+import { unreachableText } from './domains/auth/boundary/Unreachable.js';
 import { CayuRouter } from './router/CayuRouter.js';
 import { loadArea, loadMe, loadStatus } from './domains/auth/control/AuthControl.js';
 import { productName, setArea, setMe, setStatus } from './shared/session.js';
-import { setConfirmHandler } from './shared/services/Action.js';
+import { isServerTrouble, setConfirmHandler } from './shared/services/Action.js';
 import { confirmPasskey } from './domains/auth/boundary/ConfirmPasskeyDialog.js';
 import { RETURN_KEY, returnAfterConfirm } from './domains/auth/entity/OidcReturn.js';
 import { get } from './App.js';
@@ -18,7 +19,7 @@ import './domains/pages/boundary/SiteVersion.js';
 
 /**
  * Starts the admin: invitation links work without sign-in; otherwise the person must be signed in (passkey) —
- * if not, the login (or, on a fresh installation, the setup) is shown instead of the admin.
+ * if not, the login (or, on a fresh installation, the setup) is shown instead of the admin. When the server does not answer, that is said.
  */
 class AdminRoot extends HTMLElement {
     async connectedCallback() {
@@ -34,7 +35,11 @@ class AdminRoot extends HTMLElement {
             setMe(await loadMe());
             // without it the admin shows everything; the server still refuses what is outside the area
             setArea(await loadArea().catch(() => null));
-        } catch {
+        } catch (err) {
+            if (isServerTrouble(err)) {
+                render(html`<main class="cayu-auth"><div class="pf-card cayu-auth__card">${unreachableText()}</div></main>`, this);
+                return;
+            }
             render(html`<cayu-login-page .setupRequired="${status.setupRequired}"></cayu-login-page>`, this);
             return;
         }

@@ -15,9 +15,14 @@ export const loadNewPageMenu = createAsyncThunk('newPage/menu', () => loadMenu(M
 export const loadNewPageParents = createAsyncThunk('newPage/parents', () => loadPages());
 
 /** An own template deleted; the templates loaded again. */
-export const removePageTemplate = createAsyncThunk('newPage/removeTemplate', async (id, { dispatch }) => {
-    await deletePageTemplate(id);
-    await dispatch(loadNewPageTemplates());
+export const removePageTemplate = createAsyncThunk('newPage/removeTemplate', async (id, { dispatch, rejectWithValue }) => {
+    try {
+        await deletePageTemplate(id);
+        await dispatch(loadNewPageTemplates());
+        return null;
+    } catch (err) {
+        return rejectWithValue(errorInfo(err));
+    }
 });
 
 /** The entry of the main menu for the new page, at the place chosen in the dialog: errorInfo when it did not work, else null. */
