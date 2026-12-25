@@ -65,12 +65,15 @@ public class PageRepository implements RowDelete<Page> {
         return this.find("select distinct p from Page p left join fetch p.translations order by p.dateCreated, p.id").list();
     }
 
-    /** The pages with their translations — only the published ones unless {@code drafts}. */
+    /**
+     * The pages with their translations, oldest first — only the published ones unless {@code drafts}. The database returns rows without an order
+     * as it likes: with one, the same content makes the same files (sitemap.xml).
+     */
     public Uni<List<Page>> findWithTranslations(final boolean drafts) {
         if (drafts) {
-            return this.find("select distinct p from Page p left join fetch p.translations").list();
+            return this.findAllOldestFirst();
         }
-        return this.find("select distinct p from Page p left join fetch p.translations where p.status = ?1", PageStatus.PUBLISHED).list();
+        return this.find("select distinct p from Page p left join fetch p.translations where p.status = ?1 order by p.dateCreated, p.id", PageStatus.PUBLISHED).list();
     }
 
     /** How many pages are online. */

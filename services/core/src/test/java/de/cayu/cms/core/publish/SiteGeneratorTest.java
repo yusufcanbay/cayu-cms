@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +40,8 @@ class SiteGeneratorTest {
 
     private static final String PAGES = "/api/admin/pages";
     private static final String SITE = "/api/admin/settings/site";
+    /** Enough pages that they hardly stand in the right order by chance (1 : 40 320). */
+    private static final int PAGES_IN_ORDER = 8;
 
     @Inject
     SiteConfig siteConfig;
@@ -259,6 +262,21 @@ class SiteGeneratorTest {
     }
 
     @Test
+    void sitemapListsTheOldestPageFirst() throws Throwable {
+        final List<String> oldestFirst = new ArrayList<>();
+        for (int number = 1; number <= PAGES_IN_ORDER; number++) {
+            final String slug = "gen-reihe-" + number;
+            final String id = this.createPage(Map.of("de", this.translation(slug, "Seite " + number)), List.of());
+            // each older than the one before: ids grow with the time, so without an order the database may return the right one by chance
+            this.makeOlder(id, number);
+            this.publish(id);
+            oldestFirst.addFirst("/" + slug + "/</loc>");
+        }
+
+        assertThat(this.read("sitemap.xml")).containsSubsequence(oldestFirst);
+    }
+
+    @Test
     void generatedSiteHasNoExternalResources() throws IOException {
         final String id = this.createPage(Map.of("de", this.translation("gen-extern", "Extern")), List.of());
         this.publish(id);
@@ -349,6 +367,12 @@ class SiteGeneratorTest {
                 .when().post(PAGES)
                 .then().statusCode(201)
                 .extract().path("id");
+    }
+
+    private void makeOlder(final String id, final int days) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession().flatMap(session -> session
+                .createNativeQuery("UPDATE page SET date_created = now() - make_interval(days => ?1) WHERE id = CAST(?2 AS uuid)")
+                .setParameter(1, days).setParameter(2, id).executeUpdate())));
     }
 
     private void publish(final String id) {
