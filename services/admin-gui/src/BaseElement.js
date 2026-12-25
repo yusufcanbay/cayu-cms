@@ -2,6 +2,9 @@ import { render } from './libs/lit-html.js';
 import { listenForLangChanged, get } from './libs/lit-translate.js';
 import store from './store/Store.js';
 
+/** Where lit-html keeps what it drew into an element. */
+const LIT_PARTS = '_$litPart$';
+
 /**
  * Base of all pages and components: draws view() into the element again when the language or the state changes.
  *
@@ -52,11 +55,31 @@ export default class BaseElement extends HTMLElement {
             if (this._usesStore()) {
                 this.state = this.extractState(store.getState());
             }
-            render(this.view(), this);
+            const drawn = this.view();
+            this._startAfresh();
+            render(drawn, this);
             this.afterViewUpdate?.();
         } catch (err) {
             console.error(`[${this.tagName}] render error:`, err);
-            this.innerHTML = `<div class="pf-banner pf-banner--error">${get('common.error') ?? 'Error'}: ${err?.message ?? 'unknown'}</div>`;
+            this._showMistake(err);
+        }
+    }
+
+    /** In place of the page: as text, whatever the message holds. */
+    _showMistake(err) {
+        const banner = document.createElement('div');
+        banner.className = 'pf-banner pf-banner--error';
+        banner.textContent = `${get('common.error') ?? 'Error'}: ${err?.message ?? 'unknown'}`;
+        this.replaceChildren(banner);
+        this._broken = true;
+    }
+
+    /** After a mistake: lit still knows the parts that were there before and would change those, unseen — it has to forget them. */
+    _startAfresh() {
+        if (this._broken) {
+            this._broken = false;
+            this.replaceChildren();
+            delete this[LIT_PARTS];
         }
     }
 

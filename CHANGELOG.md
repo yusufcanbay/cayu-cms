@@ -106,6 +106,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Verwaltung vergrößert oder im Kontrastmodus: Der Formular-Baukasten ist auch bei 200 % Zoom ganz zu bedienen, und im Kontrastmodus von
   Windows sieht man, welches Feld gerade dran ist.
 - Editor: „Formular wählen“ in der Vorschau geht auch mit der Tastatur.
+- Verwaltung auf Englisch: Anführungszeichen, Tastenkürzel („Ctrl“ statt „Strg“) und das Datumsmuster im Formular-Baukasten sind jetzt auch
+  englisch. Der Dateiname einer Karte und die Beispiel-Antworten beim Testen eines Endpunkts richten sich nach der Sprache der Website.
+- Verwaltung: Nach einem Fehler beim Anzeigen einer Seite erscheint sie wieder, sobald es geht, ohne Neuladen.
 
 ## 0.3.0 — 23.12.2026
 

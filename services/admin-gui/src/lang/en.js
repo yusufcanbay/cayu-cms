@@ -183,6 +183,7 @@ export default {
         },
     },
     richText: {
+        ctrl:         'Ctrl',
         toolbar:      'Formatting',
         heading:      'Subheading',
         bold:         'Bold',
@@ -373,6 +374,7 @@ export default {
         reload:  'Reload',
         save:    'Save',
         adminLanguage: 'Admin language',
+        quoted:  '“{{text}}”',
         cancel:  'Cancel',
         close:   'Close',
         loading: 'Loading …',
@@ -1986,6 +1988,7 @@ export default {
             noFields:        'No fields yet — choose one on the left.',
             dragToSort:      'Drag to move',
             selectPlaceholder: 'Please choose …',
+            datePattern:     'DD/MM/YYYY',
             consentPreview:  'I agree that my details are used to handle my request.',
             consentAlways:   'Always required and always shown: without the tick nothing is sent. Choose the link to the privacy page in the settings of the form.',
             privacyGroup:    'Data protection',

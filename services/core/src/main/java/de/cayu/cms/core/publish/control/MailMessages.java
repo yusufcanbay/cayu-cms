@@ -16,6 +16,10 @@ public interface MailMessages {
     @Message
     String mailNo();
 
+    /** Answer to a text field in a test sending to a webhook. */
+    @Message
+    String sampleAnswer();
+
     @Message
     String mailSubject(String form);
 

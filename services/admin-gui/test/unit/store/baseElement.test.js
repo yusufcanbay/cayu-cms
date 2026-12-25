@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { html } from '../../../src/libs/lit-html.js';
 import BaseElement from '../../../src/BaseElement.js';
 import store from '../../../src/store/Store.js';
@@ -34,7 +34,32 @@ class OuterPage extends BaseElement {
 }
 customElements.define('test-outer-page', OuterPage);
 
+/** A mistake whose message looks like HTML, until it is mended. */
+class BrokenPage extends BaseElement {
+    view() {
+        if (this.state.broken) {
+            throw new Error('<img src="x">');
+        }
+        return html`<p>Seite</p>`;
+    }
+}
+customElements.define('test-broken-page', BrokenPage);
+
 describe('BaseElement', () => {
+    it('saysAMistakeAsPlainTextAndDrawsAgainOnceItIsGone', () => {
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const page = document.body.appendChild(document.createElement('test-broken-page'));
+        page._set({ broken: true });
+        expect(page.querySelector('img')).toBeNull();
+        expect(page.querySelector('.pf-banner--error').textContent).toContain('<img src="x">');
+        expect(page.querySelector('p')).toBeNull();
+        page._set({ broken: false });
+        expect(page.querySelector('.pf-banner--error')).toBeNull();
+        expect(page.querySelectorAll('p')).toHaveLength(1);
+        page.remove();
+        logged.mockRestore();
+    });
+
     it('drawsOnceAfterTheStoreChangedEvenWhenAnInnerElementChangesItWhileDrawn', async () => {
         const page = document.createElement('test-outer-page');
         document.body.appendChild(page);

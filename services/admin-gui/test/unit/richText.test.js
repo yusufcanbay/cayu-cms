@@ -32,7 +32,7 @@ describe('richText', () => {
         expect(buttons.map(button => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
         expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
         expect(buttons[5].hasAttribute('aria-pressed')).toBe(false);
-        expect(buttons[0].getAttribute('aria-label')).toMatch(/^richText\.bold \((⌘|Strg\+)B\)$/);
+        expect(buttons[0].getAttribute('aria-label')).toMatch(/^richText\.bold \((⌘|richText\.ctrl\+)B\)$/);
 
         // arrow keys move the tab stop, End/Home jump, the ends wrap around
         buttons[0].focus();

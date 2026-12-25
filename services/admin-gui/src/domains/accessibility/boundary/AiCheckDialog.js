@@ -6,6 +6,7 @@ import store from '../../../store/Store.js';
 import { runAiCheck } from '../control/PageCheckRequests.js';
 import { aiCheckOpened } from '../entity/PageCheckSlice.js';
 import { viewName } from './HintList.js';
+import { quoted } from '../../../shared/utils/quoted.js';
 
 /**
  * The AI check of a page: first what is sent and to whom (nothing goes before "Check now"), then the AI's view, marked
@@ -47,7 +48,7 @@ export function aiCheckDialog({ pageId, views, status, publishing = false }) {
                                     <li class="cayu-hints__item">
                                         <div class="cayu-hints__text">
                                             <p class="cayu-hints__title"><span class="cayu-hints__ai-tag">${get('accessibility.ai.tag')}</span>
-                                                ${hint.text ? html`„${hint.text}“` : get('accessibility.ai.wholePage')}</p>
+                                                ${hint.text ? quoted(hint.text, get) : get('accessibility.ai.wholePage')}</p>
                                             <p class="cayu-hints__why">${hint.problem}</p>
                                             ${hint.suggestion ? html`<p class="cayu-hints__why">${get('accessibility.ai.better')} ${hint.suggestion}</p>` : ''}
                                         </div>

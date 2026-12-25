@@ -103,6 +103,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Admin enlarged or in contrast mode: the form builder can be used completely at 200 % zoom, and in the contrast mode of Windows you can see
   which field is active.
 - Editor: “Choose form” in the preview also works with the keyboard.
+- Admin in English: quotation marks, keyboard shortcuts (“Ctrl” instead of “Strg”) and the date pattern in the form builder are now English,
+  too. The file name of a map and the example answers when testing an endpoint follow the language of the website.
+- Admin: after an error while showing a page it appears again as soon as possible, without reloading.
 
 ## 0.3.0 — 2026-12-23
 

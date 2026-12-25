@@ -14,6 +14,7 @@ import './NewPageDialog.js';
 import './SiteTemplates.js';
 import './SiteLaunch.js';
 import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js';
+import { quoted } from '../../../shared/utils/quoted.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 import { loadReviewOverview } from '../../review/control/ReviewRequests.js';
@@ -57,7 +58,7 @@ class PagesPage extends BaseElement {
         // buttons and links on other pages that lead here fall away — say which pages, so they can be changed first
         // without the answer the question is asked all the same, only without the pages that link here
         const [linkedFrom, inFooter] = await Promise.all([loadLinkedFrom(page.id).catch(() => []), loadInFooter(page.id).catch(() => false)]);
-        const linking = linkingPages(linkedFrom, this.state.pages).map(candidate => `„${this._title(candidate)}“`);
+        const linking = linkingPages(linkedFrom, this.state.pages).map(candidate => quoted(this._title(candidate), get));
         if (inFooter) {
             linking.push(get('pages.delete.footer'));
         }

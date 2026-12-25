@@ -283,7 +283,7 @@ public class FormSubmissionService {
                 case FormJson.TYPE_DATE -> this.siteClock.today().toString();
                 case FormJson.TYPE_CHECKBOX -> CHECKBOX_ON;
                 case FormJson.TYPE_SELECT -> field.path(FormJson.OPTIONS).path(0).path(FormJson.VALUE).asString("");
-                default -> "Beispiel";
+                default -> texts.sampleAnswer();
             };
             return this.answer(field, value, language, texts);
         }).toList();

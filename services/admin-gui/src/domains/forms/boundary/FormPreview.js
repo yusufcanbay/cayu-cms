@@ -14,9 +14,6 @@ const MAX_TOGGLES = 4;
 /** Fields drawn as a box with their label beside it. */
 const CHECKS = [FIELD_TYPE.CHECKBOX, FIELD_TYPE.CONSENT];
 
-/** What a date field shows as its empty pattern. */
-const DATE_PATTERN = 'TT.MM.JJJJ';
-
 /**
  * <cayu-form-preview>: the step shown, as the form will look on the website; a click chooses a field or the step for
  * the settings, fields move by dragging. Reads the form builder in the store; only the drag in progress stays here.
@@ -84,7 +81,7 @@ class FormPreview extends BaseElement {
                 }
                 return html`<span class="pf-form-input">${get('forms.builder.selectPlaceholder')}</span>`;
             case FIELD_TYPE.DATE:
-                return html`<span class="pf-form-input">${DATE_PATTERN}</span>`;
+                return html`<span class="pf-form-input">${get('forms.builder.datePattern')}</span>`;
             case FIELD_TYPE.TEXT:
             case FIELD_TYPE.EMAIL:
             case FIELD_TYPE.PHONE:
@@ -93,11 +90,13 @@ class FormPreview extends BaseElement {
         }
     }
 
-    /** Formatted text as plain text with its line breaks and bullets (shown with white-space: pre-line). */
+    /**
+     * Formatted text as plain text with its line breaks and bullets (shown with white-space: pre-line). Read in a document of its own, where
+     * nothing is loaded or run.
+     */
     _plain(htmlText) {
-        const holder = document.createElement('div');
-        holder.innerHTML = htmlText.replace(/<li[^>]*>/g, '• ').replace(/<\/(p|li)>|<br\s*\/?>/g, '\n');
-        return holder.textContent.trim();
+        const lines = htmlText.replace(/<li[^>]*>/g, '• ').replace(/<\/(p|li)>|<br\s*\/?>/g, '\n');
+        return new DOMParser().parseFromString(lines, 'text/html').body.textContent.trim();
     }
 
     /** The help text below the label, as plain text like a note. */

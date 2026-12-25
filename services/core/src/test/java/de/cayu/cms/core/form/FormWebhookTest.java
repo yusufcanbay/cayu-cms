@@ -169,6 +169,19 @@ class FormWebhookTest {
     }
 
     @Test
+    void testSendingSpeaksTheLanguageOfTheWebsite() {
+        final String formId = this.createForm();
+        this.setWebhook(formId);
+        TestSettings.put("site", "{\"name\": \"Practice\", \"defaultLanguage\": \"en\", \"languages\": [\"en\"], \"easyLanguages\": []}");
+        try {
+            given().when().post(this.delivery(formId) + "/test").then().statusCode(200);
+            assertThat(this.received.getFirst().body()).contains("\"value\":\"Example\"").doesNotContain("Beispiel");
+        } finally {
+            TestSettings.siteWithLanguages();
+        }
+    }
+
+    @Test
     void targetGetsAWebhookLaterIsTestedAndGetsANewKey() throws Exception {
         final String formId = this.createFormWithEveryType();
         final String targets = "/api/admin/forms/" + formId + "/targets";

@@ -7,6 +7,7 @@ import { launchWebsite, openLaunch } from '../control/SiteTemplateRequests.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
+import { quoted } from '../../../shared/utils/quoted.js';
 
 /**
  * <cayu-site-launch>: a website from a template is not online yet. "Put the website online" publishes every complete
@@ -26,7 +27,7 @@ class SiteLaunch extends BaseElement {
 
     /** Online at once, or — with a legal page still to fill in, which stays offline — only after the question. */
     async _launch() {
-        const open = this.state.status.legal.filter(page => !page.complete).map(page => `„${page.title}“`);
+        const open = this.state.status.legal.filter(page => !page.complete).map(page => quoted(page.title, get));
         const confirmed = !open.length || await confirmDialog({
             title: get('siteLaunch.openTitle'),
             text: get('siteLaunch.openText', { pages: open.join(', ') }),

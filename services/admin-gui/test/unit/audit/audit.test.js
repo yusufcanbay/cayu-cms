@@ -10,7 +10,10 @@ import { auditPerson, auditQuery, auditSubject } from '../../../src/domains/audi
 import { changeAuditView, openAudit } from '../../../src/domains/audit/control/AuditControl.js';
 
 /** Like lit-translate: known keys as "text(key)", unknown ones as [key]. */
-const translate = (key) => {
+const translate = (key, values) => {
+    if (key === 'common.quoted') {
+        return `“${values.text}”`;
+    }
     if (key.startsWith('audit.types.UNKNOWN')) {
         return `[${key}]`;
     }
@@ -74,8 +77,8 @@ describe('AuditEvents', () => {
     });
 
     it('namesTheSubjectByKindAndNameOrByItsOwnName', () => {
-        expect(auditSubject({ entityType: 'Page', label: 'Kontakt', entityId: 'x' }, translate)).toBe('text(audit.types.Page) „Kontakt“');
-        expect(auditSubject({ entityType: 'UNKNOWN_KIND', entityId: 'x' }, translate)).toBe('UNKNOWN_KIND „x“');
+        expect(auditSubject({ entityType: 'Page', label: 'Contact', entityId: 'x' }, translate)).toBe('text(audit.types.Page) “Contact”');
+        expect(auditSubject({ entityType: 'UNKNOWN_KIND', entityId: 'x' }, translate)).toBe('UNKNOWN_KIND “x”');
         expect(auditSubject({ entityType: 'Menu', entityId: 'main' }, translate)).toBe('text(audit.names.main)');
         expect(auditSubject({ entityType: 'SiteSetting', entityId: 'name' }, translate)).toBe('text(audit.names.name)');
     });

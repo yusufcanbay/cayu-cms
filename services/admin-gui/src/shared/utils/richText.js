@@ -54,7 +54,7 @@ export function createRichToolbar(doc, label, onCommand, { headings = false } = 
         button.className = `cayu-rich-toolbar__button cayu-rich-toolbar__button--${command.id}`;
         button.dataset.command = command.id;
         button.tabIndex = index === 0 ? 0 : -1;
-        const text = label(command.label) + (command.key ? ` (${MAC ? '⌘' : 'Strg+'}${command.key.toUpperCase()})` : '');
+        const text = label(command.label) + (command.key ? ` (${MAC ? '⌘' : `${label('richText.ctrl')}+`}${command.key.toUpperCase()})` : '');
         button.title = text;
         button.setAttribute('aria-label', text);
         if (command.state) {

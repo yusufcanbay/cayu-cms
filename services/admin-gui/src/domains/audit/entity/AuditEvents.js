@@ -1,4 +1,5 @@
 import { AUDIT_ENTITY } from '../../../shared/contracts.js';
+import { quoted } from '../../../shared/utils/quoted.js';
 
 /** The filters (for the number of entries) and the whole query (for the page) of the log as it is shown. */
 export function auditQuery({ q, type, action, sort, dir, page, size }) {
@@ -22,11 +23,11 @@ export function auditSubject(event, translate) {
     const type = translate(`audit.types.${event.entityType}`);
     // lit-translate shows an unknown key as [key]: then the kind as the server sent it
     const known = !type.startsWith('[');
-    const name = event.label ?? event.entityId;
+    const name = quoted(event.label ?? event.entityId, translate);
     if (known) {
-        return `${type} „${name}“`;
+        return `${type} ${name}`;
     }
-    return `${event.entityType} „${name}“`;
+    return `${event.entityType} ${name}`;
 }
 
 /** Who did it: the name, else whether the person was removed meanwhile or the system did it. */

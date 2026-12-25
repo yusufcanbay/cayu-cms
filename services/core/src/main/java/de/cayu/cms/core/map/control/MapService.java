@@ -14,6 +14,7 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.map.boundary.MapDto;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaService;
+import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 
 /**
@@ -30,9 +31,11 @@ public class MapService {
     MediaService mediaService;
 
     public Uni<MapDto> create(final String address, final String language) {
+        final SiteMessages texts = SiteTexts.messages(language);
+        final String fileName = texts.mapFile() + " " + MediaProcessor.baseName(address);
+        final Map<String, String> altTexts = Map.of(language, texts.mapAlt(address.strip()));
         return Workers.blocking(() -> this.build(address.strip(), language))
-                .flatMap(map -> this.mediaService.create(map.png(), "karte " + MediaProcessor.baseName(address),
-                                Map.of(language, SiteTexts.messages(language).mapAlt(address.strip())))
+                .flatMap(map -> this.mediaService.create(map.png(), fileName, altTexts)
                         .map(media -> new MapDto(media.id(), map.place().lat(), map.place().lon())))
                 .invoke(map -> Log.infof("map created: medium %s", map.mediaId()));
     }

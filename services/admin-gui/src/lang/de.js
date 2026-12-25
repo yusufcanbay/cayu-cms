@@ -183,6 +183,7 @@ export default {
         },
     },
     richText: {
+        ctrl:         'Strg',
         toolbar:      'Formatierung',
         heading:      'Zwischenüberschrift',
         bold:         'Fett',
@@ -373,6 +374,7 @@ export default {
         reload:  'Neu laden',
         save:    'Speichern',
         adminLanguage: 'Sprache der Verwaltung',
+        quoted:  '„{{text}}“',
         cancel:  'Abbrechen',
         close:   'Schließen',
         loading: 'Wird geladen …',
@@ -1986,6 +1988,7 @@ export default {
             noFields:        'Noch keine Felder — links eins auswählen.',
             dragToSort:      'Ziehen zum Verschieben',
             selectPlaceholder: 'Bitte auswählen …',
+            datePattern:     'TT.MM.JJJJ',
             consentPreview:  'Ich bin einverstanden, dass meine Angaben zur Bearbeitung meiner Anfrage verwendet werden.',
             consentAlways:   'Immer Pflicht und immer sichtbar: ohne Haken wird nichts gesendet. Den Link zur Datenschutzseite wählen Sie in den Einstellungen des Formulars.',
             privacyGroup:    'Datenschutz',

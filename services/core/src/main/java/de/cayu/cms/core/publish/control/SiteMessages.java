@@ -153,6 +153,10 @@ public interface SiteMessages {
     @Message
     String mapAlt(String address);
 
+    /** First word of the file name of a map picture: "karte-hauptstrasse-1". */
+    @Message
+    String mapFile();
+
     @Message
     String planRoute();
 

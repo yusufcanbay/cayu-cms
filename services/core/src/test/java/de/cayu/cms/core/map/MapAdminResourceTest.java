@@ -54,6 +54,14 @@ class MapAdminResourceTest {
     }
 
     @Test
+    void fileOfAMapIsNamedInTheLanguageOfThePage() {
+        final String mediaId = this.create(ADDRESS, "en").then().statusCode(201).extract().path("mediaId");
+        given().when().get("/api/admin/media/" + mediaId).then().statusCode(200)
+                .body("fileName", startsWith("map-hauptstrasse-1-12345-musterstadt"))
+                .body("altTexts.en", is("Map: location of " + ADDRESS));
+    }
+
+    @Test
     void unknownAddressAndUnreachableServerAreReported() {
         this.create("Nirgendwo 99").then().statusCode(400).body("code", is("map.notFound"));
         this.create("Offline 1, Musterstadt").then().statusCode(503).body("code", is("map.unavailable"));
@@ -91,7 +99,11 @@ class MapAdminResourceTest {
     }
 
     private io.restassured.response.Response create(final String address) {
-        return given().contentType(ContentType.JSON).body(Map.of("address", address, "language", "de"))
+        return this.create(address, "de");
+    }
+
+    private io.restassured.response.Response create(final String address, final String language) {
+        return given().contentType(ContentType.JSON).body(Map.of("address", address, "language", language))
                 .when().post("/api/admin/maps");
     }
 }
