@@ -171,7 +171,7 @@ class CayuCombobox extends HTMLElement {
             <div class="pf-combobox ${this._open ? 'pf-combobox--open' : ''} ${this._small ? 'pf-combobox--small' : ''}">
                 <input class="pf-input pf-combobox__input ${this._small ? 'pf-input--small' : ''}" type="text" name="${this._name}"
                     role="combobox" autocomplete="off"
-                    aria-label="${this._label || ''}" aria-autocomplete="list"
+                    aria-label="${this._label || nothing}" aria-autocomplete="list"
                     aria-describedby="${this._describedBy || nothing}"
                     aria-expanded="${String(this._open)}" aria-controls="${this._open ? this._listId : nothing}"
                     aria-activedescendant="${focusedId || nothing}"

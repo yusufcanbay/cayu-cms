@@ -98,6 +98,11 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Website templates: “Save as new template” now asks for a name before anything is sent.
 - Uploading files: if you are no longer signed in, the login appears instead of only an error message.
 - Users: when a person is removed, the next one in the list no longer opens.
+- Admin without a mouse: the Tab key stays in an open window and no longer jumps behind it. The menus at the top right follow the arrow keys.
+  When moving entries in the menu, in the registrations and when renaming a form, the cursor stays where you are.
+- Admin enlarged or in contrast mode: the form builder can be used completely at 200 % zoom, and in the contrast mode of Windows you can see
+  which field is active.
+- Editor: “Choose form” in the preview also works with the keyboard.
 
 ## 0.3.0 — 2026-12-23
 

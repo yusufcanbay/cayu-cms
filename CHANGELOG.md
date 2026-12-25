@@ -101,6 +101,11 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Website-Vorlagen: „Als neue Vorlage speichern“ verlangt jetzt einen Namen, bevor etwas geschickt wird.
 - Dateien hochladen: Ist die Anmeldung inzwischen abgelaufen, erscheint die Anmeldung statt nur einer Fehlermeldung.
 - Benutzer: Wird eine Person entfernt, klappt nicht mehr die nächste in der Liste auf.
+- Verwaltung ohne Maus: Die Tab-Taste bleibt in einem offenen Fenster und springt nicht mehr dahinter. Die Menüs oben rechts lassen sich mit
+  den Pfeiltasten bedienen. Beim Verschieben im Menü, bei den Anmeldungen und beim Umbenennen eines Formulars bleibt der Cursor, wo man ist.
+- Verwaltung vergrößert oder im Kontrastmodus: Der Formular-Baukasten ist auch bei 200 % Zoom ganz zu bedienen, und im Kontrastmodus von
+  Windows sieht man, welches Feld gerade dran ist.
+- Editor: „Formular wählen“ in der Vorschau geht auch mit der Tastatur.
 
 ## 0.3.0 — 23.12.2026
 

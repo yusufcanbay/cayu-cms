@@ -29,12 +29,10 @@ export const fieldParts = {
         }
         if (field?.kind === FIELD_KIND.FORM) {
             // placeholder of a form block without form: opens the settings to choose one
-            element.setAttribute('role', 'button');
-            element.setAttribute('tabindex', '0');
-            element.dataset.label = this.options.label('editor.chooseForm');
-            element.setAttribute('aria-label', element.dataset.label);
+            const text = this.options.label('editor.chooseForm');
+            element.dataset.label = text;
             element.classList.add('cayu-edit-media');
-            element.addEventListener('click', () => this.options.onAction('settings', block.id));
+            this._actAsButton(element, text, () => this.options.onAction('settings', block.id));
             return;
         }
         if (field?.kind === FIELD_KIND.ICON) {

@@ -59,6 +59,32 @@ class MenuPage extends BaseElement {
         }
     }
 
+    /** An entry goes up, down, in or out: the focus stays on the same button of the same entry, wherever that is now. */
+    _move(change, action) {
+        store.dispatch(change);
+        this.triggerViewUpdate();
+        this._focusButton(this.state.moved, action);
+    }
+
+    /** The entry is gone: the focus goes to the one now in its place, else to the last, else to "add". */
+    _remove(menu, index) {
+        store.dispatch(entryRemoved({ menu, index }));
+        this.triggerViewUpdate();
+        const last = this.state.menus[menu].length - 1;
+        if (last < 0) {
+            this.querySelector('[data-action="add"]').focus();
+            return;
+        }
+        this._focusButton({ menu, index: Math.min(index, last) }, 'remove');
+    }
+
+    /** A button of an entry gets the focus — where it is locked or missing (the first goes no further up), the next one that works. */
+    _focusButton({ menu, index }, action) {
+        const buttons = this.querySelector(`#cayu-menu-${menu}-${index}`);
+        const wanted = buttons.querySelector(`[data-action="${action}"]:not([disabled])`);
+        (wanted ?? buttons.querySelector('[data-action]:not([disabled])')).focus();
+    }
+
     _viewLabel(view) {
         const language = baseLanguage(view).toUpperCase();
         return isEasy(view) ? `${language} ${get('views.easy')}` : language;
@@ -94,27 +120,27 @@ class MenuPage extends BaseElement {
         const draft = leadsToDraft(item, this.state.pages);
         return html`
             <li class="cayu-panel__item ${level > 0 ? `cayu-panel__item--sub cayu-panel__item--level-${level}` : ''}">
-                <div class="cayu-panel__item-header">
+                <div class="cayu-panel__item-header" id="${id}">
                     <span class="cayu-panel__item-title">${get('editor.entry', { number })}${parent ? html`
                         <span class="cayu-menu__sub-of">${get('menu.subOf', { main: parent })}</span>` : ''}${draft ? html`
                         <span class="pf-badge">${get('pages.status.draft')}</span>` : ''}</span>
-                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, UP)}"
+                    <button type="button" class="pf-icon-btn pf-icon-btn--small" data-action="up" ?disabled="${!canMove(list, index, UP)}"
                         aria-label="${get('editor.entryUp', { number })}"
-                        @click="${() => store.dispatch(entryMoved({ ...at, direction: UP }))}">↑</button>
-                    <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canMove(list, index, DOWN)}"
+                        @click="${() => this._move(entryMoved({ ...at, direction: UP }), 'up')}">↑</button>
+                    <button type="button" class="pf-icon-btn pf-icon-btn--small" data-action="down" ?disabled="${!canMove(list, index, DOWN)}"
                         aria-label="${get('editor.entryDown', { number })}"
-                        @click="${() => store.dispatch(entryMoved({ ...at, direction: DOWN }))}">↓</button>
+                        @click="${() => this._move(entryMoved({ ...at, direction: DOWN }), 'down')}">↓</button>
                     ${menu === MENU.MAIN && level > 0 ? html`
-                        <button type="button" class="pf-icon-btn pf-icon-btn--small"
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small" data-action="outdent"
                             aria-label="${get('menu.outdent', { number })}" title="${get('menu.outdent', { number })}"
-                            @click="${() => store.dispatch(entryOutdented(at))}">←</button>` : ''}
+                            @click="${() => this._move(entryOutdented(at), 'outdent')}">←</button>` : ''}
                     ${menu === MENU.MAIN ? html`
-                        <button type="button" class="pf-icon-btn pf-icon-btn--small" ?disabled="${!canIndent(list, index)}"
+                        <button type="button" class="pf-icon-btn pf-icon-btn--small" data-action="indent" ?disabled="${!canIndent(list, index)}"
                             aria-label="${get('menu.indent', { number, main: above })}" title="${get('menu.indent', { number, main: above })}"
-                            @click="${() => store.dispatch(entryIndented(at))}">→</button>` : ''}
-                    <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger"
+                            @click="${() => this._move(entryIndented(at), 'indent')}">→</button>` : ''}
+                    <button type="button" class="pf-icon-btn pf-icon-btn--small pf-icon-btn--danger" data-action="remove"
                         aria-label="${get('editor.entryRemove', { number })}"
-                        @click="${() => store.dispatch(entryRemoved(at))}">✕</button>
+                        @click="${() => this._remove(menu, index)}">✕</button>
                 </div>
                 ${draft ? html`<p class="pf-hint">${get('menu.notOnline')}</p>` : ''}
                 <div class="cayu-menu__row">
@@ -168,7 +194,7 @@ class MenuPage extends BaseElement {
                     ${items.map((item, index) => this._item(menu, item, index))}
                 </ol>
                 <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--outlined"
+                    <button type="button" class="pf-btn pf-btn--outlined" data-action="add"
                         @click="${() => store.dispatch(entryAdded({ menu, parent: null }))}">${get('editor.entryAdd')}</button>
                     <button type="button" class="pf-btn pf-btn--filled" ?disabled="${!this.state.dirty[menu]}"
                         @click="${() => store.dispatch(saveMenuOf(menu))}">${get('menu.save', { menu: get(`menu.${menu}`) })}</button>

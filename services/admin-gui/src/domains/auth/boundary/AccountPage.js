@@ -167,7 +167,7 @@ class AccountPage extends BaseElement {
                 <cayu-notice .message="${message}"></cayu-notice>
                 ${errorBanner(error)}
 
-                <section class="pf-card pf-table-card" aria-labelledby="cayu-account-devices">
+                <section class="pf-card pf-table-card" aria-label="${get('account.devices')}">
                     ${loading ? html`<div class="pf-spinner" role="status" aria-label="${get('common.loading')}"></div>`
                         : deviceTable(devices, 'cayu-account-devices', get('account.devices'), onlyOne ? null : (device) => this._remove(device))}
                 </section>

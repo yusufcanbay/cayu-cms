@@ -104,8 +104,8 @@ class FormBuilderPage extends BaseElement {
     _consentGroup(definition) {
         const present = hasConsent(definition);
         return html`
-            <div class="pf-palette__title pf-palette__title--group" id="cayu-fb-privacy">${get('forms.builder.privacyGroup')}</div>
-            <div role="group" aria-labelledby="cayu-fb-privacy">
+            <div class="pf-palette__title pf-palette__title--group" id="cayu-fb-privacy-group">${get('forms.builder.privacyGroup')}</div>
+            <div role="group" aria-labelledby="cayu-fb-privacy-group">
                 <button type="button" class="pf-palette__btn" @click="${() => this._chooseConsent()}">
                     <span class="pf-palette__icon">${icon(TYPE_ICONS[FIELD_TYPE.CONSENT], 20)}</span>
                     <span class="pf-palette__label">${get(`forms.types.${FIELD_TYPE.CONSENT}`)}
@@ -160,7 +160,16 @@ class FormBuilderPage extends BaseElement {
         }
     }
 
+    /** Done with the keyboard: back to the button the renaming began with. (A click elsewhere keeps the focus there.) */
+    _backToName() {
+        this.querySelector('.pf-builder__name').focus();
+    }
+
     _commitName(value) {
+        // Escape took the field away, browsers then still report that it lost the focus: the name stays
+        if (!this._editingName) {
+            return;
+        }
         const name = value.trim();
         if (name && name !== this.state.form.name) {
             store.dispatch(formChanged({ key: 'name', value: name }));
@@ -170,10 +179,14 @@ class FormBuilderPage extends BaseElement {
 
     _nameKey(event) {
         if (event.key === 'Enter') {
-            event.target.blur();
+            // else the same key press would go on to the button focused now and start again
+            event.preventDefault();
+            this._commitName(event.target.value);
+            this._backToName();
         }
         if (event.key === 'Escape') {
             this._rename(false);
+            this._backToName();
         }
     }
 

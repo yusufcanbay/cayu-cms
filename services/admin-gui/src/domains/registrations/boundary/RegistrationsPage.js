@@ -13,6 +13,9 @@ import { loadRegistrationDetails, loadRegistrations, removeRegistration } from '
 import { csvName, isFull, mostTaken, titleIn, toCsv, waitingPlaces } from '../entity/RegistrationModel.js';
 import { registrationsOpened } from '../entity/RegistrationsSlice.js';
 
+/** Title of the opened date: where the focus goes when it opens. */
+const TITLE = '#cayu-registrations-title';
+
 /** Days as the admin's language writes them: "Di., 4. Mai 2030". */
 const dayLabel = (day) => new Intl.DateTimeFormat(document.documentElement.lang || 'de', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric',
     timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
@@ -32,6 +35,20 @@ class RegistrationsPage extends BaseElement {
         store.dispatch(loadRegistrations());
     }
 
+    /** Another view is drawn: its place for the focus (selector) gets it as soon as it is there — the details are loaded first. */
+    _focusOnceDrawn(selector) {
+        this._focusNext = selector;
+        this.triggerViewUpdate();
+    }
+
+    afterViewUpdate() {
+        const target = this._focusNext ? this.querySelector(this._focusNext) : null;
+        if (target) {
+            this._focusNext = null;
+            target.focus();
+        }
+    }
+
     _view() {
         return siteViews(this.state.site)[0];
     }
@@ -39,6 +56,14 @@ class RegistrationsPage extends BaseElement {
     _open(event) {
         store.dispatch(registrationsOpened(event.eventId));
         store.dispatch(loadRegistrationDetails(event.eventId));
+        this._focusOnceDrawn(TITLE);
+    }
+
+    /** Back to the dates: to the button of the one looked at. */
+    _back() {
+        const { openId } = this.state;
+        store.dispatch(registrationsOpened(null));
+        this._focusOnceDrawn(`[data-event="${openId}"]`);
     }
 
     async _remove(entry) {
@@ -46,7 +71,11 @@ class RegistrationsPage extends BaseElement {
             confirmLabel: get('registrations.remove'), danger: true })) {
             return;
         }
-        store.dispatch(removeRegistration({ eventId: this.state.openId, id: entry.id, name: entry.name }));
+        const removed = await store.dispatch(removeRegistration({ eventId: this.state.openId, id: entry.id, name: entry.name }));
+        // the row with the focused button goes
+        if (!removed.error) {
+            this._focusOnceDrawn(TITLE);
+        }
     }
 
     _download() {
@@ -96,7 +125,7 @@ class RegistrationsPage extends BaseElement {
                                     ? html` <span class="pf-hint pf-hint--small">${get('registrations.pending', { count: event.pending })}</span>` : ''}${event.waiting
                                     ? html` <span class="pf-hint pf-hint--small">${get('registrations.waiting', { count: event.waiting })}</span>` : ''}</td>
                                 <td>
-                                    <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._open(event)}"
+                                    <button type="button" class="pf-btn pf-btn--outlined" data-event="${event.eventId}" @click="${() => this._open(event)}"
                                         aria-label="${get('registrations.showOf', { title: titleIn(event, view) })}">${icon('users')} ${get('registrations.show')}</button>
                                 </td>
                             </tr>`)}
@@ -115,14 +144,14 @@ class RegistrationsPage extends BaseElement {
         const title = titleIn(event, this._view());
         return html`
             <section class="pf-card pf-section" aria-labelledby="cayu-registrations-title">
-                <h2 class="pf-section__title" id="cayu-registrations-title">${title}</h2>
+                <h2 class="pf-section__title" id="cayu-registrations-title" tabindex="-1">${title}</h2>
                 <p>${this._taken(event)}</p>
                 ${event.days.length > 1 ? html`
                     <ul class="cayu-registrations__days">
                         ${event.days.map(day => html`<li>${dayLabel(day.day)}: ${get('registrations.taken', { taken: day.taken, places: event.places })}</li>`)}
                     </ul>` : ''}
                 <div class="pf-section__actions">
-                    <button type="button" class="pf-btn pf-btn--text" @click="${() => store.dispatch(registrationsOpened(null))}">${icon('arrow-left')} ${get('registrations.back')}</button>
+                    <button type="button" class="pf-btn pf-btn--text" @click="${() => this._back()}">${icon('arrow-left')} ${get('registrations.back')}</button>
                     ${registrations.length ? html`
                         <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._download()}">${icon('download')} ${get('registrations.csv')}</button>` : ''}
                 </div>

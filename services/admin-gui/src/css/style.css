@@ -840,8 +840,7 @@ cayu-editor-footer-panel {
     cursor: pointer;
 }
 
-.cayu-media-card:hover,
-.cayu-media-card--selected {
+.cayu-media-card:hover {
     border-color: var(--md-sys-color-primary);
 }
 
@@ -1711,6 +1710,23 @@ cayu-editor-footer-panel {
     overflow: hidden;
 }
 
+/* Narrower than the three columns need together (200 + 420 + 360 px and the handles; e.g. a laptop zoomed to 200 %): one below the other,
+   the page scrolls. Without this the settings would be cut off (WCAG 1.4.10) */
+@media (max-width: 1000px) {
+    .pf-builder {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .pf-wysiwyg {
+        grid-template-columns: minmax(0, 1fr);
+        overflow: visible;
+    }
+
+    .pf-wysiwyg .pf-resizer { display: none; }
+}
+
 /* Drag handle between two columns: thin line, wider grab area, visible on hover/focus */
 .pf-resizer {
     position: relative;
@@ -1734,8 +1750,9 @@ cayu-editor-footer-panel {
     background: var(--md-sys-color-primary);
 }
 
+/* the line itself shows the focus; with forced colours (Windows contrast mode) it is gone, there the outline becomes visible */
 .pf-resizer:focus-visible {
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .pf-wysiwyg__palette {
@@ -2524,14 +2541,18 @@ cayu-editor-footer-panel {
 /* ── Settings ─────────────────────────────────────────────────────────────── */
 
 /* the settings of the website as one form, the mail server and the export below on their own */
-.cayu-settings__form,
-.cayu-mail-settings__form {
+.cayu-settings__form {
     display: flex;
     flex-direction: column;
     gap: var(--pf-space-6);
 }
 
-.cayu-mail-settings__form {
+.cayu-mail-settings__form,
+.cayu-oidc-settings__form,
+.cayu-ai-settings,
+.cayu-site-templates__upload {
+    display: flex;
+    flex-direction: column;
     gap: var(--pf-space-4);
 }
 

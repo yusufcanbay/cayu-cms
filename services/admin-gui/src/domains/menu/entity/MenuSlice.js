@@ -6,9 +6,9 @@ import { newEntry, withPage, withTarget } from './MenuEntries.js';
 /**
  * The menu page: both menus as drafts (changed in place by MenuModel — the reducers work on a copy, Immer), which
  * one is changed since it was last sent to the server (dirty) and which one is on its way there (saving), the icons,
- * added: the entry just added ({ menu, index }: the page puts the cursor into it), saved: the menu just saved (the page names it), error: errorInfo.
+ * added: the entry just added ({ menu, index }: the page puts the cursor into it), moved: where the entry last moved or indented is now ({ menu, index }), saved: the menu just saved (the page names it), error: errorInfo.
  */
-const initialState = { loading: true, menus: {}, dirty: {}, saving: {}, icons: null, added: null, saved: null, error: null };
+const initialState = { loading: true, menus: {}, dirty: {}, saving: {}, icons: null, added: null, moved: null, saved: null, error: null };
 
 /** Every change of a menu: it is not saved any more, the message of the last saving goes. */
 function edited(state, menu) {
@@ -17,21 +17,27 @@ function edited(state, menu) {
     state.added = null;
 }
 
+/** An entry changes its place or level (move: a function of MenuModel); its new place is kept, the focus follows it there. */
+function moved(state, menu, index, move) {
+    const list = state.menus[menu];
+    const entry = list[index];
+    move(list, index);
+    edited(state, menu);
+    state.moved = { menu, index: list.indexOf(entry) };
+}
+
 const menuSlice = createSlice({
     name: 'menu',
     initialState,
     reducers: {
         entryMoved: (state, { payload: { menu, index, direction } }) => {
-            moveEntry(state.menus[menu], index, direction);
-            edited(state, menu);
+            moved(state, menu, index, (list, from) => moveEntry(list, from, direction));
         },
         entryIndented: (state, { payload: { menu, index } }) => {
-            indent(state.menus[menu], index);
-            edited(state, menu);
+            moved(state, menu, index, indent);
         },
         entryOutdented: (state, { payload: { menu, index } }) => {
-            outdent(state.menus[menu], index);
-            edited(state, menu);
+            moved(state, menu, index, outdent);
         },
         entryRemoved: (state, { payload: { menu, index } }) => {
             removeEntry(state.menus[menu], index);
