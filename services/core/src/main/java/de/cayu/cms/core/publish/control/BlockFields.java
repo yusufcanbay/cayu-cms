@@ -50,6 +50,22 @@ public class BlockFields {
     /** The linked text — the shortest up to {@code </a>}, also over line breaks. */
     private static final int LINK_TEXT = 4;
 
+    /** Where a block is shown: in which view of which website and for what (website, preview …); {@code usedMedia} collects the media it needs. */
+    record Shown(String view, SiteModel model, Set<String> usedMedia, Mode mode) {
+    }
+
+    /** One field of a block: its name among the fields of the block, and the data with its value, which gets what the template needs. */
+    record Slot(Map<String, FieldSchema> fields, ObjectNode data, String name) {
+
+        FieldSchema field() {
+            return this.fields.get(this.name);
+        }
+
+        JsonNode value() {
+            return this.data.get(this.name);
+        }
+    }
+
     @Inject
     ObjectMapper objectMapper;
 
@@ -64,42 +80,43 @@ public class BlockFields {
      * text (the easy-language view falls back to its language). Unknown media and media of the wrong kind are removed.
      * Also icons (their SVG), forms and links to pages (their address in this view).
      */
-    void resolve(final Map<String, FieldSchema> fields, final ObjectNode data, final String view,
-                              final SiteModel model, final Set<String> usedMedia, final Mode mode) {
+    void resolve(final Map<String, FieldSchema> fields, final ObjectNode data, final Shown shown) {
         fields.forEach((name, field) -> {
             final JsonNode value = data.get(name);
             if (value != null && !value.isNull()) {
-                this.resolveField(fields, data, name, field, value, view, model, usedMedia, mode);
+                this.resolveField(new Slot(fields, data, name), shown);
             } else if (field.kind() == FieldKind.ADDRESS) {
                 // naming none: the main address
-                this.resolveAddress(data, name, null, model);
+                this.resolveAddress(data, name, null, shown.model());
             }
         });
     }
     /** One filled field of a block — a switch over every kind, so a new kind does not compile until it is decided here. */
-    private void resolveField(final Map<String, FieldSchema> fields, final ObjectNode data, final String name, final FieldSchema field,
-                              final JsonNode value, final String view, final SiteModel model, final Set<String> usedMedia,
-                              final Mode mode) {
+    private void resolveField(final Slot slot, final Shown shown) {
+        final ObjectNode data = slot.data();
+        final String name = slot.name();
+        final FieldSchema field = slot.field();
+        final JsonNode value = slot.value();
         switch (field.kind()) {
             case LIST -> {
                 if (value.isArray()) {
                     for (final JsonNode item : value) {
                         if (item.isObject()) {
-                            this.resolve(field.fields(), (ObjectNode) item, view, model, usedMedia, mode);
+                            this.resolve(field.fields(), (ObjectNode) item, shown);
                         }
                     }
                 }
             }
-            case FORM -> this.resolveForm(data, name, value.asString(), view, model);
+            case FORM -> this.resolveForm(slot, shown);
             case ICON -> this.resolveIcon(data, name, value.asString());
-            case URL -> this.resolveLink(data, name, value.asString(), view, model, mode);
+            case URL -> this.resolveLink(slot, shown);
             case RICHTEXT -> {
-                if (!mode.keepsPageLinks()) {
-                    data.set(name, this.withPageAddresses(value, view, model));
+                if (!shown.mode().keepsPageLinks()) {
+                    data.set(name, this.withPageAddresses(value, shown.view(), shown.model()));
                 }
             }
-            case MEDIA -> this.media.resolveMediaFile(fields, data, name, field, value, view, model.media(), usedMedia, mode);
-            case ADDRESS -> this.resolveAddress(data, name, value.asString(), model);
+            case MEDIA -> this.media.resolveMediaFile(slot, shown);
+            case ADDRESS -> this.resolveAddress(data, name, value.asString(), shown.model());
             // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
             // added by postsFor
             case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
@@ -151,9 +168,12 @@ public class BlockFields {
      * A link to a page ({@code page:<id>}) becomes its address in this view — so it follows a new address and leads to
      * the English page from the English one. A page that is gone (or not online) leaves no link — but in the editor, where it is changed.
      */
-    private void resolveLink(final ObjectNode data, final String name, final String link, final String view, final SiteModel model, final Mode mode) {
+    private void resolveLink(final Slot slot, final Shown shown) {
+        final ObjectNode data = slot.data();
+        final String name = slot.name();
+        final String link = slot.value().asString();
         if (Urls.isSiteContact(link)) {
-            this.resolveSiteContact(data, name, link, model);
+            this.resolveSiteContact(data, name, link, shown.model());
             return;
         }
         if (!Urls.isPageLink(link)) {
@@ -164,8 +184,8 @@ public class BlockFields {
             }
             return;
         }
-        final PageView page = SiteViews.pageIn(model, Urls.pageIdOf(link), view);
-        if (page == null && mode.keepsPageLinks()) {
+        final PageView page = SiteViews.pageIn(shown.model(), Urls.pageIdOf(link), shown.view());
+        if (page == null && shown.mode().keepsPageLinks()) {
             // a page not online yet (a draft): in the editor the link stays, so it can be seen and changed — on the website (and in the check) it is left out
             return;
         }
@@ -216,16 +236,18 @@ public class BlockFields {
      * Replaces a form id by everything the template needs: action, fields with texts in this view, consent link to the
      * chosen privacy page in this view. Unknown forms are left out.
      */
-    private void resolveForm(final ObjectNode data, final String name, final String formId, final String view,
-                             final SiteModel model) {
+    private void resolveForm(final Slot slot, final Shown shown) {
+        final SiteModel model = shown.model();
+        final String view = shown.view();
+        final String formId = slot.value().asString();
         final SiteModel.FormData form = model.forms().get(formId);
         if (form == null) {
             Log.warnf("form %s not found, left out", formId);
-            data.putNull(name);
+            slot.data().putNull(slot.name());
             return;
         }
         final SiteMessages texts = SiteTexts.messages(Languages.base(view));
-        final ObjectNode resolved = data.putObject(name);
+        final ObjectNode resolved = slot.data().putObject(slot.name());
         resolved.put(TemplateData.ID, form.id());
         resolved.put(TemplateData.ACTION, "/api/form/" + form.id());
         // the end of the id (a UUID; in the preview of a template its key, which may be shorter)

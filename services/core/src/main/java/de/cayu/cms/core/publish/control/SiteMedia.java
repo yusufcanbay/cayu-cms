@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -21,13 +20,14 @@ import jakarta.inject.Inject;
 import io.quarkus.logging.Log;
 
 import de.cayu.cms.core.component.control.ComponentValidator;
-import de.cayu.cms.core.component.control.FieldSchema;
 import de.cayu.cms.core.component.control.MediaKind;
 import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaConfig;
 import de.cayu.cms.core.media.control.MediaProcessor;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
+import de.cayu.cms.core.publish.control.BlockFields.Shown;
+import de.cayu.cms.core.publish.control.BlockFields.Slot;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteRenderer.Mode;
 
@@ -54,20 +54,22 @@ public class SiteMedia {
     ImageCrops imageCrops;
 
     /** A medium: an image with its sizes and alt text, a video or subtitles as their file; unknown or of the wrong kind removed. */
-    void resolveMediaFile(final Map<String, FieldSchema> fields, final ObjectNode data, final String name, final FieldSchema field,
-                                  final JsonNode value, final String view, final Map<String, MediaFile> media, final Set<String> usedMedia,
-                                  final Mode mode) {
+    void resolveMediaFile(final Slot slot, final Shown shown) {
+        final ObjectNode data = slot.data();
+        final String name = slot.name();
+        final String view = shown.view();
+        final Mode mode = shown.mode();
         // translatable media (subtitles per language): the medium of this view
-        final String mediaId = field.translatable() ? SiteViews.textIn(value, view) : value.asString();
-        final MediaKind kind = field.mediaKind();
-        final MediaFile file = media.get(mediaId);
+        final String mediaId = slot.field().translatable() ? SiteViews.textIn(slot.value(), view) : slot.value().asString();
+        final MediaKind kind = slot.field().mediaKind();
+        final MediaFile file = shown.model().media().get(mediaId);
         if (file == null || !kind.matches(file.mimeType())) {
             Log.warnf("medium %s not found or not of kind %s, left out", mediaId, kind);
             data.putNull(name);
             return;
         }
         if (!kind.isImage()) {
-            usedMedia.add(file.id());
+            shown.usedMedia().add(file.id());
             // video or subtitles: just the file
             data.putObject(name)
                     .put(TemplateData.SRC, this.mediaUrl(mode, file, null))
@@ -82,11 +84,11 @@ public class SiteMedia {
         final ObjectNode resolved = data.putObject(name);
         // the whole image: the editor draws a new section from it while it is dragged (unused on the website)
         resolved.put(TemplateData.FULL, this.mediaUrl(mode, file, this.srcWidth(file)));
-        if (this.resolveCrop(fields, data, name, file, resolved, usedMedia, mode)) {
+        if (this.resolveCrop(slot, shown, file, resolved)) {
             resolved.put(TemplateData.ALT, alt);
             return;
         }
-        usedMedia.add(file.id());
+        shown.usedMedia().add(file.id());
         resolved.put(TemplateData.SRC, this.mediaUrl(mode, file, this.srcWidth(file)));
         resolved.put(TemplateData.SRCSET, this.srcset(mode, file));
         resolved.put(TemplateData.WEBP, mode.webp() ? this.webpSrcset(mode, file) : null);
@@ -104,10 +106,11 @@ public class SiteMedia {
      * beside it, e.g. a face in the round photo of the team): the image becomes that square, made from the original.
      * False if there is none (or it cannot be made) — then the whole image is shown.
      */
-    private boolean resolveCrop(final Map<String, FieldSchema> fields, final ObjectNode data, final String name,
-                                final MediaFile file, final ObjectNode resolved, final Set<String> usedMedia,
-                                final Mode mode) {
-        if (!fields.containsKey(name + Crop.FIELD_ZOOM) || file.width() == null || file.height() == null) {
+    private boolean resolveCrop(final Slot slot, final Shown shown, final MediaFile file, final ObjectNode resolved) {
+        final ObjectNode data = slot.data();
+        final String name = slot.name();
+        final Mode mode = shown.mode();
+        if (!slot.fields().containsKey(name + Crop.FIELD_ZOOM) || file.width() == null || file.height() == null) {
             return false;
         }
         final JsonNode cropX = data.get(name + Crop.FIELD_X);
@@ -128,7 +131,7 @@ public class SiteMedia {
         if (made == null) {
             return false;
         }
-        usedMedia.add(file.id() + crop.suffix());
+        shown.usedMedia().add(file.id() + crop.suffix());
         final int side = ImageCrops.side(file.width(), file.height(), crop);
         final String src = mode.mediaBase() + file.id() + "/" + this.cropFileName(file, crop, false);
         resolved.put(TemplateData.SRC, src);

@@ -62,6 +62,14 @@ public class RegistrationPages {
     public static final String CONFIRM = "confirm";
     public static final String CANCEL = "cancel";
 
+    /** What every page of the registration in one view is made with: the website, the layout around it, the template of its content. */
+    private record Frame(SiteModel model, Template layout, Template body, String view) {
+    }
+
+    /** The texts of a page with a button behind a link in a mail. */
+    private record ButtonTexts(String title, String text, String button) {
+    }
+
     @Inject
     SiteLayout layout;
 
@@ -81,31 +89,46 @@ public class RegistrationPages {
         }
         final SitePaths paths = SiteViews.paths(model);
         for (final String view : model.homeHrefs().keySet()) {
-            final RegistrationMessages texts = SiteTexts.registration(Languages.base(view));
+            final Frame frame = new Frame(model, layout, body, view);
             for (final RegistrationPage page : RegistrationPage.values()) {
-                final String html = switch (page) {
-                    case SENT -> this.notice(model, layout, view, texts.sentTitle(), texts.sentText());
-                    case FAILED -> this.notice(model, layout, view, texts.failedTitle(), texts.failedText());
-                    case FULL -> this.notice(model, layout, view, texts.fullTitle(), texts.fullText());
-                    case CLOSED -> this.notice(model, layout, view, texts.closedTitle(), texts.closedText());
-                    case CONFIRMED -> this.notice(model, layout, view, texts.confirmedTitle(), texts.confirmedText());
-                    case WAITING -> this.notice(model, layout, view, texts.waitingTitle(), texts.waitingText());
-                    case CANCELLED -> this.notice(model, layout, view, texts.cancelledTitle(), texts.cancelledText());
-                    case INVALID -> this.notice(model, layout, view, texts.invalidTitle(), texts.invalidText());
-                    case CONFIRM -> this.button(model, layout, body, view, paths.registration(page, view), texts.confirmTitle(),
-                            texts.confirmText(), texts.confirmButton(), ACTION + CONFIRM);
-                    case CANCEL -> this.button(model, layout, body, view, paths.registration(page, view), texts.cancelTitle(),
-                            texts.cancelText(), texts.cancelButton(), ACTION + CANCEL);
-                };
-                files.put(paths.registration(page, view).substring(1) + SiteRenderer.INDEX_HTML, utf8(html));
+                final String path = paths.registration(page, view);
+                files.put(fileOf(path), utf8(this.pageBeside(frame, page, path)));
             }
             for (final CalendarEvents.CalendarEvent event : model.events()) {
                 if (event.registration() != null && !event.draft()) {
                     final String path = paths.registration(UUID.fromString(event.id()), view);
-                    files.put(path.substring(1) + SiteRenderer.INDEX_HTML, utf8(this.form(model, layout, body, view, path, event)));
+                    files.put(fileOf(path), utf8(this.form(frame, path, event)));
                 }
             }
         }
+    }
+
+    /** One of the pages beside the forms: what happened, or a button behind a link in a mail. */
+    private String pageBeside(final Frame frame, final RegistrationPage page, final String path) {
+        final RegistrationMessages texts = SiteTexts.registration(Languages.base(frame.view()));
+        return switch (page) {
+            case SENT -> this.notice(frame, texts.sentTitle(), texts.sentText());
+            case FAILED -> this.notice(frame, texts.failedTitle(), texts.failedText());
+            case FULL -> this.notice(frame, texts.fullTitle(), texts.fullText());
+            case CLOSED -> this.notice(frame, texts.closedTitle(), texts.closedText());
+            case CONFIRMED -> this.notice(frame, texts.confirmedTitle(), texts.confirmedText());
+            case WAITING -> this.notice(frame, texts.waitingTitle(), texts.waitingText());
+            case CANCELLED -> this.notice(frame, texts.cancelledTitle(), texts.cancelledText());
+            case INVALID -> this.notice(frame, texts.invalidTitle(), texts.invalidText());
+            case CONFIRM -> {
+                final ButtonTexts confirm = new ButtonTexts(texts.confirmTitle(), texts.confirmText(), texts.confirmButton());
+                yield this.button(frame, path, confirm, ACTION + CONFIRM);
+            }
+            case CANCEL -> {
+                final ButtonTexts cancel = new ButtonTexts(texts.cancelTitle(), texts.cancelText(), texts.cancelButton());
+                yield this.button(frame, path, cancel, ACTION + CANCEL);
+            }
+        };
+    }
+
+    /** The file of an address of the website: "/de/x/" → "de/x/index.html". */
+    private static String fileOf(final String path) {
+        return path.substring(1) + SiteRenderer.INDEX_HTML;
     }
 
     /**
@@ -114,7 +137,7 @@ public class RegistrationPages {
      */
     public Optional<String> withToken(final RegistrationPage page, final String view, final String defaultLanguage, final String token) {
         final String path = SitePaths.of(defaultLanguage).registration(page, view);
-        final Path file = this.siteConfig.dir().resolve(SiteWriter.CURRENT).resolve(path.substring(1) + SiteRenderer.INDEX_HTML);
+        final Path file = this.siteConfig.dir().resolve(SiteWriter.CURRENT).resolve(fileOf(path));
         try {
             return Optional.of(Files.readString(file).replace(RegistrationPage.TOKEN, token));
         } catch (final IOException exception) {
@@ -123,8 +146,9 @@ public class RegistrationPages {
         }
     }
 
-    private String form(final SiteModel model, final Template layout, final Template body, final String view, final String path,
-                        final CalendarEvents.CalendarEvent event) {
+    private String form(final Frame frame, final String path, final CalendarEvents.CalendarEvent event) {
+        final SiteModel model = frame.model();
+        final String view = frame.view();
         final LocalDate today = this.siteClock.today();
         final Locale locale = model.country().locale(Languages.base(view));
         final DateTimeFormatter written = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale);
@@ -160,7 +184,7 @@ public class RegistrationPages {
         final SiteModel.PageView privacy = privacyPage == null ? null : SiteViews.pageIn(model, privacyPage, view);
         data.put(PRIVACY_HREF, privacy == null ? null : privacy.path());
         final String heading = SiteTexts.registration(Languages.base(view)).heading() + ": " + title;
-        return this.page(model, layout, body, view, path, heading, data);
+        return this.page(frame, path, heading, data);
     }
 
     /** The first coming day (to the last one of a series or of several days), with the time. */
@@ -183,31 +207,30 @@ public class RegistrationPages {
         return text;
     }
 
-    private String button(final SiteModel model, final Template layout, final Template body, final String view, final String path, final String title,
-                          final String text, final String button, final String action) {
+    private String button(final Frame frame, final String path, final ButtonTexts texts, final String action) {
         final Map<String, Object> data = new LinkedHashMap<>();
         data.put(KIND, BUTTON_KIND);
         data.put(TemplateData.ACTION, action);
-        data.put(TemplateData.TEXT, text);
-        data.put(BUTTON, button);
+        data.put(TemplateData.TEXT, texts.text());
+        data.put(BUTTON, texts.button());
         data.put(TOKEN, RegistrationPage.TOKEN);
-        return this.page(model, layout, body, view, path, title, data);
+        return this.page(frame, path, texts.title(), data);
     }
 
     /** A page of the registration — not for search engines: it says nothing a page of the website does not. */
-    private String page(final SiteModel model, final Template layout, final Template body, final String view, final String path, final String title,
-                        final Map<String, Object> data) {
-        final TemplateInstance content = body.instance().data(DATA, data).data(TemplateData.VIEW, view);
+    private String page(final Frame frame, final String path, final String title, final Map<String, Object> data) {
+        final String view = frame.view();
+        final TemplateInstance content = frame.body().instance().data(DATA, data).data(TemplateData.VIEW, view);
         content.setLocale(Locale.forLanguageTag(Languages.base(view)));
-        return this.layout.layoutInstance(layout, model, view, path, SiteRenderer.PUBLIC)
+        return this.layout.layoutInstance(frame.layout(), frame.model(), view, path, SiteRenderer.PUBLIC)
                 .data(TemplateData.TITLE, title)
                 .data(TemplateData.NOINDEX, true)
                 .data(TemplateData.BLOCKS, List.of(new RawString(content.render())))
                 .render();
     }
 
-    private String notice(final SiteModel model, final Template layout, final String view, final String title, final String text) {
-        return this.layout.layoutInstance(layout, model, view, null, SiteRenderer.PUBLIC)
+    private String notice(final Frame frame, final String title, final String text) {
+        return this.layout.layoutInstance(frame.layout(), frame.model(), frame.view(), null, SiteRenderer.PUBLIC)
                 .data(TemplateData.NOTICE, Map.of(TemplateData.TITLE, title, TemplateData.TEXT, text))
                 .render();
     }

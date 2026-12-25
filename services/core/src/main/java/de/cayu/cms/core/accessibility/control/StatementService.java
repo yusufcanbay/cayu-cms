@@ -185,13 +185,15 @@ public class StatementService {
                                   final JsonNode stored) {
         final LocalDate today = this.siteClock.today();
         final Saved before = this.saved(stored, today);
+        final JsonNode madeBefore = stored == null ? null : stored.get(MADE);
+        final Writing writing = new Writing(given, barriers, site, before.created(), today, madeBefore);
         final Uni<UUID> formId = this.feedbackForm(before.formId(), given.email());
         final Uni<UUID> signPageId = this.signLanguageService.pageId();
         final Uni<PageDto> page = this.existingPage(before.pageId());
         // one after another (concurrency 1): all share one database session, which takes no two at once
         return Uni.combine().all().unis(formId, signPageId, page).usingConcurrencyOf(1)
                 .with(Around::new)
-                .flatMap(around -> this.slugOf(around.page()).flatMap(slug -> this.pageWritten(given, barriers, site, stored, before.created(), today, around, slug)));
+                .flatMap(around -> this.slugOf(around.page()).flatMap(slug -> this.pageWritten(writing, around, slug)));
     }
 
     /** The address of the page made before — or, for a new one, "barrierefreiheit" or the next free one, if the website has such a page already. */
@@ -206,28 +208,31 @@ public class StatementService {
     private record Around(UUID formId, UUID signPageId, PageDto page) {
     }
 
-    private Uni<UUID> pageWritten(final StatementDto given, final List<BarrierDto> barriers, final SiteLanguages site, final JsonNode stored,
-                                  final LocalDate created, final LocalDate today, final Around around, final String slug) {
+    /**
+     * A statement being written: the answers, all barriers, the languages of the website, when it was first made, today, and the blocks CaYu made the
+     * last time (null: none yet).
+     */
+    private record Writing(StatementDto given, List<BarrierDto> barriers, SiteLanguages site, LocalDate created, LocalDate today, JsonNode madeBefore) {
+    }
+
+    private Uni<UUID> pageWritten(final Writing writing, final Around around, final String slug) {
         final PageDto page = around.page();
-        final boolean easy = site.easyLanguages().contains(GERMAN);
-        final SitePaths paths = SitePaths.of(site.defaultLanguage());
+        final boolean easy = writing.site().easyLanguages().contains(GERMAN);
+        final SitePaths paths = SitePaths.of(writing.site().defaultLanguage());
         final String easyPath = paths.of(PageType.PAGE, slug, Languages.easy(GERMAN));
-        final Content content = new Content(given, barriers, created, today, around.formId(), easy, easyPath, around.signPageId());
+        final Content content = new Content(writing.given(), writing.barriers(), writing.created(), writing.today(), around.formId(), easy, easyPath,
+                around.signPageId());
         final ObjectNode made = this.content(content);
-        final JsonNode madeBefore = stored == null ? null : stored.get(MADE);
-        final StatementMerge.Result merged = this.merged(page, made, madeBefore);
+        final StatementMerge.Result merged = this.merged(page, made, writing.madeBefore());
         final ObjectNode pageContent = this.objectMapper.createObjectNode();
         pageContent.putArray(BlockJson.BLOCKS).addAll(merged.blocks());
         final Uni<UUID> saved = this.savedPage(page, slug, pageContent, easy);
         return saved.call(this::inFooter)
-                .call(id -> this.rememberMade(id, made, merged, madeBefore, given, created, today, around.formId()));
-    }
-
-    /** What was made, as it is now saved — kept for the next time, beside the answers. */
-    private Uni<Void> rememberMade(final UUID pageId, final ObjectNode made, final StatementMerge.Result merged, final JsonNode madeBefore,
-                                   final StatementDto given, final LocalDate created, final LocalDate today, final UUID formId) {
-        final Uni<ArrayNode> kept = this.madeAsSaved(pageId, made, merged, madeBefore);
-        return kept.flatMap(madeNow -> this.remember(given, created, today, pageId, formId, madeNow)).replaceWithVoid();
+                .call(id -> {
+                    // what was made, as it is now saved — kept for the next time, beside the answers
+                    final Uni<ArrayNode> kept = this.madeAsSaved(id, made, merged, writing.madeBefore());
+                    return kept.flatMap(madeNow -> this.remember(writing, id, around.formId(), madeNow));
+                });
     }
 
     /** What was kept of the statement made before (see remember): when it was first made, its page and its form — or "today, none, none". */
@@ -518,10 +523,10 @@ public class StatementService {
         return blocks;
     }
 
-    private Uni<Void> remember(final StatementDto given, final LocalDate created, final LocalDate reviewed, final UUID pageId,
-                               final UUID formId, final ArrayNode made) {
+    private Uni<Void> remember(final Writing writing, final UUID pageId, final UUID formId, final ArrayNode made) {
+        final StatementDto given = writing.given();
         final StatementDto kept = new StatementDto(given.organisation().strip(), given.status(),
-                given.contactName(), given.phone(), given.email(), given.barriers(), created, reviewed, pageId);
+                given.contactName(), given.phone(), given.email(), given.barriers(), writing.created(), writing.today(), pageId);
         final ObjectNode value = this.objectMapper.valueToTree(kept);
         value.set(MADE, made);
         if (formId != null) {
