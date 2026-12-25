@@ -135,6 +135,9 @@ class TemplateUploadTest {
         this.refused(this.withSite(site -> this.first(site, "pages").put("slug", "Über uns")), BAD);
         this.refused(this.withSite(site -> this.first(site, "pages").put("title", " ")), BAD);
         this.refused(this.withSite(site -> this.first(site, "pages").put("template", "../../etc")), BAD);
+        // named like a page template of CaYu, but there is none of that name
+        this.refused(this.withSite(site -> this.first(site, "pages").put("template", "gibtesnicht")), BAD);
+        this.refused(this.withSite(site -> this.first(site, "pages").put("type", "NEWS")), BAD);
         this.refused(this.withSite(this::samePageTwice), BAD);
         this.refused(this.withSite(site -> site.put("home", "gibt-es-nicht")), BAD);
         this.refused(this.withSite(site -> this.firstBlock(site).put("type", "script")), BAD);

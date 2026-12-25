@@ -9,6 +9,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
@@ -60,11 +61,16 @@ public class TemplateEditing {
         final Uni<List<PageSummaryDto>> pages = this.pageService.findAll(null);
         return pages.flatMap(found -> {
             final Uni<String> kept = found.isEmpty() ? Uni.createFrom().nullItem() : this.kept(backupName);
-            return kept.flatMap(keptKey -> this.formService.findAll()
-                    .flatMap(forms -> this.emptied(found, forms))
-                    .flatMap(ignored -> this.applied(key, template))
-                    .map(applied -> new Opened(keptKey, applied)));
+            return kept.flatMap(keptKey -> this.replaced(found, key, template).map(applied -> new Opened(keptKey, applied)));
         }).invoke(opened -> Log.infof("site template %s opened to work on, website kept as %s", key, opened.kept()));
+    }
+
+    /** The website emptied and filled from the template in one transaction: with a faulty template it stays as it was, never empty. */
+    @WithTransaction
+    Uni<SiteTemplateService.Applied> replaced(final List<PageSummaryDto> pages, final String key, final JsonNode template) {
+        final Uni<List<FormDto>> forms = this.formService.findAll();
+        return forms.flatMap(found -> this.emptied(pages, found))
+                .chain(() -> this.applied(key, template));
     }
 
     /** The website as it is: into its own template, else into a new one. */

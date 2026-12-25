@@ -8,6 +8,7 @@ import tools.jackson.core.JacksonException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -198,12 +199,22 @@ public class TemplateContent {
         return set;
     }
 
-    /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */
     /** The kind of a page in a template — a page if it says none. */
     static PageType pageType(final JsonNode page) {
-        return PageType.valueOf(page.path(TemplateJson.TYPE).asString(PageType.PAGE.name()));
+        return PageType.valueOf(pageTypeName(page));
     }
 
+    /** Whether CaYu knows the kind the page says (a template from somebody else can say anything). */
+    static boolean hasKnownPageType(final JsonNode page) {
+        final String name = pageTypeName(page);
+        return Arrays.stream(PageType.values()).anyMatch(type -> type.name().equals(name));
+    }
+
+    private static String pageTypeName(final JsonNode page) {
+        return page.path(TemplateJson.TYPE).asString(PageType.PAGE.name());
+    }
+
+    /** {@code $date:+21} → the day 21 days after {@code today}, {@code $date:+21:fri} → the first Friday from then; else unchanged. */
     static String dayFrom(final String token, final LocalDate today) {
         // the parts of a DATE
         // how many days later: 21

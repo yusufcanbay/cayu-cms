@@ -1,5 +1,9 @@
 package de.cayu.cms.core.sitetemplate;
 
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -64,6 +68,7 @@ class SiteTemplateTest {
         }
     }
 
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
     /** The posts of the demo template. */
     private static final int DEMO_POSTS = 3;
 
@@ -787,6 +792,41 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
         given().when().delete("/api/admin/site-templates/" + backup).then().statusCode(204);
         this.emptied();
+    }
+
+    /** A template can be damaged on the server after it was checked: its last page fails, when everything before it is already made. */
+    @Test
+    void aFaultyTemplateOpenedLeavesTheWebsiteAsItWas() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        final Map<String, String> basics = Map.of("name", "Praxis Dr. Sonne", "street", "Lindenweg 3", "postalCode", "12345",
+                "city", "Musterstadt", "phone", "030 123456", "email", "praxis@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        final String faulty = given().contentType(ContentType.JSON).body(Map.of("name", "Kaputte Vorlage"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final java.nio.file.Path file = this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + faulty + "/site.json");
+        final ObjectNode site = (ObjectNode) JSON.readTree(Files.readString(file));
+        final ArrayNode templatePages = (ArrayNode) site.get("pages");
+        ((ObjectNode) templatePages.get(templatePages.size() - 1)).put("template", "gibtesnicht");
+        // the website belongs to the collection again: opening the faulty one does not bring that up to date first
+        this.emptied();
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/praxis/apply").then().statusCode(200);
+        Files.writeString(file, JSON.writeValueAsString(site));
+
+        final List<String> state = List.of("/api/admin/pages", "/api/admin/forms", "/api/admin/menus/MAIN", "/api/admin/settings/home-page",
+                "/api/admin/settings/site", "/api/admin/addresses");
+        final List<String> before = state.stream().map(this::answer).toList();
+        given().contentType(ContentType.JSON).body(Map.of("backupName", "Sicherung davor"))
+                .when().post("/api/admin/site-templates/" + faulty + "/edit").then().statusCode(400).body("code", is("page.templateNotFound"));
+        assertThat(state.stream().map(this::answer).toList()).isEqualTo(before);
+
+        final String backup = given().when().get("/api/admin/site-templates").then().extract().path("templates.find { it.name == 'Sicherung davor' }.key");
+        List.of(faulty, backup).forEach(key -> given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204));
+        this.emptied();
+    }
+
+    private String answer(final String path) {
+        return given().when().get(path).then().statusCode(200).extract().asString();
     }
 
     @Test

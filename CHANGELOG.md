@@ -23,6 +23,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   in der Rückfrage vor dem Import.
 - Import: Fehlte auf dem Server die Datei eines einzigen Bildes, ließ sich der ganze Export nicht mehr einspielen, auch nicht die
   automatische Sicherung. Jetzt kommt alles andere herein, und die Verwaltung sagt, wie viele Bilder oder Dateien fehlen.
+- „Vorlage bearbeiten“: Ist die Vorlage fehlerhaft, bleibt die Website, wie sie war. Bisher wurde sie zuerst geleert und blieb dann
+  leer. Eine hochgeladene Vorlage (ZIP) wird außerdem genauer geprüft: Unbekannte Seitenarten und Seitenvorlagen fallen schon
+  beim Hochladen auf.
 
 ## 0.3.0 — 23.12.2026
 

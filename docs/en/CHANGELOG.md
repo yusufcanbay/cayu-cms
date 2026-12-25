@@ -23,6 +23,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   waiting lists. Only a date that is missing in the file is deleted with its registrations. The question before the import says so.
 - Import: if the file of a single picture was missing on the server, the whole export could not be brought back, not even the
   automatic backup. Now everything else comes in, and the admin says how many pictures or files are missing.
+- "Edit template": if the template is faulty, the website stays as it was. Until now it was emptied first and then stayed empty. An
+  uploaded template (ZIP) is also checked more closely: unknown kinds of pages and unknown page templates are noticed while
+  uploading.
 
 ## 0.3.0 — 2026-12-23
 

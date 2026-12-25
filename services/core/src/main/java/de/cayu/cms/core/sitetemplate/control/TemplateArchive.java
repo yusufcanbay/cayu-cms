@@ -52,6 +52,7 @@ import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.sitetemplate.boundary.TemplateSaveDto;
+import de.cayu.cms.core.template.control.BuiltInTemplates;
 
 /**
  * A website template as a ZIP — to take it from one CaYu to another: {@code site.json} and its photos side by side.
@@ -82,8 +83,6 @@ public class TemplateArchive {
     private static final Pattern NAME = Pattern.compile("^[^\\r\\n\\[\\]<>]{1," + TemplateSaveDto.MAX_NAME + "}$");
     /** An example value for a placeholder: like NAME, but up to 200 characters and possibly empty. */
     private static final Pattern EXAMPLE = Pattern.compile("^[^\\r\\n\\[\\]<>]{0,200}$");
-    /** A page template that comes with CaYu: 1 to 30 small letters. "kontakt" ✓, "mein-template" ✗. */
-    private static final Pattern BUILT_IN_PAGE_TEMPLATE = Pattern.compile("^[a-z]{1,30}$");
     /** Most entries in an uploaded ZIP — site.json, photos and notes; checked before anything is read. */
     static final int MAX_ENTRIES = 100;
     /** Longest file name of a downloaded template, from its name. */
@@ -100,6 +99,9 @@ public class TemplateArchive {
 
     @Inject
     TemplateContent templateContent;
+
+    @Inject
+    BuiltInTemplates builtInTemplates;
 
     @Inject
     ComponentRegistry componentRegistry;
@@ -343,7 +345,11 @@ public class TemplateArchive {
                     || page.path(TemplateJson.TITLE).asString("").isBlank()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
-            if (page.hasNonNull(TemplateJson.TEMPLATE) && !BUILT_IN_PAGE_TEMPLATE.matcher(page.path(TemplateJson.TEMPLATE).asString()).matches()) {
+            if (!TemplateContent.hasKnownPageType(page)) {
+                throw ApiErrors.badRequest(BAD_ZIP);
+            }
+            // only the page templates that come with CaYu: an own one of another website is not here
+            if (page.hasNonNull(TemplateJson.TEMPLATE) && this.builtInTemplates.find(page.path(TemplateJson.TEMPLATE).asString()).isEmpty()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
             for (final JsonNode block : page.path(BlockJson.BLOCKS)) {
