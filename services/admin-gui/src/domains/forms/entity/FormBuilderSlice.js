@@ -2,19 +2,21 @@ import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { siteViews, isEasy } from '../../../shared/utils/views.js';
 import { FIELD_TYPE } from '../../../shared/contracts.js';
 import { openFormBuilder, removeForm, saveFormDraft } from '../control/FormBuilderRequests.js';
-import { CONSENT_ID, changeType, consentStep, findField, move, newField, nextId, removeField } from './FormModel.js';
+import { CONSENT_ID, changeType, consentStep, dropBrokenConditions, findField, move, newField, nextId, removeField } from './FormModel.js';
 import { FORM, STEP, activeStep, clampMaxLength, putText, selectionInStep, textHolder } from './FormBuilder.js';
 
 /**
  * The form builder: the form as edited (draft, saved as a whole), the language whose texts are edited (view), the step
- * shown, what is chosen (a field id, FORM or STEP), dirty: changed since it was last sent to the server, message: key, error: errorInfo.
+ * shown, what is chosen (a field id, FORM or STEP), dirty: changed since it was last sent to the server, alwaysShown: ids of the
+ * fields that lost their condition with the last change (it no longer fitted), message: key, error: errorInfo.
  */
-const initialState = { loading: true, form: null, view: null, activeStepId: null, selected: FORM, dirty: false, saving: false, message: null,
-    error: null };
+const initialState = { loading: true, form: null, view: null, activeStepId: null, selected: FORM, dirty: false, saving: false, alwaysShown: [],
+    message: null, error: null };
 
-/** Every change of the form goes through here: marks it as changed. */
+/** Every change of the form goes through here: marks it as changed and drops conditions that no longer fit. */
 const edit = (change) => (state, action) => {
     change(state.form.definition, action.payload, state);
+    state.alwaysShown = dropBrokenConditions(state.form.definition);
     state.dirty = true;
     state.message = null;
 };
@@ -46,7 +48,7 @@ const formBuilderSlice = createSlice({
             definition.steps.push({ id, title: { [state.view]: title }, fields: [] });
             Object.assign(state, { activeStepId: id, selected: STEP });
         }),
-        /** The step shown deleted, with its fields (and every condition looking at them). */
+        /** The step shown deleted, with its fields. */
         stepRemoved: edit((definition, _, state) => {
             const step = activeStep(definition, state.activeStepId);
             step.fields.map(field => field.id).forEach(id => removeField(definition, id));

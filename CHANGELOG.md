@@ -66,6 +66,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Menü und Formulare: Wer die Seite verlässt, ohne zu speichern, wird jetzt vorher gefragt. Bisher waren die Änderungen ohne Rückfrage weg.
   Was Sie noch tippen, während gespeichert wird, bleibt stehen, auch beim eigenen CSS. Weitere Ziele und die Adresse für Antworten
   gehen nicht mehr verloren, wenn Sie zwischendurch ein Feld ansehen.
+- Formulare: Eine Bedingung „Nur wenn …“, die nicht mehr passt, wird jetzt entfernt, und der Formular-Baukasten sagt, welches Feld nun
+  immer sichtbar ist. Das passiert zum Beispiel, wenn Sie die Antwort löschen, auf die sie schaut, oder das Feld weiter nach oben
+  schieben. Bisher ließ sich das Formular dann nicht speichern, und manche Feld-Einstellungen zeigten nur eine Fehlermeldung.
 
 ## 0.3.0 — 23.12.2026
 

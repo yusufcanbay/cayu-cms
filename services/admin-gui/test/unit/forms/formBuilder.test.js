@@ -234,6 +234,69 @@ describe('FormBuilderSlice', () => {
     });
 });
 
+describe('a condition that no longer fits', () => {
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        await openTheForm();
+    });
+
+    const condition = () => findField(draft(), 'feld-3').condition;
+
+    it.each([
+        ['its answer deleted', () => optionRemoved({ id: 'feld-1', index: 0 })],
+        ['its choice made a text', () => fieldTypeChanged({ id: 'feld-1', type: 'text' })],
+        ['its choice made a note', () => fieldTypeChanged({ id: 'feld-1', type: 'note' })],
+        ['its choice deleted', () => fieldRemoved({ id: 'feld-1' })],
+        ['its step moved before the choice', () => stepMoved({ from: 1, to: 0 })],
+    ])('goes and says so: %s', (_, change) => {
+        store.dispatch(change());
+        expect(condition()).toBeUndefined();
+        expect(builder().alwaysShown).toEqual(['feld-3']);
+
+        // said until the next change
+        store.dispatch(formChanged({ key: 'name', value: 'Neu' }));
+        expect(builder().alwaysShown).toEqual([]);
+    });
+
+    it('goesWhenTheFieldMovesAboveItsChoice', () => {
+        store.dispatch(fieldMovedToStep({ id: 'feld-3', stepId: 's1' }));
+        expect(condition()).toBeDefined();
+        // right below the choice it still fits, above it not
+        store.dispatch(fieldMoved({ stepId: 's1', from: 2, to: 1 }));
+        expect(condition()).toBeDefined();
+        store.dispatch(fieldMoved({ stepId: 's1', from: 1, to: 0 }));
+        expect(condition()).toBeUndefined();
+        expect(builder().alwaysShown).toEqual(['feld-3']);
+    });
+
+    it('staysWhenAnotherAnswerIsDeletedAndLosesOnlyThatOne', () => {
+        store.dispatch(optionRemoved({ id: 'feld-1', index: 1 }));
+        expect(condition()).toEqual({ field: 'feld-1', type: 'equals', value: 'option-1' });
+
+        store.dispatch(optionAdded({ id: 'feld-1' }));
+        const values = findField(draft(), 'feld-1').options.map(option => option.value);
+        store.dispatch(conditionChanged({ id: 'feld-3', condition: { field: 'feld-1', type: 'in', values } }));
+        store.dispatch(optionRemoved({ id: 'feld-1', index: 0 }));
+        expect(condition().values).toEqual([values[1]]);
+        expect(builder().alwaysShown).toEqual([]);
+
+        store.dispatch(optionAdded({ id: 'feld-1' }));
+        store.dispatch(optionRemoved({ id: 'feld-1', index: 0 }));
+        expect(condition()).toBeUndefined();
+    });
+
+    it('staysWhileItsAnswersAreStillBeingChosen', () => {
+        store.dispatch(conditionChanged({ id: 'feld-3', condition: { field: 'feld-1', type: 'in', values: [] } }));
+        expect(condition()).toEqual({ field: 'feld-1', type: 'in', values: [] });
+    });
+
+    it('filledOrEmptyStaysWhenAChoiceBecomesAText', () => {
+        store.dispatch(conditionChanged({ id: 'feld-3', condition: { field: 'feld-1', type: 'filled' } }));
+        store.dispatch(fieldTypeChanged({ id: 'feld-1', type: 'text' }));
+        expect(condition()).toEqual({ field: 'feld-1', type: 'filled' });
+    });
+});
+
 describe('FormBuilderRequests', () => {
     beforeEach(async () => {
         vi.clearAllMocks();

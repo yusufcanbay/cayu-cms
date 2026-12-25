@@ -20,6 +20,8 @@ export const PALETTE_TYPES = FIELD_TYPES.filter(type => type !== FIELD_TYPE.CONS
 export const consentStep = (definition) => definition.steps.find(step => step.fields.some(isConsent)) ?? null;
 /** The kinds a field can be changed into: the consent stays what it is, no other field becomes it (its id is fixed). */
 export const changeableTypes = (field) => (isConsent(field) ? [FIELD_TYPE.CONSENT] : FIELD_TYPES.filter(type => type !== FIELD_TYPE.CONSENT));
+/** The kinds of field the browser can fill in from what it knows (name, mail …). */
+export const AUTOFILL_TYPES = [FIELD_TYPE.TEXT, FIELD_TYPE.EMAIL, FIELD_TYPE.PHONE, FIELD_TYPE.DATE];
 export const CONDITION_TYPES = Object.values(CONDITION);
 
 /** The older shape {fields: [...]} as one step, so the builder always works with steps. */
@@ -90,9 +92,15 @@ export function changeType(field, type) {
     } else {
         delete field.maxLength;
     }
+    if (type !== FIELD_TYPE.CHECKBOX) {
+        delete field.linkPageId;
+        delete field.linkLabel;
+    }
+    if (!AUTOFILL_TYPES.includes(type)) {
+        delete field.autocomplete;
+    }
     if (!hasAnswer(field)) {
         delete field.required;
-        delete field.autocomplete;
     } else if (field.required === undefined) {
         field.required = false;
     }
@@ -108,15 +116,10 @@ export function move(items, from, to) {
     return true;
 }
 
-/** Removes a field — and every condition that looked at it (it would point nowhere). */
+/** Removes a field; conditions that looked at it go with dropBrokenConditions. */
 export function removeField(definition, id) {
     for (const step of definition.steps) {
         step.fields = step.fields.filter(field => field.id !== id);
-        step.fields.forEach(field => {
-            if (field.condition?.field === id) {
-                delete field.condition;
-            }
-        });
     }
 }
 
@@ -138,6 +141,42 @@ export function conditionTargets(definition, fieldId) {
         }
     }
     return groups;
+}
+
+/** Whether a condition still fits the field it looks at (trigger: null when that is gone or no longer stands before). */
+function fits(condition, trigger) {
+    if (!trigger || !conditionTypesFor(trigger).includes(condition.type)) {
+        return false;
+    }
+    if (condition.type === CONDITION.EQUALS) {
+        return trigger.options.some(option => option.value === condition.value);
+    }
+    return true;
+}
+
+/** Takes answers that are gone out of "is one of"; false when none is left (none ticked yet is fine: still being chosen). */
+function keepsAnswers(condition, trigger) {
+    if (condition.type !== CONDITION.IN || !condition.values?.length) {
+        return true;
+    }
+    condition.values = condition.values.filter(value => trigger.options.some(option => option.value === value));
+    return condition.values.length > 0;
+}
+
+/**
+ * Removes the conditions that no longer fit after a change — their field deleted, moved behind or of another type, their
+ * answer deleted; the server would refuse the form. Returns the ids of the fields that are now always shown.
+ */
+export function dropBrokenConditions(definition) {
+    const broken = allFields(definition).filter(field => field.condition).filter(({ id, condition }) => {
+        const targets = conditionTargets(definition, id).flatMap(group => group.fields);
+        const trigger = targets.find(target => target.id === condition.field) ?? null;
+        return !fits(condition, trigger) || !keepsAnswers(condition, trigger);
+    });
+    broken.forEach(field => {
+        delete field.condition;
+    });
+    return broken.map(field => field.id);
 }
 
 /** Conditions that make sense for the answer of a field: choices compare values, everything else filled/empty. */

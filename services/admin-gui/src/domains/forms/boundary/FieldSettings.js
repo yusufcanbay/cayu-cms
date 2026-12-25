@@ -8,15 +8,12 @@ import { baseLanguage, publicPath } from '../../../shared/utils/views.js';
 import store from '../../../store/Store.js';
 import { AUTOCOMPLETE, FIELD_TYPE } from '../../../shared/contracts.js';
 import { MAX_LENGTH_LIMIT, MIN_LENGTH, anyText, placeOf, textIn } from '../entity/FormBuilder.js';
-import { changeableTypes, findField, hasAnswer, isConsent } from '../entity/FormModel.js';
+import { AUTOFILL_TYPES, changeableTypes, findField, hasAnswer, isConsent } from '../entity/FormModel.js';
 import { WITH_MAX_LENGTH, autofillChosen, fieldMovedToStep, fieldRemoved, fieldTypeChanged, linkPageChosen, maxLengthChanged, optionAdded,
     optionRemoved, requiredChanged, textChanged, fieldMoved } from '../entity/FormBuilderSlice.js';
 import { pageOptions, viewTag } from './BuilderParts.js';
 import { fieldVisibility } from './FieldVisibility.js';
 import '../../../shared/components/RichTextField.js';
-
-/** The kinds of field the browser can fill in from what it knows (name, mail …). */
-const AUTOFILL_TYPES = [FIELD_TYPE.TEXT, FIELD_TYPE.EMAIL, FIELD_TYPE.PHONE, FIELD_TYPE.DATE];
 
 /**
  * <cayu-field-settings>: the settings of the chosen field — texts, type, required, autofill, length, answers of a

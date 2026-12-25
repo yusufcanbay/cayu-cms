@@ -304,6 +304,36 @@ test('oneFormServesSeveralPurposesTheTargetChosenBelowTheFormInThePage', async (
     }
 });
 
+test('aConditionThatNoLongerFitsGoesAndTheFormCanStillBeSaved', async ({ page, request }) => {
+    const form = await createForm({ name: `E2E Bedingung ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
+        definition: { steps: [{ id: 's1', fields: [
+            { id: 'anliegen', type: 'select', label: { de: 'Anliegen' }, options: [{ value: 'termin', label: { de: 'Termin' } }, { value: 'frage', label: { de: 'Frage' } }] },
+            { id: 'tag', type: 'date', label: { de: 'Wunschtag' }, condition: { field: 'anliegen', type: 'equals', value: 'termin' } }] }] } });
+    const settings = page.getByRole('complementary', { name: 'Einstellungen' });
+    const fields = page.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('listitem');
+
+    try {
+        await page.goto(`/admin/forms/${form.id}`);
+        await expect(fields.nth(1)).toContainText('Nur wenn Anliegen ist Termin');
+        // the choice the date looks at becomes a text field
+        await fields.first().click();
+        await settings.getByLabel('Art', { exact: true }).selectOption({ label: 'Text' });
+        await expect(page.getByRole('status').filter({ hasText: 'Jetzt immer sichtbar: Wunschtag.' })).toBeVisible();
+        await expect(fields.nth(1)).not.toContainText('Nur wenn');
+        expect(await violations(page)).toEqual([]);
+
+        // its settings open as usual, and the server takes the form
+        await fields.nth(1).click();
+        await expect(settings.getByLabel('Immer sichtbar')).toBeChecked();
+        await page.getByRole('button', { name: 'Speichern' }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Das Formular ist gespeichert' })).toBeVisible();
+        const saved = await (await request.get(`/api/admin/forms/${form.id}`)).json();
+        expect(saved.definition.steps[0].fields.map(field => [field.type, field.condition])).toEqual([['text', undefined], ['date', undefined]]);
+    } finally {
+        await deleteForm(form.id);
+    }
+});
+
 test('leavingTheBuilderWithChangesNotSavedAsksFirst', async ({ page }) => {
     const form = await createForm({ name: `E2E Verlassen ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
         definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Ihr Name' } }] } });

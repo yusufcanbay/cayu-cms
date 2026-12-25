@@ -1961,6 +1961,7 @@ export default {
             visibility:      'Sichtbarkeit',
             alwaysVisible:   'Immer sichtbar',
             onlyWhen:        'Nur wenn …',
+            conditionsGone:  'Die Bedingung „Nur wenn …“ passte nicht mehr und ist entfernt. Jetzt immer sichtbar: {{fields}}.',
             noConditionFields: 'Bedingungen können nur auf Felder davor schauen — dieses Feld steht ganz oben.',
             conditionField:  'Feld',
             conditionType:   'Bedingung',

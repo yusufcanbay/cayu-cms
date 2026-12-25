@@ -8,7 +8,7 @@ import { openDelivery, openTargets } from '../control/DeliveryRequests.js';
 import { openFormBuilder, saveFormDraft } from '../control/FormBuilderRequests.js';
 import { hasUnsavedDelivery } from '../entity/Delivery.js';
 import { FORM, activeStep, anyText, saveErrorKey } from '../entity/FormBuilder.js';
-import { PALETTE_TYPES, findField, hasConsent } from '../entity/FormModel.js';
+import { PALETTE_TYPES, findField, hasAnswer, hasConsent } from '../entity/FormModel.js';
 import { consentChosen, fieldAdded, formChanged, partChosen, stepAdded, stepChosen, stepMoved, viewChosen } from '../entity/FormBuilderSlice.js';
 import { ColumnResizer } from './ColumnResizer.js';
 import './FormPreview.js';
@@ -199,6 +199,22 @@ class FormBuilderPage extends BaseElement {
         return text ? html`<div class="pf-banner pf-banner--error pf-builder__error" role="alert">${text}</div>` : '';
     }
 
+    /** The label of a field; a note has formatted text instead, so its kind. */
+    _fieldName(field) {
+        const label = hasAnswer(field) ? this._anyText(field.label) : '';
+        return label || get(`forms.types.${field.type}`);
+    }
+
+    /** Conditions that went with the last change: said, else a field would be shown to everybody unnoticed. */
+    _conditionsGone() {
+        const { alwaysShown, form } = this.state;
+        if (!alwaysShown.length) {
+            return '';
+        }
+        const names = alwaysShown.map(id => this._fieldName(findField(form.definition, id)));
+        return html`<div class="pf-banner pf-banner--info pf-builder__error">${get('forms.builder.conditionsGone', { fields: names.join(', ') })}</div>`;
+    }
+
     _status() {
         const { dirty, message } = this.state;
         if (dirty) {
@@ -264,6 +280,7 @@ class FormBuilderPage extends BaseElement {
             <div class="pf-builder">
                 ${this._header()}
                 ${this._error()}
+                <div role="status">${this._conditionsGone()}</div>
                 ${this._steps()}
                 <div class="pf-wysiwyg">
                     <div class="pf-wysiwyg__palette" role="group" aria-labelledby="cayu-fb-palette">

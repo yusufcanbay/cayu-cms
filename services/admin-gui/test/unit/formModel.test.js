@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PALETTE_TYPES, answerCount, changeType, changeableTypes, conditionTargets, consentStep, conditionTypesFor, hasConsent, move, newCondition, newField, normalize,
-    removeField }
+import { PALETTE_TYPES, answerCount, changeType, changeableTypes, conditionTargets, consentStep, conditionTypesFor, dropBrokenConditions, hasConsent, move,
+    newCondition, newField, normalize, removeField }
     from '../../src/domains/forms/entity/FormModel.js';
 
 const definition = () => normalize({ steps: [
@@ -49,7 +49,20 @@ describe('FormModel', () => {
         const form = definition();
         removeField(form, 'topic');
         expect(form.steps[0].fields.map(field => field.id)).toEqual(['info', 'date']);
+        expect(dropBrokenConditions(form)).toEqual(['date']);
         expect(form.steps[0].fields[1].condition).toBeUndefined();
+    });
+
+    it('dropsTheLinkAndTheAutofillTheNewTypeDoesNotHave', () => {
+        const checkbox = { id: 'terms', type: 'checkbox', label: {}, linkPageId: 'p1', linkLabel: { de: 'Bedingungen' } };
+        changeType(checkbox, 'text');
+        expect(checkbox).toEqual({ id: 'terms', type: 'text', label: {}, required: false, maxLength: 200 });
+
+        const mail = { id: 'mail', type: 'email', label: {}, autocomplete: 'email' };
+        changeType(mail, 'text');
+        expect(mail.autocomplete).toBe('email');
+        changeType(mail, 'checkbox');
+        expect(mail.autocomplete).toBeUndefined();
     });
 
     it('movesWithinBoundsAndCountsAnswers', () => {
