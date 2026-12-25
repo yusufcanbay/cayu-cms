@@ -115,6 +115,7 @@ public class PageAdminResource {
 
     /** Ids of the pages that link to this one — shown before deleting it. */
     @GET
+    @InArea
     @Path("/{id}/linked-from")
     public Uni<List<UUID>> getLinkedFrom(@PathParam("id") final UUID id) {
         return this.pageService.findLinkingTo(id);
@@ -122,6 +123,7 @@ public class PageAdminResource {
 
     /** Whether the footer leads to this page (a link or a legal page of it) — shown before deleting it, like the pages above. */
     @GET
+    @InArea
     @Path("/{id}/in-footer")
     public Uni<Boolean> getInFooter(@PathParam("id") final UUID id) {
         return this.footerService.linksTo(id);

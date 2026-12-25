@@ -19,6 +19,8 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.area.boundary.InArea;
+import de.cayu.cms.core.area.control.Area;
+import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
@@ -41,6 +43,9 @@ public class ReviewAdminResource {
     ReviewMail reviewMail;
 
     @Inject
+    AreaService areaService;
+
+    @Inject
     SecurityIdentity identity;
 
     /** A refusal: why (shown at the page and mailed to who handed it in). */
@@ -56,9 +61,11 @@ public class ReviewAdminResource {
         }
     }
 
+    /** The waiting pages the person asking may change. */
     @GET
     public Uni<ReviewOverviewDto> overview() {
-        return this.reviewService.overview(this.identity);
+        final Uni<Area> area = this.areaService.of(this.identity);
+        return area.flatMap(found -> this.reviewService.overview(this.identity).map(overview -> overview.in(found)));
     }
 
     @GET

@@ -18,6 +18,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   approval. Now only people who may approve change them. The editorial team can still prepare a new address for a draft.
 - Forms: when the editorial team makes a page from an own page template, it no longer takes over a target an admin had chosen for
   the form. The answers then go to the recipient of the form until an admin chooses a target.
+- People with areas now see only their own pages in the accessibility hints and among the pages waiting for review, too.
 
 ## 0.3.0 — 2026-12-23
 

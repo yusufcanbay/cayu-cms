@@ -18,9 +18,12 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
+import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.area.boundary.InArea;
+import de.cayu.cms.core.area.control.Area;
+import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.accessibility.control.AccessibilityHint;
 import de.cayu.cms.core.accessibility.control.AccessibilityService;
 import de.cayu.cms.core.accessibility.control.AccessibilityWords;
@@ -46,9 +49,18 @@ public class AccessibilityAdminResource {
     @Inject
     AccessibilityWords accessibilityWords;
 
+    @Inject
+    AreaService areaService;
+
+    @Inject
+    SecurityIdentity identity;
+
+    /** The hints of every page the person asking may change. */
     @GET
     public Uni<List<PageHintsDto>> getForSite() {
-        return this.accessibilityService.forSite();
+        final Uni<Area> area = this.areaService.of(this.identity);
+        return area.flatMap(found -> this.accessibilityService.forSite()
+                .map(pages -> pages.stream().filter(page -> found.contains(page.pageId())).toList()));
     }
 
     @GET

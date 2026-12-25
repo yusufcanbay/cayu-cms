@@ -140,6 +140,42 @@ class AreaTest {
         given().when().get(PAGES + outside).then().statusCode(200);
     }
 
+    /** What only reads keeps to the area as well: hints, waiting reviews and where a page is linked from. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void editorWithAnAreaReadsOnlyAboutItsPages() throws Throwable {
+        this.person(EDITOR, "Bereich Redaktion");
+        final UUID top = this.page("bereich-lesen");
+        final UUID outside = this.page("bereich-lesen-aussen");
+        this.handedIn(top);
+        this.handedIn(outside);
+        final UUID editor = UUID.fromString(EDITOR);
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setAreas(editor, Set.of(top), null));
+        try {
+            given().when().get("/api/admin/accessibility").then().statusCode(200).body("pageId", hasItem(top.toString())).body("pageId", not(hasItem(outside.toString())));
+            given().when().get("/api/admin/review").then().statusCode(200).body("waiting", contains(top.toString()));
+            for (final String part : List.of("/linked-from", "/in-footer")) {
+                given().when().get(PAGES + top + part).then().statusCode(200);
+                given().when().get(PAGES + outside + part).then().statusCode(403).body(CODE, is("area.outside"));
+            }
+        } finally {
+            VertxContextSupport.subscribeAndAwait(() -> this.userService.setAreas(editor, Set.of(), null));
+        }
+        // the whole website: everything
+        given().when().get("/api/admin/accessibility").then().statusCode(200).body("pageId", hasItem(outside.toString()));
+        given().when().get("/api/admin/review").then().statusCode(200).body("waiting", hasItem(outside.toString()));
+        for (final UUID page : List.of(top, outside)) {
+            given().when().delete(PAGES + page).then().statusCode(204);
+        }
+    }
+
+    /** The page waits for review, handed in by the person of this test. */
+    private void handedIn(final UUID page) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> Panache.getSession()
+                .flatMap(session -> session.createNativeQuery("INSERT INTO page_review (page_id, submitted_by, submitted_at) VALUES (?1, CAST(?2 AS uuid), now())")
+                        .setParameter(1, page).setParameter(2, EDITOR).executeUpdate())));
+    }
+
     private Map<String, Object> newPage(final String slug, final String type, final UUID areaPage) {
         return Map.of("type", type, "translations", Map.of("de", Map.of("slug", slug, "title", slug)), "areaPage", areaPage.toString());
     }
