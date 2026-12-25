@@ -189,23 +189,28 @@ public class PageService {
                     }
                 })
                 .call(page -> this.targetsByAdminsOnly(page.getContent(), dto.content()))
-                .call(page -> {
-                    final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(dto.content());
-                    return extensions.flatMap(found -> this.checkTranslations(page.getType(), dto.translations(), page.getId(),
-                                page.getTranslations().keySet())
-                        .invoke(languages -> {
-                            final JsonNode content = this.contentValidator.validate(dto.content(), page.getContent(),
-                                    this.editableViews(languages, page), found);
-                            this.applyTranslations(page, dto.translations());
-                            page.setContent(content);
-                            if (dto.postDate() != null && page.getType() == PageType.POST) {
-                                page.setPostDate(dto.postDate());
-                            }
-                        }));
-                })
+                .call(page -> this.change(page, dto))
                 .call(page -> this.snapshot(page, RevisionReason.SAVED, AuditAction.UPDATED))
                 .invoke(_ -> Log.infof("page %s updated", id))
                 .flatMap(this::toDto);
+    }
+
+    /** The new texts and blocks on the page, once they are checked. */
+    private Uni<Void> change(final Page page, final PageUpdateDto dto) {
+        final Set<String> existing = page.getTranslations().keySet();
+        final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(dto.content());
+        return extensions.flatMap(found -> this.checkTranslations(page.getType(), dto.translations(), page.getId(), existing)
+                        .invoke(languages -> this.apply(page, dto, this.editableViews(languages, page), found)))
+                .replaceWithVoid();
+    }
+
+    private void apply(final Page page, final PageUpdateDto dto, final Set<String> views, final Map<String, ComponentSchema> extensions) {
+        final JsonNode content = this.contentValidator.validate(dto.content(), page.getContent(), views, extensions);
+        this.applyTranslations(page, dto.translations());
+        page.setContent(content);
+        if (dto.postDate() != null && page.getType() == PageType.POST) {
+            page.setPostDate(dto.postDate());
+        }
     }
 
     /** The blocks of programs next to CaYu, asked only when the content has one of theirs (else nobody is asked anything). */
