@@ -23,7 +23,13 @@
 .cayu-team__name,
 .cayu-post__title,
 .cayu-quote__text,
-.cayu-text-image__heading {
+.cayu-text-image__heading,
+.cayu-text > :is(h2, h3),
+.cayu-form__step-title,
+.cayu-events__title,
+.cayu-qr__title,
+.cayu-month caption,
+.cayu-footer__heading {
     font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
     font-weight: 400;
 }

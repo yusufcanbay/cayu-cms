@@ -1085,7 +1085,19 @@ button.cayu-languages__toggle {
     max-width: var(--cayu-text-width);
 }
 
-.cayu-image--full img {
+/* from edge to edge: without the margin browsers give a figure — only the caption keeps clear of the edge */
+.cayu-image--full {
+    margin-inline: 0;
+}
+
+.cayu-image--full .cayu-image__caption {
+    padding-inline: var(--pf-space-4);
+}
+
+/* no corners, no frame. Two classes, so it wins over the images of every theme */
+.cayu-image.cayu-image--full img {
+    padding: 0;
+    border: 0;
     border-radius: 0;
 }
 

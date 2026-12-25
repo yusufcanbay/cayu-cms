@@ -57,6 +57,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Öffnungszeiten: Die Fußzeile schreibt die Uhrzeiten jetzt wie der Baustein auf der Seite. Auf einer englischen Seite in den USA stand
   bisher unten „09:00“ und oben „9:00 AM“.
 - Kopf, der oben stehen bleibt: Er verdeckt nicht mehr die Stelle, zu der ein Link springt, und auch nicht das Bild neben einem langen Text.
+- Stile „Elegant“, „Sanft“ und „Freundlich“: Auch Zwischenüberschriften in Texten, Titel von Terminen und Formular-Schritten und die
+  Überschriften der Fußzeile haben jetzt die Schrift der übrigen Überschriften.
+- Ein Bild über die ganze Breite geht jetzt wirklich bis zum Rand und hat in keinem Stil mehr runde Ecken oder einen Rahmen.
 
 ## 0.3.0 — 23.12.2026
 

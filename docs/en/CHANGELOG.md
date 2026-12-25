@@ -55,6 +55,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Opening hours: the footer now writes the times like the block on the page. On an English page in the USA the bottom said “09:00” and the
   top “9:00 AM”.
 - Header that stays at the top: it no longer covers the place a link jumps to, nor the image beside a long text.
+- Styles “Elegant”, “Sanft” and “Freundlich”: subheadings in texts, titles of events and form steps and the headings of the footer now have the
+  font of the other headings too.
+- An image over the whole width now really reaches the edges and no longer has round corners or a frame in any style.
 
 ## 0.3.0 — 2026-12-23
 

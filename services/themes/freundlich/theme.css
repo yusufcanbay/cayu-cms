@@ -54,7 +54,13 @@
 .cayu-card__title,
 .cayu-team__name,
 .cayu-post__title,
-.cayu-text-image__heading {
+.cayu-text-image__heading,
+.cayu-text > :is(h2, h3),
+.cayu-form__step-title,
+.cayu-events__title,
+.cayu-qr__title,
+.cayu-month caption,
+.cayu-footer__heading {
     font-family: 'Nunito', system-ui, sans-serif;
     font-weight: 800;
 }
