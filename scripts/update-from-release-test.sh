@@ -129,6 +129,17 @@ update_works() {
     check "alle Inhalte da, jede Seite online" "$(nothing_lost "$work/$1.json")" yes
 }
 
+# The database now has the steps of the new version: the update after this one must work with them too
+next_update_works() {
+    local result=0
+    echo "Noch ein Update danach …"
+    "$CAYU/scripts/docker.sh" update --no-pull > "$work/update.log" 2>&1 || result=$?
+    [ "$result" = 0 ] || { grep -vE '^ *(Container|Network|Volume) ' "$work/update.log" || true; } | tail -"$LOG_LINES" >&2
+    check "auch das nächste Update klappt" "$result" 0
+    check "core bereit" "$(health)" healthy
+    check "alle Inhalte da, jede Seite online" "$(nothing_lost "$work/$1.json")" yes
+}
+
 update_goes_back() {
     local result=0
     echo "Update, das scheitert (ein Datenbank-Schritt) …"
@@ -150,6 +161,7 @@ if [ "$only" = schule ]; then
     browser=""
     old_version_with schule
     update_works schule
+    next_update_works schule
 else
     if [ -z "$only" ]; then
         scripts/update-from-release-test.sh "$old" --only schule > "$work/schule.log" 2>&1 &

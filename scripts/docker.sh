@@ -369,8 +369,10 @@ MERGED_LAST_VERSION=13
 merge_migrations() {
     local newest
     "${COMPOSE[@]}" up -d --wait db > /dev/null
+    # with the merged V1 (its checksum) nothing is to do, however many new steps (V2 …) came after it
     newest=$("${COMPOSE[@]}" exec -T db psql -U cayu -d cayu -Atc \
-        "SELECT coalesce(max(version::int), 0) FROM flyway_schema_history WHERE success" 2> /dev/null || echo 0)
+        "SELECT CASE WHEN bool_or(version = '1' AND checksum = $MERGED_V1_CHECKSUM) THEN 1 ELSE coalesce(max(version::int), 0) END
+         FROM flyway_schema_history WHERE success" 2> /dev/null || echo 0)
     # a new database (no list yet) or already merged
     if [ "$newest" -le 1 ]; then
         return 0
