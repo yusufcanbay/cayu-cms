@@ -1,10 +1,13 @@
 import { html, nothing, render } from '../../libs/lit-html.js';
+import { get } from '../../App.js';
+import { errorBanner } from './PageParts.js';
 
 let nextId = 0;
 
 /**
  * <cayu-secret-copy>: a secret or address to hand on (the key that signs a webhook, an invitation link) — read-only,
- * with a button that copies it and, if wanted, one that makes a new one. Light DOM.
+ * with a button that copies it and, if wanted, one that makes a new one. Light DOM. Where the browser does not let it copy (e.g. a
+ * server at home without HTTPS), it says so and selects the text to copy by hand.
  *
  * Properties: label, hint, value, copyLabel, renewLabel (no button without it), busy (the renew button waits).
  * Attribute control-id: the id of the field (else one of its own).
@@ -15,6 +18,7 @@ class SecretCopy extends HTMLElement {
         super();
         this._props = { label: '', hint: '', value: '', copyLabel: '', renewLabel: null, busy: false };
         this._id = `cayu-secret-${++nextId}`;
+        this._byHand = false;
     }
 
     connectedCallback() {
@@ -24,7 +28,19 @@ class SecretCopy extends HTMLElement {
     }
 
     async _copy() {
-        await navigator.clipboard?.writeText(this._props.value);
+        this._byHand = false;
+        try {
+            // without HTTPS the browser has no clipboard at all: then this throws as well
+            await navigator.clipboard.writeText(this._props.value);
+        } catch {
+            this._byHand = true;
+            this._render();
+            const input = this.querySelector('input');
+            input.focus();
+            input.select();
+            return;
+        }
+        this._render();
         this.dispatchEvent(new CustomEvent('copied', { bubbles: true }));
     }
 
@@ -39,6 +55,7 @@ class SecretCopy extends HTMLElement {
             <input id="${this._id}" class="pf-input cayu-form-delivery__secret" readonly .value="${value ?? ''}"
                 aria-describedby="${hint ? hintId : nothing}">
             ${hint ? html`<span class="pf-hint pf-hint--small" id="${hintId}">${hint}</span>` : ''}
+            ${this._byHand ? errorBanner(get('common.copyByHand')) : ''}
             <div class="cayu-form-delivery__actions">
                 <button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => this._copy()}">${copyLabel}</button>
                 ${renewLabel ? html`

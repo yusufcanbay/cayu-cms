@@ -91,6 +91,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Verwaltung: Mehr Fehler werden angezeigt, statt dass einfach nichts passiert, zum Beispiel beim Ablehnen einer Seite, beim Löschen einer
   Seitenvorlage oder wenn die Medien nicht laden. Antwortet der Server nicht, steht das da, statt der Anmeldung oder „Einladung ungültig“.
 - Website-Vorlagen: Nach „Bearbeiten“ einer Vorlage blieben die Knöpfe gesperrt, bis man die Seite neu lud. Das ist behoben.
+- Kopieren: Lässt der Browser es nicht zu, etwa ohne HTTPS, sagt CaYu das und markiert den Text. Bisher stand trotzdem „Link kopiert“ da.
+- Anmelden mit Code: Ein Code mit Leerzeichen („123 456“), wie ihn viele Apps zeigen und kopieren, wird angenommen.
+- Zeitzonen und Länder: Die Liste zeigt alle Einträge. Bisher hörte sie ohne Hinweis nach 50 auf.
 
 ## 0.3.0 — 23.12.2026
 

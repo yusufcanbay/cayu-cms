@@ -80,6 +80,27 @@ test('aRefusedChangeShowsTheSavedValueAgain', async ({ page }) => {
     }
 });
 
+// Without HTTPS the browser has no clipboard: "Link kopiert" would be wrong, the link is selected to copy it by hand.
+test('aLinkThatCannotBeCopiedIsSelectedAndSaidSo', async ({ page }) => {
+    const name = `E2E Kopieren ${Math.random().toString(36).slice(2, 7)}`;
+    const { user } = await createUser(name, 'EDITOR');
+    try {
+        await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+        await page.goto('/admin/users');
+        const row = await openPerson(page, name);
+        await row.getByRole('button', { name: `Neuer Link für ${name}` }).click();
+        const link = page.getByRole('textbox', { name: 'Link der Einladung' });
+        await expect(link).toHaveValue(/\/admin\/invite#.+/);
+        await page.getByRole('button', { name: 'Link kopieren' }).click();
+        await expect(page.getByRole('alert')).toContainText('Kopieren ging hier nicht.');
+        await expect(link).toBeFocused();
+        await expect(page.getByText('Link kopiert.')).toHaveCount(0);
+        expect(await violations(page)).toEqual([]);
+    } finally {
+        await deleteUser(user.id);
+    }
+});
+
 // Ticket #3: an open invitation shows until when it is valid and can be withdrawn — the person stays.
 test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
     const name = `E2E Einladung ${Math.random().toString(36).slice(2, 7)}`;

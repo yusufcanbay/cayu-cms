@@ -8,6 +8,9 @@ import { passkeyError } from './PasskeyErrors.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { oidcName, passwordOffered } from '../../../shared/session.js';
 
+/** Longest setup code as typed, with spaces or dashes (core: SetupDto.MAX_CODE). */
+const SETUP_CODE_MAX = 40;
+
 /**
  * Sign-in with a passkey, or with login name + password + app code (for those without a passkey). While nobody exists yet: setup of the
  * first admin with the code from the server log — then the invitation page, where the admin chooses passkey or password.
@@ -127,7 +130,7 @@ class LoginPage extends BaseElement {
                             <div class="pf-field">
                                 <label class="pf-field__label" for="cayu-setup-code">${get('auth.setupCode')}</label>
                                 <span class="pf-hint" id="cayu-setup-code-hint">${get('auth.setupCodeHint')}</span>
-                                <input class="pf-input" id="cayu-setup-code" name="code" required autocomplete="off"
+                                <input class="pf-input" id="cayu-setup-code" name="code" required maxlength="${SETUP_CODE_MAX}" autocomplete="off"
                                     aria-describedby="cayu-setup-code-hint">
                             </div>
                             <div class="pf-field">

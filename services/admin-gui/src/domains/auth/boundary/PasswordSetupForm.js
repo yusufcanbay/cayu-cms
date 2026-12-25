@@ -2,6 +2,11 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 
+/** Longest code of the app as typed or pasted: six digits, many apps put a space in the middle ("123 456"). */
+const CODE_LENGTH = 7;
+/** What is let through: "123456" ✓, "123 456" ✓, "12345" ✗, "12a456" ✗ — the server leaves the space out (Totp). */
+const CODE_PATTERN = '[0-9]{3} ?[0-9]{3}';
+
 /** The app secret in groups of four — easier to type into the app by hand (any 1–4 characters: "ABCDEFGH" → "ABCD EFGH"). */
 const grouped = (secret) => secret.match(/.{1,4}/g).join(' ');
 
@@ -53,7 +58,7 @@ export function passwordSetupForm({ totp, busy, onSubmit, onBack }) {
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-setup-totp">${get('password.code')}</label>
                     <span class="pf-hint" id="cayu-setup-totp-hint">${get('password.codeHint')}</span>
-                    <input class="pf-input" id="cayu-setup-totp" name="code" required inputmode="numeric" maxlength="6" pattern="[0-9 ]{6,7}"
+                    <input class="pf-input" id="cayu-setup-totp" name="code" required inputmode="numeric" maxlength="${CODE_LENGTH}" pattern="${CODE_PATTERN}"
                         autocomplete="one-time-code" aria-describedby="cayu-setup-totp-hint">
                 </div>
             </fieldset>

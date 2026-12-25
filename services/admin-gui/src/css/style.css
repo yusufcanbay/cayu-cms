@@ -1580,12 +1580,6 @@ cayu-editor-footer-panel {
     gap: var(--pf-space-3);
 }
 
-.cayu-invite__url {
-    display: block;
-    padding: var(--pf-space-3);
-    word-break: break-all;
-}
-
 /* ── Forms ────────────────────────────────────────────────────────────────── */
 
 .cayu-forms__list {

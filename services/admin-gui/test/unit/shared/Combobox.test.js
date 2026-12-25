@@ -10,6 +10,9 @@ const OPTIONS = [
     { value: 'w2', label: 'Karl Karte', sublabel: '1950-01-01' },
 ];
 
+/** More than the time zones of the world. */
+const TIME_ZONES = 600;
+
 function mount(value = '') {
     const combobox = document.createElement('cayu-combobox');
     document.body.appendChild(combobox);
@@ -51,6 +54,13 @@ describe('CayuCombobox', () => {
         expect(shown()).toEqual(['Für alle', 'Erika Beispiel', 'Karl Karte']);
         expect(within(list()).getByRole('option', { selected: true }).textContent).toContain('Erika Beispiel');
         expect(within(list()).getByText('1958-07-21')).not.toBeNull();
+    });
+
+    it('showsEveryOptionOfALongList', async () => {
+        const combobox = mount();
+        combobox.options = Array.from({ length: TIME_ZONES }, (_, index) => ({ value: `z${index}`, label: `Zone ${index}` }));
+        await user.click(input());
+        expect(shown()).toHaveLength(TIME_ZONES);
     });
 
     it('typingFiltersByNameOrBirthDateAndAClickChooses', async () => {

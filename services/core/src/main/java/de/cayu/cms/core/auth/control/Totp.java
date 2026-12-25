@@ -50,13 +50,14 @@ public final class Totp {
 
     /**
      * The step the code belongs to (the one before, now or after), or -1 if it is none of them. Only steps after {@code lastUsed} count: a code
-     * someone saw over the shoulder is worthless once used.
+     * someone saw over the shoulder is worthless once used. Spaces do not count: many apps show and copy "123 456".
      */
     public static long matchingStep(final String secret, final String code, final Instant now, final long lastUsed) {
-        if (code == null || code.length() != DIGITS || !code.chars().allMatch(Character::isDigit)) {
+        final String digits = code == null ? "" : code.replace(" ", "");
+        if (digits.length() != DIGITS || !digits.chars().allMatch(Character::isDigit)) {
             return -1;
         }
-        final int wanted = Integer.parseInt(code);
+        final int wanted = Integer.parseInt(digits);
         final long current = step(now);
         final byte[] key = decode(secret);
         for (long candidate = current - 1; candidate <= current + 1; candidate++) {

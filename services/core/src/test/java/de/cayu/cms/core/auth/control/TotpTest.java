@@ -33,6 +33,9 @@ class TotpTest {
         assertThat(Totp.matchingStep(SECRET, "081804", now, 0)).isEqualTo(step);
         // used once: the same code again is refused
         assertThat(Totp.matchingStep(SECRET, "081804", now, step)).isEqualTo(-1);
+        // as many apps show and copy it
+        assertThat(Totp.matchingStep(SECRET, "081 804", now, 0)).isEqualTo(step);
+        assertThat(Totp.matchingStep(SECRET, " 081804 ", now, 0)).isEqualTo(step);
         final String before = String.format("%06d", Totp.code(key, step - 1));
         final String after = String.format("%06d", Totp.code(key, step + 1));
         final String tooLate = String.format("%06d", Totp.code(key, step + 2));

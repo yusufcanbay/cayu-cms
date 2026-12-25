@@ -9,6 +9,7 @@ import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Field/CayuInput.js';
 import '../../../shared/components/Field/CayuSelect.js';
+import '../../../shared/components/SecretCopy.js';
 import '../../../shared/components/Accordion/CayuAccordion.js';
 import { devicesDialog } from './DevicesDialog.js';
 import './AreasDialog.js';
@@ -194,11 +195,6 @@ class UsersPage extends BaseElement {
             ${kinds.oidc ? html`<span class="pf-badge">${get('users.oidcLogin')}</span>` : ''}`;
     }
 
-    async _copy(url) {
-        await navigator.clipboard?.writeText(url);
-        store.dispatch(linkCopied());
-    }
-
     /** The devices of the person, a button to them (the rest of how they sign in is in the header). */
     _logins(user) {
         if (!loginKinds(user).devices) {
@@ -225,11 +221,8 @@ class UsersPage extends BaseElement {
                 ${link ? html`
                     <section class="pf-card pf-section" aria-labelledby="cayu-invite-link">
                         <h2 class="pf-section__title" id="cayu-invite-link">${get('users.linkFor', { name: link.name })}</h2>
-                        <p class="pf-hint">${get('users.linkHint', { days: inviteDays() })}</p>
-                        <code class="pf-code cayu-invite__url">${url}</code>
-                        <div class="pf-section__actions">
-                            <button type="button" class="pf-btn pf-btn--outlined" @click="${() => this._copy(url)}">${icon('copy')} ${get('users.copy')}</button>
-                        </div>
+                        <cayu-secret-copy control-id="cayu-invite-url" .label="${get('users.link')}" .hint="${get('users.linkHint', { days: inviteDays() })}"
+                            .value="${url}" .copyLabel="${get('users.copy')}" @copied="${() => store.dispatch(linkCopied())}"></cayu-secret-copy>
                     </section>` : ''}
 
                 <section class="pf-card pf-section" aria-labelledby="cayu-users-invite">

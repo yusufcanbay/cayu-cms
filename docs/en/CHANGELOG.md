@@ -88,6 +88,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Admin: more errors are shown instead of nothing happening, for example when sending a page back, deleting a page template or when the media
   do not load. If the server does not answer, that is said, instead of showing the login or “Invitation invalid”.
 - Website templates: after “Edit” of a template the buttons stayed disabled until the page was reloaded. This is fixed.
+- Copying: if the browser does not allow it, for example without HTTPS, CaYu says so and selects the text. Until now it still said “Link copied”.
+- Signing in with a code: a code with a space (“123 456”), as many apps show and copy it, is accepted.
+- Time zones and countries: the list shows all entries. Until now it stopped after 50 without saying so.
 
 ## 0.3.0 — 2026-12-23
 

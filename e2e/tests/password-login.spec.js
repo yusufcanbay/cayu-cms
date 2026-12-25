@@ -10,6 +10,9 @@ import { totp } from '../support/totp.js';
 
 test.use({ extraHTTPHeaders: {} });
 
+/** Digits before the space in the code of an app. */
+const HALF = 3;
+
 test('invitedPersonSetsUpPasswordAndCodeAndSignsInAgain', async ({ page }) => {
     const suffix = Math.random().toString(36).slice(2, 7);
     const name = `E2E Passwort ${suffix}`;
@@ -28,7 +31,9 @@ test('invitedPersonSetsUpPasswordAndCodeAndSignsInAgain', async ({ page }) => {
         await page.getByLabel('Passwort', { exact: true }).fill(password);
         await page.getByLabel('Passwort wiederholen').fill('ein anderer Satz als Passwort');
         const secret = await page.getByLabel('Schlüssel für die App').textContent();
-        await page.getByLabel('Code aus der App').fill(totp(secret));
+        // typed with the space many apps show and copy: "123 456"
+        const code = totp(secret);
+        await page.getByLabel('Code aus der App').pressSequentially(`${code.slice(0, HALF)} ${code.slice(HALF)}`);
         await page.getByRole('button', { name: 'Einrichten' }).click();
         await expect(page.getByText('Die beiden Passwörter sind nicht gleich.')).toBeVisible();
 
