@@ -12,7 +12,13 @@
     var input = form.querySelector('input[name="q"]');
     var status = document.querySelector('[data-search-status]');
     var list = document.querySelector('[data-search-results]');
-    var entries = null;
+    // the text shown with a hit: so many characters, starting so many before the word
+    var SNIPPET_LENGTH = 180;
+    var SNIPPET_BEFORE = 60;
+    // the index as a promise, asked for once
+    var loading = null;
+    // counts the searches: while the index loads, a newer one may have started — only the newest is shown
+    var latest = 0;
 
     // case, accents and ß do not matter: "Ärztin" is found by "arztin" and "ärztin"
     function normalize(text) {
@@ -20,17 +26,23 @@
     }
 
     function load() {
-        if (entries) {
-            return Promise.resolve(entries);
-        }
-        return fetch(form.getAttribute('data-index')).then(function (response) {
-            return response.json();
-        }).then(function (index) {
-            entries = index.map(function (entry) {
-                return { entry: entry, title: normalize(entry.title), description: normalize(entry.description), text: normalize(entry.text) };
+        if (!loading) {
+            loading = fetch(form.getAttribute('data-index')).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('search index: ' + response.status);
+                }
+                return response.json();
+            }).then(function (index) {
+                return index.map(function (entry) {
+                    return { entry: entry, title: normalize(entry.title), description: normalize(entry.description), text: normalize(entry.text) };
+                });
             });
-            return entries;
-        });
+            // no network, website just being published: the next search asks again
+            loading.catch(function () {
+                loading = null;
+            });
+        }
+        return loading;
     }
 
     // every word must occur; the title counts most
@@ -51,22 +63,39 @@
         return total;
     }
 
+    // where a place of the normalized text is in the text itself — "ß" counts twice there, a separate accent not at all
+    function placeIn(text, normalizedPlace) {
+        var place = 0;
+        for (var passed = 0; place < text.length; place++) {
+            passed += normalize(text[place]).length;
+            if (passed > normalizedPlace) {
+                break;
+            }
+        }
+        return place;
+    }
+
     // the description, else some words of the text around the first match
     function snippet(item, word) {
         if (item.entry.description) {
             return item.entry.description;
         }
         var text = item.entry.text || '';
-        var at = Math.max(0, item.text.indexOf(word) - 60);
-        return (at > 0 ? '… ' : '') + text.substr(at, 180).trim() + (at + 180 < text.length ? ' …' : '');
+        var from = Math.max(0, placeIn(text, item.text.indexOf(word)) - SNIPPET_BEFORE);
+        var to = from + SNIPPET_LENGTH;
+        return (from > 0 ? '… ' : '') + text.slice(from, to).trim() + (to < text.length ? ' …' : '');
     }
 
     function message(name, count, query) {
-        return form.getAttribute('data-' + name).replace('%count%', count).replace('%query%', query);
+        // a function as replacement: in a text "$&" would mean something of its own
+        return form.getAttribute('data-' + name).replace('%count%', count).replace('%query%', function () {
+            return query;
+        });
     }
 
     function show(query) {
         var words = normalize(query).split(/\s+/).filter(Boolean);
+        var search = ++latest;
         list.textContent = '';
         if (!words.length) {
             list.hidden = true;
@@ -74,6 +103,9 @@
             return;
         }
         load().then(function (items) {
+            if (search !== latest) {
+                return;
+            }
             var hits = items.map(function (item) {
                 return { item: item, score: score(item, words) };
             }).filter(function (hit) {
@@ -94,6 +126,12 @@
             });
             list.hidden = hits.length === 0;
             status.textContent = message(hits.length === 0 ? 'none' : hits.length === 1 ? 'one' : 'results', hits.length, query.trim());
+        }).catch(function (error) {
+            console.error(error);
+            if (search === latest) {
+                list.hidden = true;
+                status.textContent = form.getAttribute('data-failed');
+            }
         });
     }
 

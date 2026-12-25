@@ -48,6 +48,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Website: whoever uses the keyboard now sees everywhere where they are, also in the contact bar, in the dark header of “Solide”, in a dark
   footer, on coloured tiles and on large images. The frame there often had almost the colour of the background. Around buttons it is now in
   the main colour instead of black, like for links.
+- Search of the website: if the search cannot be loaded, for example without network, it now says so. Until now the page just stayed as it was.
+  Two quick searches in a row no longer show hits twice or mixed, and the short text below a hit shows the right place also in long texts with
+  “ß”.
 
 ## 0.3.0 — 2026-12-23
 

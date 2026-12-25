@@ -3274,6 +3274,11 @@ img.cayu-text-image__image {
     padding-left: var(--pf-space-6);
 }
 
+/* "display: flex" above would win over hidden: an empty list for screen readers */
+.cayu-search__results[hidden] {
+    display: none;
+}
+
 .cayu-search__results a {
     font: var(--md-sys-typescale-title-medium);
 }

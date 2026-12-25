@@ -337,6 +337,10 @@ public interface SiteMessages {
     @Message
     String searchNone();
 
+    /** For the search script: the index could not be loaded (no network). */
+    @Message
+    String searchFailed();
+
     @Message
     String searchAll();
 

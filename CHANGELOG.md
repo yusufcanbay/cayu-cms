@@ -49,6 +49,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Website: Wer mit der Tastatur bedient, sieht jetzt überall, wo er gerade ist, auch in der Kontaktleiste, im dunklen Kopf von „Solide“, in
   einer dunklen Fußzeile, auf farbigen Kacheln und großen Bildern. Der Rahmen hatte dort oft fast dieselbe Farbe wie der Hintergrund. Um
   Knöpfe ist er jetzt in der Hauptfarbe statt schwarz, wie bei Links.
+- Suche der Website: Lässt sich die Suche nicht laden, zum Beispiel ohne Netz, sagt sie das jetzt. Bisher blieb die Seite einfach stehen.
+  Zwei schnelle Suchen hintereinander zeigen keine Treffer mehr doppelt oder gemischt, und der kurze Text unter einem Treffer zeigt auch in
+  langen Texten mit „ß“ die richtige Stelle.
 
 ## 0.3.0 — 23.12.2026
 
