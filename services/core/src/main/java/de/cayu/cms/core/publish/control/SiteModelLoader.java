@@ -118,6 +118,23 @@ public class SiteModelLoader {
                             SiteSetting addresses, SiteSetting frame, SiteSetting registration, SiteSetting social) {
     }
 
+    /** All that is stored and the model is made of. {@code drafts}: loaded for the editor preview, {@code footerBlocks}: the footer's draft then, else the one online. */
+    private record Stored(Settings settings, List<Page> pages, List<MenuItem> main, List<MenuItem> footer, List<Media> media, List<Form> forms,
+                          List<CalendarEvents.CalendarEvent> events, SiteSetting footerBlocks, boolean drafts) {
+    }
+
+    /** What the address of a page depends on: the languages and which page is the home page (as text, so a broken setting value cannot fail the generation). */
+    private record Routes(SiteLanguages languages, SitePaths paths, String homePageId) {
+
+        boolean isHome(final Page page) {
+            return page.getId().toString().equals(this.homePageId);
+        }
+
+        String of(final Page page, final String slug, final String view) {
+            return this.isHome(page) ? this.paths.home(view) : this.paths.of(page.getType(), slug, view);
+        }
+    }
+
     public Uni<SiteModel> load(final long sequence) {
         return this.load(sequence, false);
     }
@@ -140,8 +157,9 @@ public class SiteModelLoader {
                         this.mediaRepository.listAll(), this.formRepository.listAll(), this.eventRepository.listByStart(),
                         this.registrationRepository.listConfirmed(), this.siteSettingsService.find(drafts ? FooterJson.DRAFT : FooterJson.PUBLISHED))
                 .usingConcurrencyOf(1)
-                .with((settings, pages, main, footer, media, forms, events, confirmed, stored) -> this.toModel(sequence, settings, pages, main, footer, media,
-                        forms, calendar(events, confirmed, drafts), drafts, stored, customCss));
+                .with((settings, pages, main, footer, media, forms, events, confirmed, footerBlocks) -> new Stored(settings, pages, main, footer, media, forms,
+                        calendar(events, confirmed, drafts), footerBlocks, drafts))
+                .map(stored -> this.toModel(stored).setSequence(sequence).setCustomCss(customCss));
     }
 
     private Uni<Settings> loadSettings() {
@@ -233,76 +251,31 @@ public class SiteModelLoader {
                 page.getPostDate(), List.of(), List.of(), null, null);
     }
 
-    private SiteModel toModel(final long sequence, final Settings settings, final List<Page> pages,
-                              final List<MenuItem> main, final List<MenuItem> footer, final List<Media> media,
-                              final List<Form> forms, final List<CalendarEvents.CalendarEvent> events, final boolean drafts,
-                              final SiteSetting storedFooter, final String customCss) {
+    private SiteModel toModel(final Stored stored) {
+        final Settings settings = stored.settings();
         final SiteSetting site = settings.site();
-        final SiteSetting home = settings.home();
         final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
-        final SitePaths paths = SitePaths.of(languages.defaultLanguage());
-        final String homePageId = this.text(home, SiteJson.PAGE_ID);
-
-        // page id → view → path, only for views the page is published in
-        final Map<UUID, Map<String, String>> pagePaths = new LinkedHashMap<>();
+        final Routes routes = new Routes(languages, SitePaths.of(languages.defaultLanguage()), this.text(settings.home(), SiteJson.PAGE_ID));
+        final Map<UUID, Map<String, String>> pagePaths = this.publishedPaths(stored.pages(), routes);
         // the menus of the editor preview: also the views not online yet
-        final Map<UUID, Map<String, String>> menuPaths = new LinkedHashMap<>();
-        for (final Page page : pages) {
-            final Map<String, String> published = this.publishedPaths(page, languages, paths, homePageId);
-            if (page.getStatus() == PageStatus.PUBLISHED) {
-                pagePaths.put(page.getId(), published);
-            }
-            menuPaths.put(page.getId(), drafts ? this.draftPaths(page, languages, paths, homePageId) : published);
-        }
-
-        final List<PageView> views = new ArrayList<>();
-        for (final Page page : pages) {
-            if (!pagePaths.containsKey(page.getId())) {
-                continue;
-            }
-            final Map<String, String> published = pagePaths.get(page.getId());
-            published.forEach((view, path) -> views.add(this.toView(page, view, path, published, languages)));
-        }
-
-        final Map<String, String> homeHrefs = new LinkedHashMap<>();
-        final Map<String, List<MenuLink>> mainMenus = new LinkedHashMap<>();
-        final Map<String, List<MenuLink>> footerMenus = new LinkedHashMap<>();
-        // compared as text, so a broken setting value cannot fail the generation
-        final Map<String, String> homePaths = pagePaths.entrySet().stream()
-                .filter(entry -> entry.getKey().toString().equals(homePageId))
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElse(Map.of());
-        for (final String view : languages.views()) {
-            homeHrefs.put(view, this.homeHref(view, homePaths, languages.defaultLanguage(), paths));
-            mainMenus.put(view, this.toLinks(main, view, menuPaths));
-            footerMenus.put(view, this.toLinks(footer, view, menuPaths));
-        }
-        final Map<String, MediaFile> mediaFiles = new LinkedHashMap<>();
-        for (final Media medium : media) {
-            final List<Integer> widths = medium.variantWidths();
-            mediaFiles.put(medium.getId().toString(), new MediaFile(medium.getId().toString(), medium.getFileName(),
-                    medium.getMimeType(), medium.getWidth(), medium.getHeight(), widths, medium.hasWebp(), medium.getAltTexts()));
-        }
+        final Map<UUID, Map<String, String>> menuPaths = stored.drafts() ? this.draftPaths(stored.pages(), routes) : pagePaths;
+        final List<PageView> views = this.publishedViews(stored.pages(), pagePaths, languages);
         final String name = this.text(site, SiteJson.NAME);
         final DesignDto design = this.siteSettingsService.toDesign(settings.design());
-        final Map<String, FormData> formData = forms.stream().collect(Collectors.toMap(form -> form.getId().toString(),
-                form -> new FormData(form.getId().toString(), form.getDefinition())));
         final CountryDto country = this.countryService.toCountry(settings.country());
-        final List<FooterPart> footerParts = this.footer(settings, storedFooter, design, footer, pages, languages, menuPaths);
+        final SiteSetting footerBlocks = stored.footerBlocks();
         return new SiteModel()
-                .setSequence(sequence)
                 .setTheme(design.theme())
                 .setSiteName(name != null ? name : FALLBACK_NAME)
                 .setSearchEngines(SiteSettingsService.searchEngines(site))
                 .setDefaultLanguage(languages.defaultLanguage())
                 .setPages(views)
-                .setHomeHrefs(homeHrefs)
-                .setMainMenus(mainMenus)
-                .setFooterMenus(footerMenus)
-                .setMedia(mediaFiles)
+                .setHomeHrefs(this.homeHrefs(pagePaths, routes))
+                .setMainMenus(this.menuPerView(stored.main(), languages, menuPaths))
+                .setFooterMenus(this.menuPerView(stored.footer(), languages, menuPaths))
+                .setMedia(mediaFiles(stored.media()))
                 .setDesign(design)
-                .setForms(formData)
+                .setForms(formData(stored.forms()))
                 .setPosts(this.postsPerView(views))
                 .setFooterTexts(this.footerTexts(site, languages))
                 .setSignLanguagePageId(this.signLanguagePage(settings.signLanguage()))
@@ -310,13 +283,76 @@ public class SiteModelLoader {
                 .setAddresses(AddressService.book(settings.addresses()))
                 .setFrames(FrameSettings.enabled(settings.frame()))
                 .setLegalPages(FrameSettings.legalPages(settings.frame()))
-                .setEvents(events)
+                .setEvents(stored.events())
                 .setRegistration(RegistrationSettings.toDto(settings.registration()))
-                .setSocial(socialOf(settings, storedFooter, drafts))
-                .setFooter(footerParts)
-                .setFooterColumns(footerColumns(storedFooter))
-                .setFooterTone(footerTone(storedFooter))
-                .setCustomCss(customCss);
+                .setSocial(socialOf(settings, footerBlocks, stored.drafts()))
+                .setFooter(this.footer(stored, design, languages, menuPaths))
+                .setFooterColumns(footerColumns(footerBlocks))
+                .setFooterTone(footerTone(footerBlocks));
+    }
+
+    /** Page id → view → path of the published pages, only for the views each is published in. */
+    private Map<UUID, Map<String, String>> publishedPaths(final List<Page> pages, final Routes routes) {
+        final Map<UUID, Map<String, String>> paths = new LinkedHashMap<>();
+        for (final Page page : pages) {
+            if (page.getStatus() == PageStatus.PUBLISHED) {
+                paths.put(page.getId(), this.publishedPaths(page, routes));
+            }
+        }
+        return paths;
+    }
+
+    /** Page id → view → path of all pages, for every view a page has texts in. */
+    private Map<UUID, Map<String, String>> draftPaths(final List<Page> pages, final Routes routes) {
+        final Map<UUID, Map<String, String>> paths = new LinkedHashMap<>();
+        pages.forEach(page -> paths.put(page.getId(), this.draftPaths(page, routes)));
+        return paths;
+    }
+
+    /** Every published page in every view it is published in. */
+    private List<PageView> publishedViews(final List<Page> pages, final Map<UUID, Map<String, String>> pagePaths, final SiteLanguages languages) {
+        final List<PageView> views = new ArrayList<>();
+        for (final Page page : pages) {
+            final Map<String, String> published = pagePaths.getOrDefault(page.getId(), Map.of());
+            published.forEach((view, path) -> views.add(this.toView(page, view, path, published, languages)));
+        }
+        return views;
+    }
+
+    /** Where the home link of each view leads. */
+    private Map<String, String> homeHrefs(final Map<UUID, Map<String, String>> pagePaths, final Routes routes) {
+        final Map<String, String> homePaths = pagePaths.entrySet().stream()
+                .filter(entry -> entry.getKey().toString().equals(routes.homePageId()))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(Map.of());
+        final Map<String, String> hrefs = new LinkedHashMap<>();
+        for (final String view : routes.languages().views()) {
+            hrefs.put(view, this.homeHref(view, homePaths, routes));
+        }
+        return hrefs;
+    }
+
+    private Map<String, List<MenuLink>> menuPerView(final List<MenuItem> menu, final SiteLanguages languages, final Map<UUID, Map<String, String>> paths) {
+        final Map<String, List<MenuLink>> menus = new LinkedHashMap<>();
+        languages.views().forEach(view -> menus.put(view, this.toLinks(menu, view, paths)));
+        return menus;
+    }
+
+    private static Map<String, MediaFile> mediaFiles(final List<Media> media) {
+        final Map<String, MediaFile> files = new LinkedHashMap<>();
+        for (final Media medium : media) {
+            final String id = medium.getId().toString();
+            files.put(id, new MediaFile(id, medium.getFileName(), medium.getMimeType(), medium.getWidth(), medium.getHeight(), medium.variantWidths(),
+                    medium.hasWebp(), medium.getAltTexts()));
+        }
+        return files;
+    }
+
+    private static Map<String, FormData> formData(final List<Form> forms) {
+        return forms.stream()
+                .map(form -> new FormData(form.getId().toString(), form.getDefinition()))
+                .collect(Collectors.toMap(FormData::id, form -> form));
     }
 
     /**
@@ -330,7 +366,6 @@ public class SiteModelLoader {
         return SocialService.links(settings.social());
     }
 
-    /** The number of columns of the stored footer — as many as fit for one made from before. */
     /** The colour of the stored footer — light for one made from before. */
     private static FooterTone footerTone(final SiteSetting stored) {
         if (stored == null || stored.getValue() == null) {
@@ -339,6 +374,7 @@ public class SiteModelLoader {
         return FooterTone.of(stored.getValue());
     }
 
+    /** The number of columns of the stored footer — as many as fit for one made from before. */
     private static int footerColumns(final SiteSetting stored) {
         if (stored == null || stored.getValue() == null) {
             return FooterColumns.NONE;
@@ -369,15 +405,15 @@ public class SiteModelLoader {
      * made from its footer menu, short text and social media links (FooterBlocks), so it looks as before. Links lead where the menus lead
      * ({@code paths}: in the editor preview also to pages not online yet).
      */
-    private List<FooterPart> footer(final Settings settings, final SiteSetting stored, final DesignDto design, final List<MenuItem> menu,
-                                    final List<Page> pages, final SiteLanguages languages, final Map<UUID, Map<String, String>> paths) {
+    private List<FooterPart> footer(final Stored stored, final DesignDto design, final SiteLanguages languages, final Map<UUID, Map<String, String>> paths) {
         final Map<UUID, Page> byId = new HashMap<>();
-        pages.forEach(page -> byId.put(page.getId(), page));
+        stored.pages().forEach(page -> byId.put(page.getId(), page));
+        final SiteSetting saved = stored.footerBlocks();
         final JsonNode footer;
-        if (stored != null && stored.getValue() != null) {
-            footer = stored.getValue();
+        if (saved != null && saved.getValue() != null) {
+            footer = saved.getValue();
         } else {
-            footer = this.footerBefore(settings, design, menu, pages);
+            footer = this.footerBefore(stored.settings(), design, stored.footer(), stored.pages());
         }
         final List<FooterPart> parts = new ArrayList<>();
         for (final JsonNode block : footer.path(BlockJson.BLOCKS)) {
@@ -488,8 +524,10 @@ public class SiteModelLoader {
         return translation.getPublishedTitle() != null ? translation.getPublishedTitle() : translation.getTitle();
     }
 
-    /** The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. */
-    /** The dates shown, each with its confirmed registrations counted against its places (ticket #31). */
+    /**
+     * The dates of the calendar: those online; with {@code drafts} (the editor preview) all — a new date shows where it will be. Each with its
+     * confirmed registrations counted against its places (ticket #31).
+     */
     private static List<CalendarEvents.CalendarEvent> calendar(final List<Event> events, final List<EventRegistration> confirmed, final boolean drafts) {
         final Map<UUID, List<EventRegistration>> byEvent = confirmed.stream().collect(Collectors.groupingBy(EventRegistration::getEventId));
         return events.stream().filter(event -> drafts || event.isPublished())
@@ -537,44 +575,39 @@ public class SiteModelLoader {
     }
 
     /** Home of the view if published there, else the home of its language, else the default home. */
-    private String homeHref(final String view, final Map<String, String> homePaths, final String defaultLanguage,
-                            final SitePaths paths) {
+    private String homeHref(final String view, final Map<String, String> homePaths, final Routes routes) {
         if (homePaths.containsKey(view)) {
             return homePaths.get(view);
         }
         if (homePaths.containsKey(Languages.base(view))) {
             return homePaths.get(Languages.base(view));
         }
-        return paths.home(defaultLanguage);
+        return routes.paths().home(routes.languages().defaultLanguage());
     }
 
     /** A view is published if its texts are; the easy variant additionally needs its published language (slug). */
-    private Map<String, String> publishedPaths(final Page page, final SiteLanguages languages, final SitePaths paths,
-                                               final String homePageId) {
+    private Map<String, String> publishedPaths(final Page page, final Routes routes) {
         final Map<String, String> result = new LinkedHashMap<>();
-        final boolean isHome = page.getId().toString().equals(homePageId);
-        for (final String view : languages.views()) {
+        for (final String view : routes.languages().views()) {
             final PageTranslation translation = page.getTranslations().get(view);
             final PageTranslation base = page.getTranslations().get(Languages.base(view));
             if (translation == null || !translation.isPublished() || base == null || !base.isPublished()) {
                 continue;
             }
-            result.put(view, isHome ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view));
+            result.put(view, routes.of(page, base.getSlug(), view));
         }
         return result;
     }
 
     /** Every view the page has texts in (published or not) — for the menus of the editor preview. */
-    private Map<String, String> draftPaths(final Page page, final SiteLanguages languages, final SitePaths paths,
-                                           final String homePageId) {
+    private Map<String, String> draftPaths(final Page page, final Routes routes) {
         final Map<String, String> result = new LinkedHashMap<>();
-        final boolean isHome = page.getId().toString().equals(homePageId);
-        for (final String view : languages.views()) {
+        for (final String view : routes.languages().views()) {
             final PageTranslation base = page.getTranslations().get(Languages.base(view));
-            if (page.getTranslations().get(view) == null || base == null || base.getSlug() == null && !isHome) {
+            if (page.getTranslations().get(view) == null || base == null || base.getSlug() == null && !routes.isHome(page)) {
                 continue;
             }
-            result.put(view, isHome ? paths.home(view) : paths.of(page.getType(), base.getSlug(), view));
+            result.put(view, routes.of(page, base.getSlug(), view));
         }
         return result;
     }
