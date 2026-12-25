@@ -7,6 +7,7 @@ import { moveBlock, moveBlockTo, newBlock, writeValue } from './EditorModel.js';
 import { applyMenuChange } from './MenuEdit.js';
 import { footerBlockId, holderOf } from './FooterEdit.js';
 import { OTHER, addressTyped, movedRow } from '../../settings/entity/social.js';
+import { ADDRESS_FIELDS } from '../../../shared/contracts.js';
 import { editorExtraReducers } from './EditorSliceMore.js';
 
 /**
@@ -16,10 +17,11 @@ import { editorExtraReducers } from './EditorSliceMore.js';
  * schemas of the components, the forms, media, icons and addresses to choose from, the accessibility hints of the view,
  * the AI check, the versions (revisions, the one viewing) and the entry of this page in a menu (menuEdit). For an admin
  * also the footer of every page (FooterEdit.js), saved on its own: footerDirty — changed since its last save.
+ * addressesAsked: the newest request for the addresses.
  */
 export const initialState = { pageId: null, loading: true, page: null, schemas: {}, forms: [], media: [], icons: {}, addresses: [], ai: { enabled: false },
     view: null, panel: null, selectedId: null, status: 'saved', dirty: false, savedAt: 0, message: null, error: null, hints: [], revisions: null,
-    viewing: null, menuEdit: null, insertedId: null, footer: null, footerDirty: false };
+    viewing: null, menuEdit: null, insertedId: null, footer: null, footerDirty: false, addressesAsked: null };
 
 /** Every change of the draft goes through here: unsaved until the next save — of the page, or of the footer when it is about it. */
 const edit = (change) => (state, action) => {
@@ -43,14 +45,17 @@ const editorSlice = createSlice({
     reducers: {
         // ── the draft ─────────────────────────────────────────────────────────
 
-        /** A value of a block typed or chosen (in the page or the side panel); options: one of its design options. */
-        blockValueChanged: edit((state, { blockId, path, value, options }, page) => {
+        /**
+         * A value of a block typed or chosen (in the page or the side panel); options: one of its design options; view: the one it was typed in —
+         * the page may still show it while another one is loading.
+         */
+        blockValueChanged: edit((state, { blockId, path, value, options, view = state.view }, page) => {
             const block = blockIn(page, { blockId });
             const schema = state.schemas[block.type];
             if (options) {
-                writeValue(optionsBlock(block), { fields: schema.options }, path, state.view, value);
+                writeValue(optionsBlock(block), { fields: schema.options }, path, view, value);
             } else {
-                writeValue(block, schema, path, state.view, value);
+                writeValue(block, schema, path, view, value);
             }
         }),
         /** Another image (video, subtitles) for a field: a section chosen in the old one does not fit the new one. */
@@ -150,9 +155,9 @@ const editorSlice = createSlice({
         footerSocialMoved: edit((state, { index, to }, footer) => {
             footer.social = movedRow(footer.social, index, to);
         }),
-        /** A text of the page itself typed in the page (its title, a post's short text); a page keeps its title. */
-        pageFieldTyped: (state, { payload: { name, value } }) => {
-            const translation = state.page.translations[state.view];
+        /** A text of the page itself typed in the page (its title, a post's short text), in the view shown there; a page keeps its title. */
+        pageFieldTyped: (state, { payload: { name, value, view = state.view } }) => {
+            const translation = state.page.translations[view];
             if (!translation || (name === 'title' && !value)) {
                 return;
             }
@@ -270,8 +275,21 @@ const editorSlice = createSlice({
             .addCase(loadEditorMedia.fulfilled, (state, { payload: media }) => {
                 state.media = media;
             })
-            .addCase(refreshAddresses.fulfilled, (state, { payload: addresses }) => {
-                state.addresses = addresses;
+            .addCase(refreshAddresses.pending, (state, { meta }) => {
+                state.addressesAsked = meta.requestId;
+            })
+            // only the newest list counts: an older one may be answered later
+            .addCase(refreshAddresses.fulfilled, (state, { payload: addresses, meta }) => {
+                if (state.addressesAsked === meta.requestId) {
+                    state.addresses = addresses;
+                }
+            })
+            // in the store at once: the next field changed is saved together with this one
+            .addCase(changeAddress.fulfilled, (state, { payload: saved }) => {
+                const address = state.addresses.find(({ id }) => id === saved.id);
+                ADDRESS_FIELDS.forEach(field => {
+                    address[field] = saved[field];
+                });
             })
             .addCase(makeMap.pending, (state) => {
                 Object.assign(state, { error: null, message: { key: 'editor.mapCreating', values: {} } });

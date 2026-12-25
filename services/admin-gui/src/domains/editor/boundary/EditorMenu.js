@@ -54,7 +54,7 @@ export async function changeMenu(change) {
 }
 
 /** The label of this page's menu entry typed in the menu: saved a moment after typing stops, for the view shown. */
-export function menuLabelTyped(menu, text) {
+export function menuLabelTyped(menu, text, view) {
     clearTimeout(labelTimer);
     labelTimer = setTimeout(async () => {
         if (editor().menuEdit?.menu !== menu) {
@@ -64,7 +64,7 @@ export function menuLabelTyped(menu, text) {
         if (!edit) {
             return;
         }
-        store.dispatch(menuEntryChanged({ kind: 'label', index: edit.entryIndex, view: editor().view, text }));
+        store.dispatch(menuEntryChanged({ kind: 'label', index: edit.entryIndex, view, text }));
         await store.dispatch(saveMenuItems({ menu, items: editor().menuEdit.items }));
     }, LABEL_DELAY);
 }

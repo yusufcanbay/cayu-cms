@@ -112,12 +112,21 @@ export const chooseLogo = request('editor/logo', async (mediaId) => {
     return saveDesign({ ...design, logoId: mediaId });
 });
 
-/** A field of an address typed in the side panel: saved for the whole website. */
-export const changeAddress = request('editor/address', ({ address, field, value }) => {
+/** A field of an address typed in the side panel: saved for the whole website, with the other fields as they are in the store. */
+export const changeAddress = request('editor/address', ({ addressId, field, value }, { getState }) => {
+    const address = getState().editor.addresses.find(({ id }) => id === addressId);
     const values = Object.fromEntries(ADDRESS_FIELDS.map(name => [name, address[name] ?? '']));
     values[field] = value.trim();
-    return saveAddress(address.id, values);
+    return saveAddress(addressId, values);
 });
+
+/** One field after the other: each save sends the whole address, so it needs the one before in the store. */
+let savingAddress = Promise.resolve();
+
+export const saveAddressField = (change) => (dispatch) => {
+    savingAddress = savingAddress.then(() => dispatch(changeAddress(change)));
+    return savingAddress;
+};
 
 /** A new, empty address. */
 export const createAddressFor = request('editor/addressNew', () => createAddress({ name: '' }));

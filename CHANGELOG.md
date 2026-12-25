@@ -77,6 +77,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Editor: Wer schnell zu einer anderen Seite wechselt, verliert die letzte Änderung nicht mehr, auch nicht an der Fußzeile. Klappt das
   Speichern nicht, fragt CaYu vor dem Verlassen. „Veröffentlichen“ geht erst weiter, wenn Seite und Fußzeile gespeichert sind. Bisher
   konnte dort „Veröffentlicht“ stehen, obwohl die letzte Änderung fehlte.
+- Editor: Bei schnellem Wechsel der Sprache zeigt die Vorschau immer die zuletzt gewählte, und ein getippter Text landet in der Sprache,
+  in der er steht. Zwei Felder einer Adresse, die Sie kurz nacheinander ändern, bleiben beide erhalten.
 
 ## 0.3.0 — 23.12.2026
 

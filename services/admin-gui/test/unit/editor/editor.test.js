@@ -9,7 +9,7 @@ import { blockOf, changeList, cropPaths, draftPages, entryIsEmpty, entryPath, fo
     refusal, requiredPicture, revisionView } from '../../../src/domains/editor/entity/EditorDraft.js';
 import { blockDropped, blockInserted, blockListChanged, blockMoved, blockOptionDragged, blockRemoved, blockShowChosen, blockValueChanged,
     editorRefused, entryAdded, entryRestored, mapCreated, mediaChosen, pageFieldTyped, panelClosed, panelOpened, postCreatedFor, revisionShown, translationChanged,
-    viewAdded, viewRemoved, menuEntryChanged } from '../../../src/domains/editor/entity/EditorSlice.js';
+    viewAdded, viewChosen, viewRemoved, menuEntryChanged } from '../../../src/domains/editor/entity/EditorSlice.js';
 import { openEditor, saveDraft } from '../../../src/domains/editor/control/EditorRequests.js';
 import { discardChanges, moveMainMenuEntry, openMenuEntry, publishDraft, restoreVersion, saveMenuItems, unpublishOne } from '../../../src/domains/editor/control/EditorPageRequests.js';
 
@@ -171,6 +171,15 @@ describe('EditorSlice', () => {
         expect(draft().translations.en.title).toBe('Start');
         store.dispatch(viewRemoved({ view: 'de', site: SITE }));
         expect(editor().view).toBe('en');
+    });
+
+    it('takesATextInTheViewItWasTypedInAlsoWhenAnotherOneIsAboutToShow', () => {
+        // the preview still shows German while English is loading
+        store.dispatch(viewChosen('en'));
+        store.dispatch(blockValueChanged({ blockId: 'b1', path: 'heading', value: 'Guten Tag', view: 'de' }));
+        store.dispatch(pageFieldTyped({ name: 'title', value: 'Startseite', view: 'de' }));
+        expect(blockOf(draft(), 'b1').data.heading).toEqual({ de: 'Guten Tag' });
+        expect(draft().translations.de.title).toBe('Startseite');
     });
 
     it('addsAPostWrittenFromLatestPostsOnlyWhenChosenByHand', () => {

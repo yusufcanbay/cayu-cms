@@ -7,6 +7,7 @@ import { pageTitle, pageViews } from '../../../shared/utils/views.js';
 import { isAdmin } from '../../../shared/session.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
 import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
+import { errorInfo } from '../../../shared/services/Action.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../events/boundary/EventDialog.js';
@@ -16,8 +17,9 @@ import { loadHints, openEditor, refreshAddresses, saveSiteName } from '../contro
 import { loadVersions } from '../control/EditorPageRequests.js';
 import { edited, hasUnsaved, saveNow } from '../control/EditorSaving.js';
 import { blockOf, draftPages, missingViews, publishState, revisionView } from '../entity/EditorDraft.js';
-import { blockValueChanged, initialState, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
+import { blockValueChanged, editorRefused, initialState, pageFieldTyped, postDateChosen } from '../entity/EditorSlice.js';
 import { elementAt, focusPath } from './frame/FocusPath.js';
+import { LatestDraw } from './frame/LatestDraw.js';
 import { hasPanel } from './BlockPanel.js';
 import { FrameEditor } from './frame/FrameEditor.js';
 import { dragOption, dropBlock, insertBlock, onAction, richTextLink } from './EditorActions.js';
@@ -53,6 +55,7 @@ class EditorPage extends BaseElement {
     constructor() {
         super();
         this._guard = new UnsavedGuard(hasUnsaved);
+        this._draws = new LatestDraw();
     }
 
     extractState(state) {
@@ -89,6 +92,7 @@ class EditorPage extends BaseElement {
 
     disconnectedCallback() {
         this._guard.stop();
+        this._draws.stop();
         window.removeEventListener('cayu-before-reload', this._onBeforeReload);
         this._saveBeforeLeaving();
         unregisterEditor(this);
@@ -147,8 +151,12 @@ class EditorPage extends BaseElement {
         }
     }
 
-    /** The preview drawn anew: the draft in the view shown — or an earlier version, only to look at. */
-    async refreshPreview({ addresses: reloadAddresses = true } = {}) {
+    /** The preview drawn anew: the draft in the view shown — or an earlier version, only to look at. Resolves once the newest one is shown. */
+    refreshPreview({ addresses: reloadAddresses = true } = {}) {
+        return this._draws.start((isLatest) => this._drawPreview(isLatest, reloadAddresses));
+    }
+
+    async _drawPreview(isLatest, reloadAddresses) {
         const frame = this.querySelector('.cayu-editor__frame');
         if (!frame) {
             return;
@@ -158,16 +166,31 @@ class EditorPage extends BaseElement {
         const { site } = store.getState().site;
         // the addresses too: which pages show them changes with every save
         const addresses = reloadAddresses ? store.dispatch(refreshAddresses()) : null;
-        const htmlText = viewing
-            ? await loadRevisionPreview(page.id, viewing.id, revisionView(viewing, view, site.defaultLanguage))
-            : await loadPreview(page.id, view);
+        let htmlText = null;
+        try {
+            htmlText = viewing
+                ? await loadRevisionPreview(page.id, viewing.id, revisionView(viewing, view, site.defaultLanguage))
+                : await loadPreview(page.id, view);
+        } catch (err) {
+            if (isLatest()) {
+                store.dispatch(editorRefused(errorInfo(err, 'errors.load')));
+            }
+            return;
+        }
+        if (!isLatest()) {
+            return;
+        }
         // the keyboard stays where it is: arrow keys right after dragging must not lose it to the new preview — asked only now, it was loading meanwhile
         const focused = focusPath(frame.contentDocument);
         await new Promise((resolve) => {
-            frame.onload = resolve;
+            // not onload: a newer one would take it away, and whoever waits for this one would wait for ever
+            frame.addEventListener('load', resolve, { once: true });
             frame.srcdoc = htmlText;
         });
         await addresses;
+        if (!isLatest()) {
+            return;
+        }
         if (viewing) {
             // an earlier version is only looked at
             this.frameEditor = null;
@@ -196,17 +219,17 @@ class EditorPage extends BaseElement {
             notices: notices(),
             drafts: draftPages(store.getState().pages.list, page),
             label: (key, values) => get(key, values),
-            onChange: (blockId, path, value) => edited(blockValueChanged({ blockId, path, value })),
+            onChange: (blockId, path, value) => edited(blockValueChanged({ blockId, path, value, view })),
             onAction: (action, blockId, path) => onAction(action, blockId, path),
             onMove: (blockId, insertAt) => dropBlock(blockId, insertAt),
             onOption: (blockId, name, value) => dragOption(blockId, name, value),
-            onPageField: (name, value) => edited(pageFieldTyped({ name, value })),
+            onPageField: (name, value) => edited(pageFieldTyped({ name, value, view })),
             onPageDate: (iso) => {
                 store.dispatch(postDateChosen({ iso }));
                 saveAndRefresh();
             },
             onSiteName: (name) => this._later('_siteTimer', () => store.dispatch(saveSiteName(name))),
-            onMenuLabel: (menu, text) => menuLabelTyped(menu, text),
+            onMenuLabel: (menu, text) => menuLabelTyped(menu, text, view),
             onLink: (current) => richTextLink(current),
             hasPanel: (blockId) => this._hasPanel(blockId),
             pageId: page.id,

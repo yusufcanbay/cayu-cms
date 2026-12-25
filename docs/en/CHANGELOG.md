@@ -74,6 +74,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Editor: whoever quickly goes to another page no longer loses the last change, nor one of the footer. If saving does not work, CaYu asks
   before leaving. “Publish” only goes on once page and footer are saved. Until now it could say “Published” although the last change was
   missing.
+- Editor: when the language is switched quickly, the preview always shows the one chosen last, and a text typed goes into the language it is
+  shown in. Two fields of an address changed one shortly after the other are both kept.
 
 ## 0.3.0 — 2026-12-23
 

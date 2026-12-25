@@ -11,6 +11,8 @@ const HOURS = { type: 'opening-hours', id: 'hours', data: { days: [{ day: 'mon',
 
 /** Where in a text the click goes: past its middle, so the cursor cannot land at the beginning by chance. */
 const CLICK_AT = 0.6;
+/** How long a slow server takes to answer (milliseconds): longer than anyone needs to click on. */
+const SLOW_ANSWER = 1500;
 
 let page;
 
@@ -112,6 +114,40 @@ test('englishViewShowsMissingTextsUntilTheyAreFilled', async ({ page: browserPag
     await saved(browserPage);
     await expect(en).not.toContainText('1');
     expect((await loadPage(page.id)).content.blocks[0].data.heading).toEqual({ de: 'Hallo Welt', en: 'Hello world' });
+});
+
+test('switchingTheLanguageBackQuicklyShowsAndTakesTheRightOne', async ({ page: browserPage }) => {
+    const frame = await openEditor(browserPage, { de: { title: 'Editor' }, en: { title: 'Editor EN' } },
+        [{ type: 'hero', id: 'hero', data: { heading: { de: 'Hallo Welt', en: 'Hello world' } } }]);
+    const heading = frame.getByRole('textbox', { name: 'Überschrift' });
+    // the English preview is slow: it comes when German is already chosen again
+    let englishSent;
+    const english = new Promise(resolve => { englishSent = resolve; });
+    await browserPage.route(/\/preview\?view=en/, async (route) => {
+        await new Promise(resolve => { setTimeout(resolve, SLOW_ANSWER); });
+        await route.continue();
+        englishSent();
+    });
+    const chip = (name) => browserPage.getByRole('group', { name: 'Sprache der Seite' }).getByRole('button', { name });
+    await chip(/^EN/).click();
+    await expect(chip(/^EN/)).toHaveAttribute('aria-pressed', 'true');
+    await chip(/^DE/).click();
+    await english;
+    await browserPage.waitForLoadState('networkidle');
+    await expect(heading).toHaveText('Hallo Welt');
+
+    await heading.click();
+    await heading.press('End');
+    await heading.pressSequentially('!');
+    await saved(browserPage);
+    expect((await loadPage(page.id)).content.blocks[0].data.heading).toEqual({ de: 'Hallo Welt!', en: 'Hello world' });
+});
+
+test('aPreviewThatCannotBeLoadedIsSaid', async ({ page: browserPage }) => {
+    await openEditor(browserPage, { de: { title: 'Editor' }, en: { title: 'Editor EN' } }, [HERO]);
+    await browserPage.route(/\/preview\?view=en/, (route) => route.abort());
+    await browserPage.getByRole('button', { name: /^EN/ }).click();
+    await expect(browserPage.getByRole('alert')).toBeVisible();
 });
 
 /** CaYu's own components in the insert dialog — the entries of components/index.json (21 since the logos block). */
@@ -946,13 +982,10 @@ test('rejectedSaveShowsWhatWentWrong', async ({ page: browserPage }) => {
     await expect(browserPage.getByRole('alert')).not.toContainText('Das hat nicht geklappt');
 });
 
-/** How long a slow server takes for a save (milliseconds): longer than anyone needs to click on. */
-const SLOW_SAVE = 1500;
-
 test('leavingRightAfterTypingKeepsTheLastWordsAlsoWithASlowServer', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Schnell weg' } }, [HERO]);
     await browserPage.route(`**/api/admin/pages/${page.id}`, async (route) => {
-        await new Promise(resolve => { setTimeout(resolve, SLOW_SAVE); });
+        await new Promise(resolve => { setTimeout(resolve, SLOW_ANSWER); });
         await route.continue();
     });
     const heading = frame.getByRole('textbox', { name: 'Überschrift' });

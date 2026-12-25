@@ -4,7 +4,7 @@ import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { baseLanguage, isEasy, pageTitle, publicPath } from '../../../shared/utils/views.js';
 import { hintSentence } from '../../accessibility/boundary/HintList.js';
 import { BLOCK_SHOW } from '../../../shared/contracts.js';
-import { changeAddress, createAddressFor, refreshAddresses, removeAddress } from '../control/EditorRequests.js';
+import { createAddressFor, refreshAddresses, removeAddress, saveAddressField } from '../control/EditorRequests.js';
 import { edited } from '../control/EditorSaving.js';
 import { blockOf, entryIsEmpty, postsOf, refusal } from '../entity/EditorDraft.js';
 import { blockNotices } from '../entity/EditorModel.js';
@@ -108,7 +108,7 @@ export async function editItem(blockId, list, index, added) {
 
 /** A field of an address typed in the side panel: saved for the whole website — every page that shows it has it at once. */
 async function changeAddressOf(address, field, value) {
-    const saved = await store.dispatch(changeAddress({ address, field, value }));
+    const saved = await store.dispatch(saveAddressField({ addressId: address.id, field, value }));
     if (!saved.error) {
         await store.dispatch(refreshAddresses());
         await refreshPreview();

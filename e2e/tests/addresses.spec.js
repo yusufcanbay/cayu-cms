@@ -6,6 +6,9 @@
 import { test, expect } from '@playwright/test';
 import { createAddress, createPageWith, deleteAddress, deletePage, loadAddresses, loadPage, publishPage, saveAddress, uniqueSlug } from '../support/api.js';
 
+/** How long a slow server takes to answer (milliseconds): longer than anyone needs to type the next field. */
+const SLOW_ANSWER = 1000;
+
 test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page: browserPage, request }) => {
     const made = [];
     const pages = [];
@@ -35,9 +38,18 @@ test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page:
 
         const street = panel.getByLabel('Straße und Hausnummer');
         await expect(street).toHaveValue('Altweg 1');
+        // a slow server: the next field is changed while the street is still being saved — both stay
+        await browserPage.route(`**/api/admin/addresses/${branch.id}`, async (route) => {
+            await new Promise(resolve => { setTimeout(resolve, SLOW_ANSWER); });
+            await route.continue();
+        });
         await street.fill('Neuweg 2');
         await street.press('Tab');
-        await expect.poll(async () => (await loadAddresses()).find(address => address.id === branch.id).street).toBe('Neuweg 2');
+        const phone = panel.getByRole('textbox', { name: 'Telefon' });
+        await phone.fill('+49 2');
+        await phone.press('Tab');
+        await expect.poll(async () => (await loadAddresses()).find(address => address.id === branch.id)).toMatchObject({ street: 'Neuweg 2', phone: '+49 2' });
+        await browserPage.unroute(`**/api/admin/addresses/${branch.id}`);
         await expect(frame.getByText('Neuweg 2')).toBeVisible();
         // the other page is online with it at once — without publishing it again
         const online = await (await request.get(`/${second.translations.de.slug}/`)).text();
@@ -45,11 +57,10 @@ test('anAddressTypedInTheSidePanelChangesOnEveryPageThatShowsIt', async ({ page:
         expect(online).not.toContain('Altweg 1');
 
         // checked like everywhere: no phone number, nothing saved
-        const phone = panel.getByRole('textbox', { name: 'Telefon' });
         await phone.fill('keine Nummer');
         await phone.press('Tab');
         await expect(browserPage.getByRole('alert')).toBeVisible();
-        expect((await loadAddresses()).find(address => address.id === branch.id).phone).toBe('+49 1');
+        expect((await loadAddresses()).find(address => address.id === branch.id).phone).toBe('+49 2');
 
         // a new one, right here: this box shows it, the cursor is in its name
         const before = (await loadAddresses()).length;
