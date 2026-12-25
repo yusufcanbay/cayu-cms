@@ -34,6 +34,30 @@ test('areasShowTheirNamesPerPerson', async ({ page }) => {
     }
 });
 
+// The page of the only area deleted: the person stays limited, the list and the dialog say so — not "Ganze Website".
+test('deletedAreaStaysALimitInTheList', async ({ page }) => {
+    const suffix = Math.random().toString(36).slice(2, 7);
+    const name = `E2E Bereich weg ${suffix}`;
+    const area = await createPage(uniqueSlug('e2e-bereich-weg'), `E2E Weg ${suffix}`);
+    const { user } = await createUser(name, 'EDITOR');
+    try {
+        await setAreas(user.id, [area.id]);
+        await deletePage(area.id);
+        await page.goto('/admin/users');
+        const row = await openPerson(page, name);
+        await row.getByRole('button', { name: `Bereich nicht mehr im Menü, Bereiche von ${name}` }).click();
+        const dialog = page.getByRole('dialog', { name: `Bereiche von ${name}` });
+        await expect(dialog.getByText('Mindestens ein Bereich dieser Person steht nicht mehr im Menü.')).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+
+        // saved with nothing ticked: an admin gives the whole website back on purpose
+        await dialog.getByRole('button', { name: 'Speichern' }).click();
+        await expect(row.getByRole('button', { name: `Ganze Website, Bereiche von ${name}` })).toBeVisible();
+    } finally {
+        await deleteUser(user.id);
+    }
+});
+
 // Ticket #3: an open invitation shows until when it is valid and can be withdrawn — the person stays.
 test('openInvitationShowsItsEndAndCanBeWithdrawn', async ({ page }) => {
     const name = `E2E Einladung ${Math.random().toString(36).slice(2, 7)}`;

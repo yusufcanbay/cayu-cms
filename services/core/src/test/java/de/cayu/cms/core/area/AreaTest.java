@@ -118,6 +118,28 @@ class AreaTest {
         given().when().get(MEDIA + "changeable").then().statusCode(200).body("all", is(true));
     }
 
+    /** The page at the top of the only area deleted (by an admin): the person may change nothing — not suddenly the whole website. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void editorWhoseOnlyAreaIsDeletedDoesNotGetTheWholeWebsite() throws Throwable {
+        this.person(EDITOR, "Bereich Redaktion");
+        final UUID top = this.page("bereich-weg");
+        final UUID outside = this.page("bereich-bleibt");
+        final UUID editor = UUID.fromString(EDITOR);
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setAreas(editor, Set.of(top), null));
+        try {
+            VertxContextSupport.subscribeAndAwait(() -> this.pageService.delete(top));
+
+            given().when().get("/api/admin/area").then().statusCode(200).body("whole", is(false));
+            given().when().get(PAGES).then().statusCode(200).body("", empty());
+            given().when().get(PAGES + outside).then().statusCode(403).body(CODE, is("area.outside"));
+        } finally {
+            VertxContextSupport.subscribeAndAwait(() -> this.userService.setAreas(editor, Set.of(), null));
+        }
+        // the admin took the area away: the whole website again
+        given().when().get(PAGES + outside).then().statusCode(200);
+    }
+
     private Map<String, Object> newPage(final String slug, final String type, final UUID areaPage) {
         return Map.of("type", type, "translations", Map.of("de", Map.of("slug", slug, "title", slug)), "areaPage", areaPage.toString());
     }

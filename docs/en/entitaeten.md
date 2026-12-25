@@ -2,7 +2,8 @@
 
 # Entities — Overview
 
-As of 2026-12-18, source: `services/core/src/main/resources/db/migration/V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1).
+As of 2026-12-25, source: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1)
+and `V2__rights_outlast_their_page.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -73,7 +74,7 @@ erDiagram
     }
     user_area {
         UUID user_id PK, FK
-        UUID page_id PK, FK "top of the area (#34), its sub-items in the menu belong to it"
+        UUID page_id PK "no foreign key (V2): top of the area (#34), its sub-items in the menu belong to it"
     }
     user_mail {
         UUID user_id PK, FK
@@ -168,7 +169,7 @@ erDiagram
     }
     user_event_category {
         UUID user_id PK, FK
-        UUID category_id PK, FK "only dates of these categories (#32)"
+        UUID category_id PK "no foreign key (V2): only dates of these categories (#32)"
     }
     media_uploader {
         UUID media_id PK, FK
@@ -294,8 +295,8 @@ On startup (right after Flyway) `ContentMigration` brings the content up to the 
 |---|---|
 | Person (`app_user`) | Passkeys, password + code, OIDC connection, recovery codes, invitations, areas, categories, mail and open reviews gone; versions and log stay, `user_id` becomes empty |
 | Date (`event`) | title, end, times, place, note, repetition and categories gone |
-| Category (`event_category`) | only without dates (else 409); names and assignment to the editorial team gone |
-| Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items |
+| Category (`event_category`) | only without dates (else 409); names gone, the assignment to the editorial team stays: who had only this one may change no dates, not suddenly all |
+| Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items; areas of the editorial team stay: the person stays limited, and if the page comes back under its id (import, new version put aside) the area counts again |
 | Form (`form`) | Additional targets and spam counts gone |
 | Media, form, page in JSON | no foreign key — the services check beforehand whether it is still in use |
 

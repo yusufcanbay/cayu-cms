@@ -13,11 +13,11 @@ const emptyDraft = () => ({ name: '', role: ROLE.EDITOR });
  * The page of the people: the list, the draft of an invitation, the link just made ({ name, token }; the page builds the
  * address), message { key, values }, error: errorInfo;
  * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null; menu: the main menu, for the
- * names of the areas in the list; mail: the open dialog of the mail address of a person ({ user, address, saving }) or null;
- * categories: the categories of dates (ticket #32), dateCategories: their open dialog for a person ({ user, chosen, saving }) or null.
+ * names of the areas in the list (null: not loaded); mail: the open dialog of the mail address of a person ({ user, address, saving }) or null;
+ * categories: the categories of dates (ticket #32; null: not loaded), dateCategories: their open dialog for a person ({ user, chosen, saving }) or null.
  */
-const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: [], mail: null,
-    categories: [], dateCategories: null });
+const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: null, mail: null,
+    categories: null, dateCategories: null });
 
 /** What changing "darf freigeben" says. */
 export const reviewerMessage = (reviewer) => (reviewer ? 'users.reviewerOn' : 'users.reviewerOff');
@@ -68,7 +68,8 @@ const usersSlice = createSlice({
             state.mail = null;
         },
         dateCategoriesOpened: (state, { payload: user }) => {
-            state.dateCategories = { user, chosen: [...user.eventCategories], saving: false };
+            // as with the areas: a deleted one does not stay in the choice unseen
+            state.dateCategories = { user, chosen: existingCategories(state.categories, user.eventCategories), saving: false };
             state.error = null;
         },
         dateCategoryToggled: (state, { payload: id }) => {
@@ -91,9 +92,9 @@ const usersSlice = createSlice({
             .addCase(loadAreaMenu.fulfilled, (state, { payload: menu }) => {
                 state.menu = menu;
             })
-            // without the menu the areas are only counted (areaNames)
+            // without the menu the areas are only counted (UsersPage)
             .addCase(loadAreaMenu.rejected, (state) => {
-                state.menu = [];
+                state.menu = null;
             })
             .addCase(loadUsers.rejected, (state, { payload }) => {
                 state.loading = false;
@@ -111,7 +112,8 @@ const usersSlice = createSlice({
             .addCase(handOverOwner.fulfilled, (state, { payload: { name } }) => said(state, 'users.ownerHandedOver', { name }))
             .addCase(handOverOwner.rejected, failed)
             .addCase(openAreas.fulfilled, (state, { payload: { user, menu } }) => {
-                state.areas = { user, menu, pages: [...user.areas], saving: false };
+                // one that is no longer in the menu cannot be unticked, so it does not stay in the choice unseen
+                state.areas = { user, menu, pages: areasInMenu(menu, user.areas), saving: false };
             })
             .addCase(openAreas.rejected, failed)
             .addCase(saveAreas.pending, (state) => {
@@ -128,9 +130,9 @@ const usersSlice = createSlice({
             .addCase(loadDateCategories.fulfilled, (state, { payload: categories }) => {
                 state.categories = categories;
             })
-            // without the categories they are only counted (dateCategoryNames)
+            // without the categories they are only counted (UsersPage)
             .addCase(loadDateCategories.rejected, (state) => {
-                state.categories = [];
+                state.categories = null;
             })
             .addCase(saveDateCategories.pending, (state) => {
                 state.dateCategories.saving = true;
@@ -214,6 +216,9 @@ export const areaChoices = (menu) => menu.filter(entry => entry.pageId);
 /** Label of a menu entry in any language (the menu has one per language). */
 export const entryLabel = (entry) => Object.values(entry.labels)[0] || entry.url || '…';
 
+/** The chosen areas that are still in the menu — the others were deleted or taken out of it; they still limit the person. */
+export const areasInMenu = (menu, areas) => areas.filter(page => areaChoices(menu).some(entry => entry.pageId === page));
+
 /** The names of the chosen areas, in the order of the menu; an area no longer in the menu is left out. */
 export function areaNames(menu, areas) {
     return areaChoices(menu).filter(entry => areas.includes(entry.pageId)).map(entryLabel);
@@ -221,6 +226,9 @@ export function areaNames(menu, areas) {
 
 /** Name of a category of dates in any language. */
 export const dateCategoryName = (category) => Object.values(category.names)[0] ?? '…';
+
+/** The chosen categories of dates that still exist — the others were deleted; they still limit the person. Not loaded (null): all of them. */
+export const existingCategories = (categories, chosen) => chosen.filter(id => !categories || categories.some(category => category.id === id));
 
 /** The names of the chosen categories of dates, in their order; one that is gone is left out. */
 export function dateCategoryNames(categories, chosen) {

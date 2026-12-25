@@ -154,7 +154,14 @@ describe('areaNames', () => {
         expect(areaNames(menu, ['p2', 'p1'])).toEqual(['Aktuelles', 'Schulleben']);
         // an area no longer in the menu has no name — the list then only counts
         expect(areaNames(menu, ['gone'])).toEqual([]);
-        expect(reducer(undefined, loadAreaMenu.rejected(null, 'm2')).menu).toEqual([]);
+        // not loaded is not the same as an empty menu: the list must not say that the areas are gone
+        expect(reducer(undefined, loadAreaMenu.rejected(null, 'm2')).menu).toBeNull();
+    });
+
+    it('opensTheDialogWithoutAnAreaThatLeftTheMenu', () => {
+        // it could not be unticked: the person would stay limited to it, and the server refuses a page that is gone
+        const opened = reducer(undefined, openAreas.fulfilled({ user: { ...BEN, areas: ['p1', 'gone'] }, menu: MENU }, 'a1'));
+        expect(opened.areas.pages).toEqual(['p1']);
     });
 });
 
@@ -201,23 +208,29 @@ describe('UsersSlice: categories of dates (ticket #32)', () => {
         const { loadDateCategories, saveDateCategories } = await import('../../../src/domains/users/control/UsersRequests.js');
         let state = reducer(undefined, loadDateCategories.fulfilled([SPORT], 'c'));
         expect(dateCategoryNames(state.categories, CARL.eventCategories)).toEqual(['Sport']);
+        // a deleted category could not be unticked: it does not stay in the choice
         state = reducer(state, dateCategoriesOpened(CARL));
-        state = reducer(state, dateCategoryToggled('gone'));
         expect(state.dateCategories.chosen).toEqual(['c1']);
         state = reducer(state, dateCategoryToggled('c2'));
         expect(state.dateCategories.chosen).toEqual(['c1', 'c2']);
+        state = reducer(state, dateCategoryToggled('c1'));
+        expect(state.dateCategories.chosen).toEqual(['c2']);
         const refused = reducer(reducer(state, saveDateCategories.pending('s')), saveDateCategories.rejected(null, 's', undefined, { code: 'users.categoryUnknown' }));
         expect(refused.dateCategories.saving).toBe(false);
         expect(reducer(state, saveDateCategories.fulfilled({ name: 'Carl' }, 's')).message.key).toBe('users.dateCategoriesChanged');
         expect(reducer(state, dateCategoriesClosed()).dateCategories).toBeNull();
-        expect(reducer(state, loadDateCategories.rejected(null, 'c')).categories).toEqual([]);
+        // not loaded is not the same as none: nothing is taken out of the choice
+        const notLoaded = reducer(state, loadDateCategories.rejected(null, 'c'));
+        expect(notLoaded.categories).toBeNull();
+        expect(reducer(notLoaded, dateCategoriesOpened(CARL)).dateCategories.chosen).toEqual(CARL.eventCategories);
     });
 
     it('sendsTheChosenCategories', async () => {
         const { dateCategoriesOpened } = await import('../../../src/domains/users/entity/UsersSlice.js');
-        const { saveDateCategories } = await import('../../../src/domains/users/control/UsersRequests.js');
+        const { loadDateCategories, saveDateCategories } = await import('../../../src/domains/users/control/UsersRequests.js');
         put.mockResolvedValue({ data: {} });
         apiGet.mockResolvedValue({ data: [] });
+        store.dispatch(loadDateCategories.fulfilled([SPORT], 'c'));
         store.dispatch(dateCategoriesOpened({ ...CARL, eventCategories: ['c1'] }));
         await store.dispatch(saveDateCategories());
         expect(put).toHaveBeenCalledWith('/api/admin/users/u3/event-categories', { categories: ['c1'] });

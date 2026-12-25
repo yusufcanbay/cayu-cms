@@ -6,7 +6,7 @@ import { holdEscape } from '../../../shared/components/Dialog.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { saveDateCategories } from '../control/UsersRequests.js';
-import { dateCategoriesClosed, dateCategoryName, dateCategoryToggled } from '../entity/UsersSlice.js';
+import { dateCategoriesClosed, dateCategoryName, dateCategoryToggled, existingCategories } from '../entity/UsersSlice.js';
 
 /** The categories of dates a person of the editorial team looks after (ticket #32). None ticked = all dates. The choice is in the store (users.dateCategories). */
 class DateCategoriesDialog extends BaseElement {
@@ -41,10 +41,12 @@ class DateCategoriesDialog extends BaseElement {
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-date-categories-title" @submit="${(event) => this._submit(event)}">
                     <h2 class="pf-dialog__title" id="cayu-date-categories-title">${get('users.dateCategoriesOf', { name: user.name })}</h2>
                     <p class="pf-dialog__text">${get('users.dateCategoriesHint')}</p>
+                    ${existingCategories(categories, user.eventCategories).length < user.eventCategories.length
+                        ? html`<p class="pf-dialog__text">${get('users.dateCategoriesGoneHint')}</p>` : ''}
                     ${errorBanner(infoText(error))}
                     <fieldset class="pf-dialog__body cayu-areas">
                         <legend class="pf-visually-hidden">${get('users.dateCategories')}</legend>
-                        ${categories.length ? categories.map(category => html`
+                        ${categories?.length ? categories.map(category => html`
                             <label class="pf-checkbox">
                                 <input type="checkbox" .checked="${chosen.includes(category.id)}" @change="${() => store.dispatch(dateCategoryToggled(category.id))}">
                                 ${dateCategoryName(category)}

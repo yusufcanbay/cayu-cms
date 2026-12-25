@@ -7,7 +7,7 @@ import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { levelOf } from '../../menu/entity/MenuModel.js';
 import { saveAreas } from '../control/UsersRequests.js';
-import { areaChoices, areaToggled, areasClosed, entryLabel } from '../entity/UsersSlice.js';
+import { areaChoices, areaToggled, areasClosed, areasInMenu, entryLabel } from '../entity/UsersSlice.js';
 
 /**
  * The areas of a person of the editorial team (ticket #34): entries of the main menu, each with its sub-entries. None ticked = the whole
@@ -45,6 +45,7 @@ class AreasDialog extends BaseElement {
                 <form class="pf-dialog" role="dialog" aria-modal="true" aria-labelledby="cayu-areas-title" @submit="${(event) => this._submit(event)}">
                     <h2 class="pf-dialog__title" id="cayu-areas-title">${get('users.areasOf', { name: user.name })}</h2>
                     <p class="pf-dialog__text">${get('users.areasHint')}</p>
+                    ${areasInMenu(menu, user.areas).length < user.areas.length ? html`<p class="pf-dialog__text">${get('users.areasGoneHint')}</p>` : ''}
                     ${errorBanner(infoText(error))}
                     <fieldset class="pf-dialog__body cayu-areas">
                         <legend class="pf-visually-hidden">${get('users.areas')}</legend>

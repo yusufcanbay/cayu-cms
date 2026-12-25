@@ -36,15 +36,18 @@ public class AppUser extends UuidEntity {
     private Set<Role> roles = EnumSet.noneOf(Role.class);
 
     /**
-     * The pages at the top of this person's areas (table user_area, V7) — empty: the whole website. Only for the editorial team; see
-     * AreaService for what belongs to an area.
+     * The pages at the top of this person's areas (table user_area) — empty: the whole website. A page deleted stays in here (V2), so the person does
+     * not get the whole website with it. Only for the editorial team; see AreaService for what belongs to an area.
      */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_area", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "page_id", nullable = false)
     private Set<UUID> areaPages = new HashSet<>();
 
-    /** Rights per category of dates (ticket #32): only the dates of these; none = all dates (or none with areas, see EventRights). */
+    /**
+     * Rights per category of dates (ticket #32): only the dates of these; none = all dates (or none with areas, see EventRights). A category deleted
+     * stays in here, as with the areas.
+     */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_event_category", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "category_id", nullable = false)

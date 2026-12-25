@@ -5,6 +5,13 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## Not yet released
+
+- Rights of the editorial team are kept: when the page of an area was deleted, a website imported or a new version started, a
+  person with an area could afterwards change the whole website. Now they stay limited, and if the page comes back, their area
+  counts again. The same for categories of dates. **Please check once:** areas already lost before this update cannot be
+  restored. Under "Users" those people show "Whole website" or "All dates".
+
 ## 0.3.0 — 2026-12-23
 
 - Updates are now protected against forgery: every version is signed, and the server checks this before taking it. If the

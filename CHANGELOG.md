@@ -3,6 +3,13 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## Noch nicht veröffentlicht
+
+- Rechte der Redaktion bleiben erhalten: Wird die Seite eines Bereichs gelöscht, eine Website importiert oder eine neue Fassung
+  begonnen, durfte eine Person mit Bereich danach die ganze Website ändern. Jetzt bleibt sie eingeschränkt, und kommt die Seite
+  zurück, gilt ihr Bereich wieder. Ebenso bei Termin-Kategorien. **Bitte einmal nachsehen:** Bereiche, die schon vor diesem
+  Update verloren gingen, lassen sich nicht wiederherstellen. Unter „Benutzer“ steht bei Betroffenen „Ganze Website“ oder „Alle Termine“.
+
 ## 0.3.0 — 23.12.2026
 
 - Updates sind jetzt gegen Fälschung geschützt: Jede Version ist signiert, und der Server prüft das, bevor er sie übernimmt.

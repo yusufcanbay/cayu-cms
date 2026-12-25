@@ -1,6 +1,7 @@
 # Entitäten — Übersicht
 
-Stand 18.12.2026, Quelle: `services/core/src/main/resources/db/migration/V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst).
+Stand 25.12.2026, Quelle: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst)
+und `V2__rights_outlast_their_page.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -71,7 +72,7 @@ erDiagram
     }
     user_area {
         UUID user_id PK, FK
-        UUID page_id PK, FK "oben im Bereich (#34), Unterpunkte im Menü gehören dazu"
+        UUID page_id PK "ohne Fremdschlüssel (V2): oben im Bereich (#34), Unterpunkte im Menü gehören dazu"
     }
     user_mail {
         UUID user_id PK, FK
@@ -166,7 +167,7 @@ erDiagram
     }
     user_event_category {
         UUID user_id PK, FK
-        UUID category_id PK, FK "nur Termine dieser Kategorien (#32)"
+        UUID category_id PK "ohne Fremdschlüssel (V2): nur Termine dieser Kategorien (#32)"
     }
     media_uploader {
         UUID media_id PK, FK
@@ -292,8 +293,8 @@ Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Ve
 |---|---|
 | Person (`app_user`) | Passkeys, Passwort + Code, OIDC-Verbindung, Notfall-Codes, Einladungen, Bereiche, Kategorien, Mail und offene Freigaben weg; Versionen und Protokoll bleiben, `user_id` wird leer |
 | Termin (`event`) | Titel, Ende, Uhrzeiten, Ort, Hinweis, Wiederholung und Kategorie-Zuordnung weg |
-| Kategorie (`event_category`) | nur ohne Termine (sonst 409); Namen und Zuordnung zur Redaktion weg |
-| Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte |
+| Kategorie (`event_category`) | nur ohne Termine (sonst 409); Namen weg, die Zuordnung zur Redaktion bleibt: wer nur diese hatte, darf keine Termine ändern, nicht plötzlich alle |
+| Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte; Bereiche der Redaktion bleiben: die Person bleibt eingeschränkt, und kommt die Seite unter ihrer Id zurück (Import, neue Fassung beiseite), gilt der Bereich wieder |
 | Formular (`form`) | weitere Ziele und Spam-Zahlen weg |
 | Medium, Formular, Seite im JSON | kein Fremdschlüssel — die Dienste prüfen vorher, ob es noch verwendet wird |
 

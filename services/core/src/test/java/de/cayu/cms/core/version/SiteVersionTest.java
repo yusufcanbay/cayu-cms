@@ -5,18 +5,26 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.area.control.Area;
+import de.cayu.cms.core.area.control.AreaService;
+import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.publish.control.SiteBuilds;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
@@ -31,6 +39,11 @@ import static org.hamcrest.Matchers.not;
 class SiteVersionTest {
 
     private static final String VERSION = "/api/admin/site-version";
+
+    private static final String USERS = "/api/admin/users/";
+
+    @Inject
+    AreaService areaService;
 
     @Inject
     SiteConfig siteConfig;
@@ -116,6 +129,35 @@ class SiteVersionTest {
         given().when().get("/api/admin/forms/" + formId).then().statusCode(404);
         this.answer(formId).then().statusCode(303).header("Location", not(endsWith("/sent/")));
         assertThat(Files.list(Path.of("build/test-media/site-backups")).toList()).isNotEmpty();
+    }
+
+    /** The pages leave and come back under their ids: so does the area of a person — and in between they do not get the whole website. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theAreaOfAPersonOutlastsANewVersion() throws Throwable {
+        final String areaPage = this.page("bereich-fassung", "Bereich");
+        final String editor = given().contentType(ContentType.JSON).body(Map.of("name", "Bereich Fassung", "role", Role.EDITOR_NAME))
+                .when().post(USERS).then().statusCode(201).extract().path("user.id");
+        try {
+            given().contentType(ContentType.JSON).body(Map.of("pages", List.of(areaPage))).when().put(USERS + editor + "/areas").then().statusCode(200);
+
+            given().when().post(VERSION).then().statusCode(200);
+            final String newPage = this.page("neue-fassung", "Neue Fassung");
+            assertThat(this.areaOf(editor).contains(UUID.fromString(newPage))).isFalse();
+
+            this.back("Aufgeräumt").statusCode(200);
+            final Area area = this.areaOf(editor);
+            assertThat(area.whole()).isFalse();
+            assertThat(area.pages()).containsExactly(UUID.fromString(areaPage));
+        } finally {
+            given().when().delete(USERS + editor).then().statusCode(204);
+        }
+    }
+
+    /** What a person of the editorial team may change, as asked for each of their requests. */
+    private Area areaOf(final String editor) throws Throwable {
+        final SecurityIdentity identity = QuarkusSecurityIdentity.builder().setPrincipal(new QuarkusPrincipal(editor)).addRole(Role.EDITOR_NAME).build();
+        return VertxContextSupport.subscribeAndAwait(() -> this.areaService.of(identity));
     }
 
     @Test

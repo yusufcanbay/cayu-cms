@@ -24,6 +24,7 @@ import de.cayu.cms.core.content.boundary.PageDto;
 import de.cayu.cms.core.content.boundary.TranslationDto;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.event.control.EventCategoryService;
 import de.cayu.cms.core.review.control.ReviewSettings;
 
 import static io.restassured.RestAssured.given;
@@ -64,6 +65,9 @@ class EventTest {
 
     @Inject
     UserService userService;
+
+    @Inject
+    EventCategoryService categoryService;
 
     @Inject
     ReviewSettings reviewSettings;
@@ -164,6 +168,24 @@ class EventTest {
         } finally {
             VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(), null));
             given().when().delete(EVENTS + whole).then().statusCode(204);
+        }
+    }
+
+    /** The only category of a person deleted (by an admin): no dates — not suddenly all of them. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void editorsWhoseOnlyCategoryIsDeletedDoNotGetAllDates() throws Throwable {
+        this.person(EDITOR, "Termine Redaktion");
+        final UUID category = UUID.fromString(this.categoryAsAdmin("Bald weg"));
+        final UUID editor = UUID.fromString(EDITOR);
+        VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(category), null));
+        try {
+            VertxContextSupport.subscribeAndAwait(() -> this.categoryService.delete(category));
+
+            given().when().get(EVENTS + "scope").then().statusCode(200).body("all", is(false));
+            given().contentType(ContentType.JSON).body(this.event(null, DRAFT)).when().post(EVENTS).then().statusCode(403).body(CODE, is("events.outside"));
+        } finally {
+            VertxContextSupport.subscribeAndAwait(() -> this.userService.setEventCategories(editor, Set.of(), null));
         }
     }
 

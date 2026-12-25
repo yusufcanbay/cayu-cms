@@ -96,8 +96,11 @@ class UsersPage extends BaseElement {
         if (!user.areas.length) {
             return get('users.wholeSite');
         }
-        const names = areaNames(menu, user.areas);
-        // menu not loaded or the areas left it: at least how many
+        const names = areaNames(menu ?? [], user.areas);
+        if (menu && !names.length) {
+            return get('users.areaGone');
+        }
+        // menu not loaded or some areas left it: at least how many
         if (names.length !== user.areas.length) {
             return get('users.areaCount', { count: user.areas.length });
         }
@@ -109,13 +112,24 @@ class UsersPage extends BaseElement {
         if (user.role !== ROLE.EDITOR) {
             return get('users.allDates');
         }
-        let label = get('users.allDates');
-        if (user.eventCategories.length) {
-            const names = dateCategoryNames(categories, user.eventCategories);
-            label = names.length === user.eventCategories.length ? names.join(', ') : get('users.dateCategoryCount', { count: user.eventCategories.length });
-        }
+        const label = this._dateLabel(user, categories);
         return html`<button type="button" class="pf-btn pf-btn--text pf-btn--small" @click="${() => store.dispatch(dateCategoriesOpened(user))}"
             aria-label="${label}, ${get('users.dateCategoriesOf', { name: user.name })}">${label}</button>`;
+    }
+
+    _dateLabel(user, categories) {
+        if (!user.eventCategories.length) {
+            return get('users.allDates');
+        }
+        const names = dateCategoryNames(categories ?? [], user.eventCategories);
+        if (categories && !names.length) {
+            return get('users.dateCategoryGone');
+        }
+        // categories not loaded or some deleted: at least how many
+        if (names.length !== user.eventCategories.length) {
+            return get('users.dateCategoryCount', { count: user.eventCategories.length });
+        }
+        return names.join(', ');
     }
 
     /** New link, hand over the owner, remove — what may be done with this person from here. */
