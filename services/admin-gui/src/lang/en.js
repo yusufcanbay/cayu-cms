@@ -1297,6 +1297,7 @@ export default {
             confirmText:  'Your website is replaced by the content of the file. The current state is kept on the server before, but without the registrations for dates: they stay only with dates that are in the file, too.',
             confirm:      'Replace',
             done:         'Brought in: {{pages}} pages and posts, {{forms}} forms, {{media}} new media.',
+            mediaMissing: 'Pictures or files missing in the export file: {{count}}. The pages are there but do not show them. Please upload them again and choose them anew on the pages.',
             webhooks:     '{{count}} webhooks came without their secret, the answers go by mail until then. Set them up again under Forms.',
         },
         export: {

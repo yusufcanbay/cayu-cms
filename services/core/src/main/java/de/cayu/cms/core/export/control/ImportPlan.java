@@ -175,7 +175,7 @@ public class ImportPlan {
         } else {
             templates = List.of();
         }
-        final Map<UUID, Map<String, String>> altTexts = this.altTexts(content.path(ExportJson.MEDIA), read.media());
+        final Map<UUID, Map<String, String>> altTexts = this.altTexts(content.path(ExportJson.MEDIA));
         final Set<UUID> formIds = new HashSet<>();
         forms.forEach(form -> formIds.add(form.getId()));
         formIds.addAll(mode.keptForms());
@@ -421,14 +421,14 @@ public class ImportPlan {
         return name;
     }
 
-    /** The descriptions of the media in the ZIP, by id — each medium the export lists must be in it. */
-    private Map<UUID, Map<String, String>> altTexts(final JsonNode list, final Map<UUID, ImportArchive.Medium> files) {
+    /**
+     * The descriptions of the media the export lists, by id. One may lack its file (gone on the server the export was made on): refusing it would make
+     * the whole backup worthless for one picture — {@link ImportService.Report} says how many are missing.
+     */
+    private Map<UUID, Map<String, String>> altTexts(final JsonNode list) {
         final Map<UUID, Map<String, String>> altTexts = new HashMap<>();
         for (final JsonNode node : list) {
             final UUID id = this.id(node);
-            if (!files.containsKey(id)) {
-                throw this.bad();
-            }
             final Map<String, String> texts = new LinkedHashMap<>();
             node.path(ExportJson.ALT_TEXTS).properties().forEach(text -> {
                 final String value = text.getValue().asString("");

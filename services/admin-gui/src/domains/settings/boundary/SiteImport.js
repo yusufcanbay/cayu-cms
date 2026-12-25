@@ -45,10 +45,12 @@ class SiteImport extends BaseElement {
         if (!report) {
             return '';
         }
-        // the webhooks stay on the page: something to do, not just news that goes away
+        // webhooks and missing media stay on the page: something to do, not just news that goes away
         const webhooks = report.webhooks > 0 ? html`<p class="pf-hint">${get('settings.import.webhooks', { count: report.webhooks })}</p>` : '';
+        const missing = report.mediaMissing > 0 ? html`<p class="pf-hint">${get('settings.import.mediaMissing', { count: report.mediaMissing })}</p>` : '';
         return html`
             <cayu-notice .message="${get('settings.import.done', { pages: report.pages, forms: report.forms, media: report.media })}"></cayu-notice>
+            ${missing}
             ${webhooks}`;
     }
 

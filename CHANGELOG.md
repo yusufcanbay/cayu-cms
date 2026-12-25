@@ -21,6 +21,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Import: Anmeldungen zu Terminen bleiben erhalten, wenn der Termin auch in der Datei ist. Bisher löschte jeder Import alle
   Anmeldungen und Wartelisten. Nur ein Termin, der in der Datei fehlt, wird mit seinen Anmeldungen gelöscht. Das steht jetzt auch
   in der Rückfrage vor dem Import.
+- Import: Fehlte auf dem Server die Datei eines einzigen Bildes, ließ sich der ganze Export nicht mehr einspielen, auch nicht die
+  automatische Sicherung. Jetzt kommt alles andere herein, und die Verwaltung sagt, wie viele Bilder oder Dateien fehlen.
 
 ## 0.3.0 — 23.12.2026
 

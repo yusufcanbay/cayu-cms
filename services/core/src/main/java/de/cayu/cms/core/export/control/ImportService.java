@@ -111,8 +111,11 @@ public class ImportService {
     @Inject
     AuditService auditService;
 
-    /** What came in: pages and posts, forms, media made anew (those already there are not counted), webhooks to set up again. */
-    public record Report(int pages, int forms, int media, int webhooks) {
+    /**
+     * What came in: pages and posts, forms, media made anew (those already there are not counted), media neither in the file nor on this website (the
+     * pages show nothing in their place), webhooks to set up again.
+     */
+    public record Report(int pages, int forms, int media, int mediaMissing, int webhooks) {
     }
 
     /**
@@ -153,12 +156,26 @@ public class ImportService {
         }
         return planned.flatMap(plan -> kept
                 .chain(() -> this.existingMedia())
-                .flatMap(existing -> this.mediaMade(plan, existing))
-                .flatMap(made -> this.replaced(plan, mode)
-                        .onFailure().call(() -> this.mediaRemoved(made))
-                        .map(_ -> new Report(plan.pages().size(), plan.forms().size(), made.size(), plan.webhooks()))))
-                .invoke(report -> Log.infof("export imported: %d pages, %d forms, %d media, %d webhooks to set up again", report.pages(), report.forms(),
-                        report.media(), report.webhooks()));
+                .flatMap(existing -> this.imported(plan, mode, existing)))
+                .invoke(report -> Log.infof("export imported: %d pages, %d forms, %d media (%d missing), %d webhooks to set up again", report.pages(),
+                        report.forms(), report.media(), report.mediaMissing(), report.webhooks()));
+    }
+
+    /** The new media, then everything else; {@code existing}: the media the website has. */
+    private Uni<Report> imported(final ImportPlan.Plan plan, final Mode mode, final Set<UUID> existing) {
+        final int missing = missingMedia(plan, existing).size();
+        final Uni<List<UUID>> media = this.mediaMade(plan, existing);
+        return media.flatMap(made -> this.replaced(plan, mode)
+                .onFailure().call(() -> this.mediaRemoved(made))
+                .map(_ -> new Report(plan.pages().size(), plan.forms().size(), made.size(), missing, plan.webhooks())));
+    }
+
+    /** The media the export lists without their file, unless the website has them. */
+    private static Set<UUID> missingMedia(final ImportPlan.Plan plan, final Set<UUID> existing) {
+        final Set<UUID> missing = new HashSet<>(plan.altTexts().keySet());
+        missing.removeAll(plan.media().keySet());
+        missing.removeAll(existing);
+        return missing;
     }
 
     /** The ids of the media the website has — their files stay, the export does not bring them again. */

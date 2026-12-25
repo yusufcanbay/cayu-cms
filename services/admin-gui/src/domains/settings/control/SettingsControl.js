@@ -38,7 +38,7 @@ export const loadHealth           = ()        => get('/api/admin/health').then(r
 export const loadVersion          = ()        => get('/api/admin/update').then(response => response.data);
 export const askForUpdate         = (version) => post('/api/admin/update', { version }).then(response => response.data);
 export const loadTimeZones        = ()        => get('/api/admin/settings/country/time-zones').then(response => response.data.all);
-/** An export (ZIP) brought back — replaces the website; the report { pages, forms, media, webhooks }. */
+/** An export (ZIP) brought back — replaces the website; the report { pages, forms, media, mediaMissing, webhooks }. */
 export function importExport(file) {
     const form = new FormData();
     form.append('file', file, file.name);

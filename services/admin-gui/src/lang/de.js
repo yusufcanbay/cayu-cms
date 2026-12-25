@@ -1297,6 +1297,7 @@ export default {
             confirmText:  'Ihre Website wird durch den Inhalt der Datei ersetzt. Der jetzige Stand wird vorher auf dem Server gesichert, aber ohne die Anmeldungen zu Terminen: Die bleiben nur bei Terminen, die auch in der Datei sind.',
             confirm:      'Ersetzen',
             done:         'Eingespielt: {{pages}} Seiten und Beiträge, {{forms}} Formulare, {{media}} neue Medien.',
+            mediaMissing: 'Bilder oder Dateien, die in der Export-Datei fehlen: {{count}}. Die Seiten sind da, zeigen sie aber nicht. Bitte laden Sie sie neu hoch und wählen Sie sie auf den Seiten neu aus.',
             webhooks:     '{{count}} Webhooks sind ohne ihr Geheimnis gekommen, die Anfragen gehen bis dahin per Mail. Richten Sie sie unter Formulare neu ein.',
         },
         export: {

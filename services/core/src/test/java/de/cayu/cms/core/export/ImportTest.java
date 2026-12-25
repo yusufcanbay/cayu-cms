@@ -59,6 +59,8 @@ class ImportTest {
     /** Registration of the date (ticket #31): 30 places, at most 2 persons each — any sensible values. */
     private static final int PLACES = 30;
     private static final int PERSONS = 2;
+    /** Size of an uploaded test image (pixels) — small, the content does not matter. */
+    private static final int IMAGE_SIZE = 20;
     /** The last version of the export without the calendar (ExportService.WITHOUT_CALENDAR). */
     private static final int WITHOUT_CALENDAR = 5;
     /** The last version of the export without the footer of blocks (ExportService.WITHOUT_FOOTER). */
@@ -127,6 +129,31 @@ class ImportTest {
         given().when().get("/api/admin/media/" + mediaId).then().statusCode(200);
         // the website as it was before is kept on the server
         assertThat(this.backups()).isNotEmpty();
+    }
+
+    /** A file of a medium gone on the server: the export made there still comes in — without that one picture, which the report counts. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void anExportWithoutTheFileOfAMediumStillComesIn() throws IOException {
+        final String mediaId = given().multiPart("file", "weg.png", TestImages.png(TestImages.redBlue(IMAGE_SIZE, IMAGE_SIZE)))
+                .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
+        final String page = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "bild-weg", "title", "Bild weg")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1", "data", Map.of("image", mediaId))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        Files.delete(Path.of("build/test-media").resolve(mediaId));
+        final byte[] export = this.exported("");
+
+        // the website still knows the medium: nothing is missing that was there before
+        this.imported(export).statusCode(200).body("mediaMissing", is(0));
+
+        given().when().delete("/api/admin/pages/" + page).then().statusCode(204);
+        given().when().delete("/api/admin/media/" + mediaId).then().statusCode(204);
+        this.imported(export).statusCode(200).body("media", is(0)).body("mediaMissing", is(1));
+        given().when().get("/api/admin/pages/" + page).then().statusCode(200).body("translations.de.title", is("Bild weg"));
+        given().when().post("/api/admin/pages/" + page + "/publish").then().statusCode(200);
+        // the website is built without the picture
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
     }
 
     @Test
@@ -296,8 +323,7 @@ class ImportTest {
         });
         this.refused(export, content -> content.putArray("menuItems").addObject().put("id", unknown).put("menu", "MAIN").put("pageId", unknown)
                 .putObject("labels").put("de", "E"));
-        // a medium the ZIP does not hold
-        this.refused(export, content -> content.withArray("media").addObject().put("id", unknown));
+        // a medium without an id
         this.refused(export, content -> content.withArray("media").addObject().put("file", "ohne-id.jpg"));
         // settings: a template key that is none, addresses that are no list or have no id, a statement that is no statement
         this.refused(export, content -> content.withObjectProperty("settings").putObject("siteTemplate").put("key", "Kein Schlüssel"));
