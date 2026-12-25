@@ -59,10 +59,16 @@ public class SiteTemplates {
     @Inject
     ObjectMapper objectMapper;
 
+    /** A template being replaced lies beside the others: ".<key>-new" the one to come, ".<key>-old" the one before — hidden, never listed. */
+    private static final String HIDDEN = ".";
+    private static final String NEW = "-new";
+    private static final String OLD = "-old";
+
     private final Map<String, JsonNode> builtIn = new LinkedHashMap<>();
 
     @PostConstruct
     void load() {
+        bringBackLeftOver(this.ownDirectory());
         final List<String> keys = Resources.readIndex(this.objectMapper, DIRECTORY);
         for (final String key : keys) {
             final ObjectNode read = Resources.readJson(this.objectMapper, DIRECTORY + key + "/" + TemplateArchive.SITE, new TypeReference<>() {
@@ -154,11 +160,10 @@ public class SiteTemplates {
         }
         final Path written = this.written(key, template, photos);
         final Path current = this.ownDirectory().resolve(key);
-        final Path old = this.ownDirectory().resolve("." + key + "-old");
+        final Path old = this.ownDirectory().resolve(HIDDEN + key + OLD);
         try {
             this.deleteDirectory(old);
-            Files.move(current, old, StandardCopyOption.ATOMIC_MOVE);
-            Files.move(written, current, StandardCopyOption.ATOMIC_MOVE);
+            swap(written, current, old);
         } catch (final IOException exception) {
             this.deleteDirectory(written);
             throw new UncheckedIOException(exception);
@@ -166,9 +171,51 @@ public class SiteTemplates {
         this.deleteDirectory(old);
     }
 
+    /** The new template in the place of the one of now, which is kept as {@code old} — and comes back if the new one cannot take its place. */
+    static void swap(final Path written, final Path current, final Path old) throws IOException {
+        Files.move(current, old, StandardCopyOption.ATOMIC_MOVE);
+        try {
+            Files.move(written, current, StandardCopyOption.ATOMIC_MOVE);
+        } catch (final IOException exception) {
+            Files.move(old, current, StandardCopyOption.ATOMIC_MOVE);
+            throw exception;
+        }
+    }
+
+    /** The server stopped while a template was replaced: the one before is only there hidden — it gets its place back. */
+    static void bringBackLeftOver(final Path directory) {
+        if (!Files.isDirectory(directory)) {
+            return;
+        }
+        try (Stream<Path> entries = Files.list(directory)) {
+            for (final Path old : entries.filter(SiteTemplates::isLeftOver).toList()) {
+                final String key = keyOfOld(old);
+                final Path current = directory.resolve(key);
+                if (!Files.exists(current)) {
+                    Files.move(old, current, StandardCopyOption.ATOMIC_MOVE);
+                    Log.warnf("own site template %s was left hidden while being replaced, brought back", key);
+                }
+            }
+        } catch (final IOException exception) {
+            // the website and the other templates do not need it: no reason not to start
+            Log.warnf(exception, "own site templates left hidden could not be brought back");
+        }
+    }
+
+    private static boolean isLeftOver(final Path entry) {
+        final String name = entry.getFileName().toString();
+        return name.startsWith(HIDDEN) && name.endsWith(OLD) && TextRules.isUuid(keyOfOld(entry));
+    }
+
+    /** ".<key>-old" → the key. */
+    private static String keyOfOld(final Path old) {
+        final String name = old.getFileName().toString();
+        return name.substring(HIDDEN.length(), name.length() - OLD.length());
+    }
+
     /** The template and its photos in a hidden directory beside the others. */
     private Path written(final String key, final JsonNode template, final Map<String, byte[]> photos) {
-        final Path temporary = this.ownDirectory().resolve("." + key + "-new");
+        final Path temporary = this.ownDirectory().resolve(HIDDEN + key + NEW);
         try {
             this.deleteDirectory(temporary);
             Files.createDirectories(temporary);

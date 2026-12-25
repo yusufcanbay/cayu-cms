@@ -26,6 +26,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - "Edit template": if the template is faulty, the website stays as it was. Until now it was emptied first and then stayed empty. An
   uploaded template (ZIP) is also checked more closely: unknown kinds of pages and unknown page templates are noticed while
   uploading.
+- Own templates: if something goes wrong on the server while a template is brought up to date, the previous template is kept. Until now
+  it could disappear from the list.
 
 ## 0.3.0 — 2026-12-23
 

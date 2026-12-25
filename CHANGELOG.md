@@ -26,6 +26,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - „Vorlage bearbeiten“: Ist die Vorlage fehlerhaft, bleibt die Website, wie sie war. Bisher wurde sie zuerst geleert und blieb dann
   leer. Eine hochgeladene Vorlage (ZIP) wird außerdem genauer geprüft: Unbekannte Seitenarten und Seitenvorlagen fallen schon
   beim Hochladen auf.
+- Eigene Vorlagen: Geht beim Aktualisieren einer Vorlage auf dem Server etwas schief, bleibt die bisherige Vorlage erhalten. Bisher
+  konnte sie aus der Liste verschwinden.
 
 ## 0.3.0 — 23.12.2026
 
