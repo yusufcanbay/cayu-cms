@@ -77,7 +77,7 @@ export function control(ctx, path, name, field) {
         return '';
     }
     if (field.kind === FIELD_KIND.URL) {
-        return linkControl(ctx, id, name, field, value, set);
+        return linkControl(ctx, id, label, field, value, set);
     }
     if (field.kind === FIELD_KIND.ICON) {
         return html`
@@ -90,7 +90,7 @@ export function control(ctx, path, name, field) {
         return categoriesControl(ctx, id, label, hasHint ? hint : null, value ?? [], set);
     }
     if (field.kind === FIELD_KIND.POSTS) {
-        return postsControl(ctx, id, name, value ?? [], set);
+        return postsControl(ctx, id, label, value ?? [], set);
     }
     if (field.kind === FIELD_KIND.ADDRESS) {
         return addressControl(ctx, id, value, set);
@@ -128,7 +128,7 @@ export function control(ctx, path, name, field) {
                 @field-change="${(event) => picked(event.detail.value)}"></cayu-select>`;
     }
     if (field.kind === FIELD_KIND.NUMBER && field.step) {
-        return slider(id, hintId, hasHint ? hint : null, name, field, value ?? field.default ?? field.min, set);
+        return slider({ id, label, hintId, hint: hasHint ? hint : null, unitKey: `fieldUnits.${name}`, field, current: value ?? field.default ?? field.min, set });
     }
     const type = INPUT_TYPES[field.kind] ?? 'text';
     // a number field keeps a number; emptied it is removed like a text

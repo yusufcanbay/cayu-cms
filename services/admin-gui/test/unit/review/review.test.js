@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
     errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
 
-import reducer, { REASON_MAX, handsIn, isWaiting, mayReject, mayTakeOffline, ownChangeWaits, reasonTyped, reasonValid, rejectClosed, rejectOpened,
+import reducer, { REASON_MAX, handsIn, isWaiting, mayReject, mayChangeLive, ownChangeWaits, reasonTyped, reasonValid, rejectClosed, rejectOpened,
     waitingForMe } from '../../../src/domains/review/entity/ReviewSlice.js';
 import settingsReducer, { reviewSwitchToggled, savedMessage } from '../../../src/domains/review/entity/ReviewSettingsSlice.js';
 import { loadPageReview, loadReviewOverview, openReviewSettings, rejectPage, saveReviewSettings, submitPage }
@@ -37,11 +37,11 @@ describe('review rules', () => {
         expect(ownChangeWaits({ ...EDITOR, waiting: WAITING })).toBe(false);
     });
 
-    it('leavesTakingOfflineToReviewersWhenOn', () => {
-        expect(mayTakeOffline(EDITOR)).toBe(false);
-        expect(mayTakeOffline(TO_REVIEW)).toBe(true);
-        expect(mayTakeOffline(OFF)).toBe(true);
-        expect(mayTakeOffline(null)).toBe(true);
+    it('leavesTheWebsiteToReviewersWhenOn', () => {
+        expect(mayChangeLive(EDITOR)).toBe(false);
+        expect(mayChangeLive(TO_REVIEW)).toBe(true);
+        expect(mayChangeLive(OFF)).toBe(true);
+        expect(mayChangeLive(null)).toBe(true);
     });
 
     it('countsWaitingPagesOnlyForReviewers', () => {

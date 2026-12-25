@@ -28,6 +28,12 @@ import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCa
  * one), role, remove. The state lives in the store (entity/UsersSlice.js), the requests in control/UsersRequests.js.
  */
 class UsersPage extends BaseElement {
+    constructor() {
+        super();
+        /** Ids of the people whose details are open: kept by person, not by place in the list — that changes when someone is removed. */
+        this._opened = new Set();
+    }
+
     extractState(state) {
         return { ...state.users, users: selectUsers(state.users) };
     }
@@ -36,6 +42,15 @@ class UsersPage extends BaseElement {
         super.connectedCallback();
         store.dispatch(usersPageOpened());
         store.dispatch(loadUsers());
+    }
+
+    _opening(user, open) {
+        if (open) {
+            this._opened.add(user.id);
+        } else {
+            this._opened.delete(user.id);
+        }
+        this.triggerViewUpdate();
     }
 
     _invite(event) {
@@ -164,7 +179,8 @@ class UsersPage extends BaseElement {
     /** One person: name, role and how they sign in in the header; what may be changed when opened. */
     _person(user, menu, categories, meIsOwner) {
         return html`
-            <cayu-accordion>
+            <cayu-accordion ?open="${this._opened.has(user.id)}" @cayu-open="${() => this._opening(user, true)}"
+                @cayu-close="${() => this._opening(user, false)}">
                 <span data-accordion-header class="cayu-person__header">
                     <span class="cayu-person__name">${user.name}</span>
                     ${user.me ? html`<span class="pf-badge">${get('users.you')}</span>` : ''}

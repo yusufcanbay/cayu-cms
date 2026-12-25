@@ -22,12 +22,18 @@ export const openSettings = createAsyncThunk('settings/open', loadSettings);
 /** The website was replaced while the page is open (an import): its settings anew, the page stays as it is drawn (with the report of the import). */
 export const refreshSettings = createAsyncThunk('settings/refresh', loadSettings);
 
-/** The draft saved: the website, then the start page — never a draft of the website before an import. */
+/**
+ * The draft saved: the website, then the start page if another was chosen (each request builds the website anew) — never a draft of the
+ * website before an import.
+ */
 export const saveSettings = createAsyncThunk('settings/save', async (_, { getState, rejectWithValue }) => {
-    const { draft } = getState().settings;
+    const { settings: { draft }, site } = getState();
+    const homePageId = draft.homePageId || null;
     try {
         await saveSite(siteToSave(draft));
-        await saveHomePage(draft.homePageId || null);
+        if (homePageId !== site.homePageId) {
+            await saveHomePage(homePageId);
+        }
         return null;
     } catch (err) {
         return rejectWithValue(errorInfo(err));

@@ -37,6 +37,8 @@ export const get    = (url, options) => api.get(url, options);
 export const post   = (url, data)  => api.post(url, data);
 export const put    = (url, data)  => api.put(url, data);
 export const remove = (url)        => api.delete(url);
+/** A file or several as FormData; the browser completes the type with the boundary between the parts. */
+export const upload = (url, form)  => api.post(url, form, { headers: { 'Content-Type': 'multipart/form-data' } });
 
 /** The request needed the passkey once more and the person cancelled — the action simply did not happen. */
 export const isCancelled = (err) => err?.cayuCancelled === true;

@@ -71,7 +71,7 @@ function whereShown(ctx, address) {
 }
 
 /** Where a link leads, in words ("Seite: Kontakt", "Anrufen: +49…"), and a button to the dialog that chooses it. */
-export function linkControl(ctx, id, name, field, value, set) {
+export function linkControl(ctx, id, label, field, value, set) {
     const choose = async () => {
         const chosen = await ctx.onChooseLink(value, !field.required);
         if (chosen !== null) {
@@ -80,7 +80,7 @@ export function linkControl(ctx, id, name, field, value, set) {
     };
     return html`
         <div class="pf-field">
-            <span class="pf-field__label" id="${id}-label">${get(`fields.${name}`)}</span>
+            <span class="pf-field__label" id="${id}-label">${label}</span>
             <span class="cayu-panel__file" id="${id}-target">${linkSummary(ctx, value)}</span>
             <div class="cayu-panel__actions">
                 <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label ${id}-target" @click="${choose}">
@@ -105,8 +105,7 @@ function linkSummary(ctx, value) {
 }
 
 /** A number in steps (e.g. the image width): a slider, the value beside it; saved when let go. */
-export function slider(id, hintId, hint, name, field, current, set) {
-    const unitKey = `fieldUnits.${name}`;
+export function slider({ id, label, hintId, hint, unitKey, field, current, set }) {
     const withUnit = (value) => {
         const text = get(unitKey, { value });
         return text === `[${unitKey}]` ? String(value) : text;
@@ -119,7 +118,7 @@ export function slider(id, hintId, hint, name, field, current, set) {
     };
     return html`
         <div class="pf-field">
-            <label class="pf-field__label" for="${id}">${get(`fields.${name}`)}</label>
+            <label class="pf-field__label" for="${id}">${label}</label>
             ${hint ? html`<span class="pf-hint" id="${hintId}">${hint}</span>` : ''}
             <div class="pf-slider">
                 <input class="pf-slider__input" id="${id}" type="range" min="${field.min}" max="${field.max}" step="${field.step}"
@@ -134,7 +133,7 @@ export function slider(id, hintId, hint, name, field, current, set) {
  * Posts of the latest-posts component: automatically the newest (a note how many), or chosen by hand — in their order,
  * added from the list of all posts, moved and removed. A new post can be written right from here.
  */
-export function postsControl(ctx, id, name, chosen, set) {
+export function postsControl(ctx, id, label, chosen, set) {
     const { block, schema, view } = ctx;
     const selection = readValue(block, schema, 'selection', view) ?? 'latest';
     const posts = ctx.posts ?? [];
@@ -158,7 +157,7 @@ export function postsControl(ctx, id, name, chosen, set) {
     const entries = chosen.map(postId => posts.find(post => post.id === postId)).filter(Boolean);
     return html`
         <fieldset class="cayu-panel__list">
-            <legend class="pf-field__label">${get(`fields.${name}`)}</legend>
+            <legend class="pf-field__label">${label}</legend>
             ${entries.length ? html`
                 <ol class="cayu-panel__chosen">
                     ${entries.map((post, index) => html`

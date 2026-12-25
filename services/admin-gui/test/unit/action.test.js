@@ -11,11 +11,14 @@ vi.mock('../../src/App.js', () => ({ get: (key) => key }));
 let action;
 let errorText;
 const sent = [];
+/** What was sent last, as it goes to the server. */
+let lastRequest;
 
 beforeAll(async () => {
     // the server: protected until the request comes confirmed; /broken fails anyway
     axios.defaults.adapter = async (config) => {
         sent.push(config.url);
+        lastRequest = config;
         const fail = (status, code) => {
             const error = new Error(String(status));
             error.config = config;
@@ -24,6 +27,9 @@ beforeAll(async () => {
         };
         if (config.url === '/broken') {
             fail(400, 'users.nameMissing');
+        }
+        if (config.url === '/signed-out') {
+            fail(401, null);
         }
         if (!config.cayuConfirmed) {
             fail(403, 'auth.confirmRequired');
@@ -55,5 +61,26 @@ describe('passkey confirmation', () => {
         const error = await action.post('/broken').catch(err => err);
         expect(action.isCancelled(error)).toBe(false);
         expect(errorText(error)).toBe('errors.users.nameMissing');
+    });
+});
+
+describe('uploading a file', () => {
+    const form = new FormData();
+    form.append('file', new File(['zip'], 'export.zip'));
+
+    it('goesAsAFileAlsoAfterTheConfirmation', async () => {
+        action.setConfirmHandler(() => true);
+        const { data } = await action.upload('/api/admin/import/cayu', form);
+        expect(data).toBe('done');
+        expect(lastRequest.data).toBe(form);
+        // the browser adds the type with the boundary itself
+        expect(lastRequest.headers.getContentType() ?? '').not.toContain('json');
+    });
+
+    it('leadsToTheLoginWhenNobodyIsSignedInAnyMore', async () => {
+        const askedToSignIn = vi.fn();
+        window.addEventListener('cayu-unauthorized', askedToSignIn, { once: true });
+        await action.upload('/signed-out', form).catch(() => {});
+        expect(askedToSignIn).toHaveBeenCalledTimes(1);
     });
 });

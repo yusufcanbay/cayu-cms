@@ -33,6 +33,12 @@ test('editorHandsInAdminRefusesThenPublishes', async ({ browser }) => {
         await signUpWithPassword(asEditor, editor.inviteToken, `e2e-red-${suffix}`);
         await signUpWithPassword(asAdmin, admin.inviteToken, `e2e-pruef-${suffix}`);
 
+        // the list of pages offers the editorial team no publishing, but deleting a draft
+        await asEditor.goto('/admin/pages');
+        const row = asEditor.getByRole('row').filter({ hasText: title });
+        await expect(row.getByRole('button', { name: `„${title}“ löschen` })).toBeVisible();
+        await expect(row.getByRole('button', { name: `„${title}“ veröffentlichen` })).toHaveCount(0);
+
         // the editorial team hands in — there is no publishing for them
         await asEditor.goto(`/admin/pages/${page.id}`);
         await expect(asEditor.getByRole('button', { name: 'Zur Freigabe geben' })).toBeVisible();

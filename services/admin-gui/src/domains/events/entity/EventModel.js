@@ -1,11 +1,9 @@
 import { EVENT_STATUS } from '../../../shared/contracts.js';
 
-/** Length of "HH:MM" — the server sends "18:00:00", the time field shows minutes. */
-const MINUTES = 5;
+/** Length of the text "HH:MM" — the server sends "18:00:00", the time field shows minutes. */
+const TIME_LENGTH = 5;
 /** A new registration (ticket #31): one person per registration, single days of a repeated date may be chosen. */
 const REGISTRATION_DEFAULTS = { registration: false, places: '', personsMax: '1', daysSelectable: true, waitlist: false, lastDay: '' };
-/** The parts of a date typed per language view. */
-export const TEXT_FIELDS = ['title', 'place', 'note'];
 
 const emptyTexts = (views) => Object.fromEntries(views.map(view => [view, { title: '', place: '', note: '' }]));
 
@@ -21,8 +19,8 @@ export function draftOf(event, views) {
     for (const view of new Set([...views, ...Object.keys(event.titles)])) {
         texts[view] = { title: event.titles[view] ?? '', place: event.places?.[view] ?? '', note: event.notes?.[view] ?? '' };
     }
-    return { id: event.id, startDate: event.startDate, endDate: event.endDate ?? '', startTime: (event.startTime ?? '').slice(0, MINUTES),
-        endTime: (event.endTime ?? '').slice(0, MINUTES), repeat: event.repeat?.every ?? '', until: event.repeat?.until ?? '', texts,
+    return { id: event.id, startDate: event.startDate, endDate: event.endDate ?? '', startTime: (event.startTime ?? '').slice(0, TIME_LENGTH),
+        endTime: (event.endTime ?? '').slice(0, TIME_LENGTH), repeat: event.repeat?.every ?? '', until: event.repeat?.until ?? '', texts,
         categories: [...event.categories], status: event.status, ...registrationDraft(event.registration) };
 }
 
@@ -58,7 +56,10 @@ function textsOf(draft, field) {
     return result;
 }
 
-/** What the server gets: null where nothing was typed; without an end the end time stays, without a start time it goes. */
+/**
+ * What the server gets: null where nothing was typed. An end time without a start time goes along — the server then asks for the start
+ * (events.endTimeWithoutStart).
+ */
 export function toRequest(draft) {
     let repeat = null;
     if (draft.repeat) {
@@ -109,8 +110,8 @@ export function whenLabel(event, locale) {
         label = days.formatRange(start, new Date(`${event.endDate}T00:00:00Z`));
     }
     if (event.startTime) {
-        const time = event.startTime.slice(0, MINUTES);
-        label += event.endTime ? `, ${time}–${event.endTime.slice(0, MINUTES)}` : `, ${time}`;
+        const time = event.startTime.slice(0, TIME_LENGTH);
+        label += event.endTime ? `, ${time}–${event.endTime.slice(0, TIME_LENGTH)}` : `, ${time}`;
     }
     return label;
 }

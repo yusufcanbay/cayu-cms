@@ -91,6 +91,13 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Copying: if the browser does not allow it, for example without HTTPS, CaYu says so and selects the text. Until now it still said “Link copied”.
 - Signing in with a code: a code with a space (“123 456”), as many apps show and copy it, is accepted.
 - Time zones and countries: the list shows all entries. Until now it stopped after 50 without saying so.
+- List of pages with the four-eyes principle: people who may not approve no longer see “Publish”, and “Delete” only for pages that are not
+  online. Until now the buttons always ended with an error. A double click no longer sends anything twice.
+- Menu beside the page: “Existing page as a sub entry” sometimes did nothing although a page was chosen. This is fixed.
+- Settings: saving builds the website only once, unless you choose another start page.
+- Website templates: “Save as new template” now asks for a name before anything is sent.
+- Uploading files: if you are no longer signed in, the login appears instead of only an error message.
+- Users: when a person is removed, the next one in the list no longer opens.
 
 ## 0.3.0 — 2026-12-23
 

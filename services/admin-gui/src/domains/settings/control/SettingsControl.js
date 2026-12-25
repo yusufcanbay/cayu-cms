@@ -1,5 +1,4 @@
-import axios from '../../../libs/axios.min.js';
-import { get, post, put, remove } from '../../../shared/services/Action.js';
+import { get, post, put, remove, upload } from '../../../shared/services/Action.js';
 import store from '../../../store/Store.js';
 import { homePageLoaded, siteLoaded } from '../entity/SiteSlice.js';
 
@@ -42,5 +41,5 @@ export const loadTimeZones        = ()        => get('/api/admin/settings/countr
 export function importExport(file) {
     const form = new FormData();
     form.append('file', file, file.name);
-    return axios.post('/api/admin/import/cayu', form).then(response => response.data);
+    return upload('/api/admin/import/cayu', form).then(response => response.data);
 }

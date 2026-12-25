@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
+vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(), upload: vi.fn(),
     errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: err.code ?? null, details: {}, cancelled: false, fallbackKey }) }));
-vi.mock('../../../src/libs/axios.min.js', () => ({ default: { post: vi.fn() } }));
 
-import axios from '../../../src/libs/axios.min.js';
-import { get as apiGet } from '../../../src/shared/services/Action.js';
+import { get as apiGet, upload } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
 import { fileIcon, hasPicture, isImage, isSvgFile, LOGO_KIND, MEDIA_KINDS, mayChange, maxUploadBytes, mediaUrl, sizeInKb, SVG_PICTURE_WIDTH,
     svgPictureSize } from '../../../src/domains/media/entity/MediaFiles.js';
@@ -90,11 +88,11 @@ describe('drawings (SVG)', () => {
 
 describe('uploadFiles', () => {
     beforeEach(() => {
-        axios.post.mockReset();
+        upload.mockReset();
     });
 
     it('uploadsOneAfterTheOtherAndSaysWhyAFileDidNotComeIn', async () => {
-        axios.post.mockResolvedValueOnce({ data: { id: 'new' } }).mockRejectedValueOnce({ code: 'media.type' });
+        upload.mockResolvedValueOnce({ data: { id: 'new' } }).mockRejectedValueOnce({ code: 'media.type' });
         // real files where they are sent (FormData takes only those), the one refused before sending only says its size
         const files = [new File(['png'], 'ok.png', { type: 'image/png' }), file('big.pdf', 'application/pdf', OTHER_LIMIT + 1),
             new File(['png'], 'bad.png', { type: 'image/png' })];
@@ -102,7 +100,7 @@ describe('uploadFiles', () => {
         expect(uploaded).toEqual([{ id: 'new' }]);
         expect(errors).toEqual([{ name: 'big.pdf', tooLarge: true, info: null },
             { name: 'bad.png', tooLarge: false, info: { code: 'media.type', details: {}, cancelled: false, fallbackKey: 'errors.generic' } }]);
-        expect(axios.post).toHaveBeenCalledTimes(files.length - 1);
+        expect(upload).toHaveBeenCalledTimes(files.length - 1);
     });
 });
 

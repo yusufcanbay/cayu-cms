@@ -94,6 +94,13 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Kopieren: Lässt der Browser es nicht zu, etwa ohne HTTPS, sagt CaYu das und markiert den Text. Bisher stand trotzdem „Link kopiert“ da.
 - Anmelden mit Code: Ein Code mit Leerzeichen („123 456“), wie ihn viele Apps zeigen und kopieren, wird angenommen.
 - Zeitzonen und Länder: Die Liste zeigt alle Einträge. Bisher hörte sie ohne Hinweis nach 50 auf.
+- Seitenliste mit Vier-Augen-Prinzip: Wer nicht freigeben darf, sieht „Veröffentlichen“ nicht mehr, und „Löschen“ nur bei Seiten, die nicht
+  online sind. Bisher endeten die Knöpfe immer mit einem Fehler. Ein Doppelklick schickt außerdem nichts mehr doppelt.
+- Menü neben der Seite: „Vorhandene Seite als Unterpunkt“ tat manchmal nichts, obwohl eine Seite gewählt war. Das ist behoben.
+- Einstellungen: Beim Speichern wird die Website nur noch einmal neu erzeugt, außer Sie wählen eine andere Startseite.
+- Website-Vorlagen: „Als neue Vorlage speichern“ verlangt jetzt einen Namen, bevor etwas geschickt wird.
+- Dateien hochladen: Ist die Anmeldung inzwischen abgelaufen, erscheint die Anmeldung statt nur einer Fehlermeldung.
+- Benutzer: Wird eine Person entfernt, klappt nicht mehr die nächste in der Liste auf.
 
 ## 0.3.0 — 23.12.2026
 

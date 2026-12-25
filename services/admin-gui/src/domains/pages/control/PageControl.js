@@ -1,5 +1,4 @@
-import axios from '../../../libs/axios.min.js';
-import { get, post, put, remove } from '../../../shared/services/Action.js';
+import { get, post, put, remove, upload } from '../../../shared/services/Action.js';
 import { addEntry, canHaveSubEntries } from '../../menu/entity/MenuModel.js';
 import { MENU } from '../../../shared/contracts.js';
 import store from '../../../store/Store.js';
@@ -93,7 +92,7 @@ export const templateName = (template, translate) => template.builtIn ? translat
 export function importWordPress(file) {
     const form = new FormData();
     form.append('file', file, file.name);
-    return axios.post('/api/admin/import/wordpress', form).then(response => response.data);
+    return upload('/api/admin/import/wordpress', form).then(response => response.data);
 }
 
 /** Whole websites to start from — while the website is empty. */
@@ -110,7 +109,7 @@ export const siteTemplateDownloadUrl = (template, translate) => template.own ? `
 export function uploadSiteTemplate(file) {
     const form = new FormData();
     form.append('file', file, file.name);
-    return axios.post('/api/admin/site-templates/import', form).then(response => response.data);
+    return upload('/api/admin/site-templates/import', form).then(response => response.data);
 }
 /** The website becomes the template, to work on it — kept before as its own template or as backupName. */
 export const openSiteTemplate   = (key, backupName) => post(`/api/admin/site-templates/${key}/edit`, { backupName }).then(response => response.data);

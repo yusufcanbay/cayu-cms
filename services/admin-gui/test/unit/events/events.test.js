@@ -40,6 +40,12 @@ describe('EventModel', () => {
         expect(emptyDraft(VIEWS, DAY)).toMatchObject({ id: null, startDate: DAY, status: 'DRAFT', categories: [], registration: false, personsMax: '1' });
     });
 
+    it('sendsAnEndTimeWithoutAStartTimeSoTheServerCanAskForTheStart', () => {
+        // dropped here, what was typed would be gone without a word
+        const draft = { ...draftOf(FEST, VIEWS), startTime: '' };
+        expect(toRequest(draft)).toMatchObject({ startTime: null, endTime: '20:30' });
+    });
+
     it('bringsTheRegistrationToTheDialogAndBack', () => {
         const draft = draftOf({ ...FEST, registration: { places: PLACES, personsMax: PERSONS, daysSelectable: false, waitlist: true, lastDay: null } }, VIEWS);
         expect(draft).toMatchObject({ registration: true, places: String(PLACES), personsMax: String(PERSONS), daysSelectable: false, waitlist: true, lastDay: '' });

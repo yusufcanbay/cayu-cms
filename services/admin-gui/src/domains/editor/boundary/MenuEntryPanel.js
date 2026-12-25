@@ -29,7 +29,13 @@ export function menuEntryPanel(ctx) {
     const children = childrenOf(items, index);
     const target = indentTarget(items, index);
     const above = target >= 0 ? name(items[target]) : '';
-    let chosenPage = '';
+    // read from the list at the click: the panel is drawn again whenever something else changes, a variable here would forget the choice
+    const addChosenPage = (event) => {
+        const chosenPage = event.target.closest('.cayu-menu-entry__add').querySelector('select').value;
+        if (chosenPage) {
+            ctx.onAddSub(chosenPage);
+        }
+    };
     return html`
         <div class="cayu-panel__section">
             <p class="pf-hint">${get(`menu.${menu}`)}${level > 0 ? html` · ${get('menu.subOf', { main: name(items[parentOf(items, index)]) })}` : ''}</p>
@@ -87,13 +93,12 @@ export function menuEntryPanel(ctx) {
                 <div class="pf-field">
                     <label class="pf-field__label" for="cayu-menu-entry-add">${get('editor.menuEntry.addPage')}</label>
                     <div class="cayu-menu-entry__add">
-                        <select class="pf-input pf-input--select" id="cayu-menu-entry-add" @change="${(event) => { chosenPage = event.target.value; }}">
+                        <select class="pf-input pf-input--select" id="cayu-menu-entry-add">
                             <option value="">—</option>
                             ${pages.filter(page => page.type === PAGE_TYPE.PAGE && !items.some(item => item.pageId === page.id)).map(page => html`
                                 <option value="${page.id}">${pageTitle(page, defaultLanguage)}</option>`)}
                         </select>
-                        <button type="button" class="pf-btn pf-btn--outlined pf-btn--small"
-                            @click="${() => { if (chosenPage) { ctx.onAddSub(chosenPage); } }}">${get('editor.menuEntry.add')}</button>
+                        <button type="button" class="pf-btn pf-btn--outlined pf-btn--small" @click="${addChosenPage}">${get('editor.menuEntry.add')}</button>
                     </div>
                 </div>
                 <button type="button" class="pf-btn pf-btn--outlined" @click="${() => ctx.onNewSubPage()}">

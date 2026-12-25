@@ -7,15 +7,14 @@ vi.mock('../../../src/App.js', () => ({ get: (key) => key }));
 
 vi.mock('../../../src/domains/auth/boundary/ConfirmPasskeyDialog.js', () => ({ ensureConfirmed: async () => true }));
 
-vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
-    errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
-
 // the server: the website before and after the export was brought in
 const server = vi.hoisted(() => ({ site: null, down: false }));
-vi.mock('../../../src/libs/axios.min.js', () => ({ default: { post: async () => {
-    server.site = { name: 'Aus der Datei', defaultLanguage: 'en', languages: ['en'], easyLanguages: [], searchEngines: true };
-    return { data: { pages: 3, forms: 1, media: 2, mediaMissing: 0, webhooks: 0 } };
-} } }));
+vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
+    upload: async () => {
+        server.site = { name: 'Aus der Datei', defaultLanguage: 'en', languages: ['en'], easyLanguages: [], searchEngines: true };
+        return { data: { pages: 3, forms: 1, media: 2, mediaMissing: 0, webhooks: 0 } };
+    },
+    errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
 
 import { get as apiGet, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';

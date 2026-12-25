@@ -80,6 +80,31 @@ describe('SettingsRequests', () => {
         expect(store.getState().settings.message).toBe('settings.saved');
     });
 
+    it('savesTheStartPageOnlyWhenAnotherWasChosen', async () => {
+        // each of the two requests builds the website anew
+        apiGet.mockImplementation(async (url) => {
+            const answers = { '/api/admin/settings/site': SITE, '/api/admin/settings/languages': { supported: ['de'], easySupported: ['de'] },
+                '/api/admin/settings/home-page': { pageId: 'p1' }, '/api/admin/pages': [] };
+            return { data: answers[url] };
+        });
+        apiPut.mockImplementation(async (url, body) => ({ data: body }));
+        const saved = () => apiPut.mock.calls.map(([url]) => url);
+        await store.dispatch(openSettings());
+
+        store.dispatch(draftChanged({ name: 'Neu' }));
+        await store.dispatch(saveSettings());
+        expect(saved()).toEqual(['/api/admin/settings/site']);
+
+        store.dispatch(draftChanged({ homePageId: 'p2' }));
+        await store.dispatch(saveSettings());
+        expect(saved()).toContain('/api/admin/settings/home-page');
+
+        // saved once: from now on that is the start page
+        apiPut.mockClear();
+        await store.dispatch(saveSettings());
+        expect(saved()).toEqual(['/api/admin/settings/site']);
+    });
+
     it('showsTheLoadErrorWhenOpeningFails', async () => {
         apiGet.mockRejectedValue(new Error('down'));
         await store.dispatch(openSettings());

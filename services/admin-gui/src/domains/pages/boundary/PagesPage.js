@@ -17,7 +17,7 @@ import { errorBanner, pageHeader } from '../../../shared/components/PageParts.js
 import { infoText } from '../../../shared/utils/errorText.js';
 import { PAGE_STATUS, PAGE_TYPE } from '../../../shared/contracts.js';
 import { loadReviewOverview } from '../../review/control/ReviewRequests.js';
-import { isWaiting, mayTakeOffline, waitingForMe } from '../../review/entity/ReviewSlice.js';
+import { isWaiting, mayChangeLive, waitingForMe } from '../../review/entity/ReviewSlice.js';
 
 /** The badge of a language view in the list, by its state (PageList.viewState). */
 const VIEW_BADGES = { published: 'pf-badge--success', missing: 'pf-badge--warning', notPublished: '' };
@@ -121,6 +121,8 @@ class PagesPage extends BaseElement {
         const path = publicPath(page, defaultLanguage, this.state.homePageId);
         const title = this._title(page);
         const published = page.status === PAGE_STATUS.PUBLISHED;
+        const mayChangeWebsite = mayChangeLive(this.state.review);
+        const { running } = this.state;
         return html`
             <tr>
                 <td>
@@ -142,22 +144,24 @@ class PagesPage extends BaseElement {
                                 aria-label="${get('pages.actions.view', { title })}" title="${get('pages.actions.viewShort')}">
                                 ${icon('external-link')}
                             </a>` : ''}
-                        <button class="pf-icon-btn" aria-label="${get('pages.actions.publish', { title })}"
-                            title="${get('pages.actions.publishShort')}"
-                            @click="${() => this._run('publish', page)}">
-                            ${icon('send')}
-                        </button>
-                        ${published && mayTakeOffline(this.state.review) ? html`
-                            <button class="pf-icon-btn" aria-label="${get('pages.actions.unpublish', { title })}"
+                        ${mayChangeWebsite ? html`
+                            <button class="pf-icon-btn" ?disabled="${running}" aria-label="${get('pages.actions.publish', { title })}"
+                                title="${get('pages.actions.publishShort')}"
+                                @click="${() => this._run('publish', page)}">
+                                ${icon('send')}
+                            </button>` : ''}
+                        ${published && mayChangeWebsite ? html`
+                            <button class="pf-icon-btn" ?disabled="${running}" aria-label="${get('pages.actions.unpublish', { title })}"
                                 title="${get('pages.actions.unpublishShort')}"
                                 @click="${() => this._run('unpublish', page)}">
                                 ${icon('arrow-back-up')}
                             </button>` : ''}
-                        <button class="pf-icon-btn pf-icon-btn--danger" aria-label="${get('pages.actions.delete', { title })}"
-                            title="${get('pages.actions.deleteShort')}"
-                            @click="${() => this._delete(page)}">
-                            ${icon('trash')}
-                        </button>
+                        ${!published || mayChangeWebsite ? html`
+                            <button class="pf-icon-btn pf-icon-btn--danger" ?disabled="${running}" aria-label="${get('pages.actions.delete', { title })}"
+                                title="${get('pages.actions.deleteShort')}"
+                                @click="${() => this._delete(page)}">
+                                ${icon('trash')}
+                            </button>` : ''}
                     </div>
                 </td>
             </tr>

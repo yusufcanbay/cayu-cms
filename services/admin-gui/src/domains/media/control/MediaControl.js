@@ -1,5 +1,4 @@
-import { errorInfo, get, post, put, remove } from '../../../shared/services/Action.js';
-import axios from '../../../libs/axios.min.js';
+import { errorInfo, get, post, put, remove, upload } from '../../../shared/services/Action.js';
 import { isSvgFile, maxUploadBytes, svgPictureSize } from '../entity/MediaFiles.js';
 
 // the requests of the media library; what only looks at a medium (its address, its kind) is in entity/MediaFiles.js
@@ -24,7 +23,7 @@ export async function uploadMedia(file) {
             form.append('raster', picture, 'raster.png');
         }
     }
-    const response = await axios.post('/api/admin/media', form);
+    const response = await upload('/api/admin/media', form);
     return response.data;
 }
 

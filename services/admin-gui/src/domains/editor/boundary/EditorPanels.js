@@ -13,7 +13,7 @@ import { addSubEntry, changeMenu, menuTitle, newSubPage, wholeMenu } from './Edi
 import { menuEntryPanel } from './MenuEntryPanel.js';
 import { pagePanel } from './PagePanel.js';
 import { addView, removeView, saveTemplate, unpublishFromMenu, viewRevision } from './EditorPublishing.js';
-import { mayTakeOffline } from '../../review/entity/ReviewSlice.js';
+import { mayChangeLive } from '../../review/entity/ReviewSlice.js';
 import { versionsPanel } from './VersionsPanel.js';
 
 /*
@@ -87,7 +87,7 @@ class EditorMenuPanel extends BaseElement {
                 // the main menu at the side stands one below the other (its entries and their sub entries); else side by side
                 vertical: menuEdit.menu === MENU.MAIN && frameEditor()?.isMenuAtTheSide() === true,
                 // with the four-eyes principle only people who may review take a page off the website (like in the editor)
-                pageOnline: page.status === PAGE_STATUS.PUBLISHED && mayTakeOffline(review),
+                pageOnline: page.status === PAGE_STATUS.PUBLISHED && mayChangeLive(review),
                 onUnpublish: (pageId) => unpublishFromMenu(menuEdit.menu, pageId),
                 onMenu: changeMenu,
                 onAddSub: addSubEntry,

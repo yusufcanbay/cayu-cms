@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(),
+vi.mock('../../../src/shared/services/Action.js', () => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), remove: vi.fn(), upload: vi.fn(),
     errorInfo: (err, fallbackKey = 'errors.generic') => ({ code: null, details: {}, cancelled: false, fallbackKey }) }));
 
 /** A colour the palettes are made to fail with (Material 3 reaches the contrast with every real seed): the refusal is tested. */
@@ -11,11 +11,7 @@ vi.mock('../../../../design-system/js/sitePalette.js', async (importOriginal) =>
         palettes: (seed, accent) => ({ ...real.palettes(seed, accent), ...(seed === TOO_LIGHT ? { failing: true } : {}) }) };
 });
 
-// the uploads (ZIP, WordPress export) go as FormData straight through axios
-vi.mock('../../../src/libs/axios.min.js', () => ({ default: { post: vi.fn() } }));
-
-import axios from '../../../src/libs/axios.min.js';
-import { get as apiGet, post, put, remove } from '../../../src/shared/services/Action.js';
+import { get as apiGet, post, put, remove, upload } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
 import { chosenFromAddress, currentTemplate, emptyBasics, nameHint, openTextKey, previewPath, saveForm, trimmedBasics }
     from '../../../src/domains/pages/entity/SiteTemplates.js';
@@ -169,7 +165,7 @@ describe('SiteTemplateRequests', () => {
     it('importsWordPressAndTakesOnlyAReadableColour', async () => {
         store.dispatch(wordPressImportOpened());
         const report = { pages: 1, posts: 0, media: 0, skipped: 0, warnings: [], color: READABLE };
-        axios.post.mockReturnValueOnce(answer(report));
+        upload.mockReturnValueOnce(answer(report));
         await store.dispatch(runWordPressImport(new File(['<rss/>'], 'export.xml')));
         expect(store.getState().wordPressImport).toMatchObject({ running: false, report });
 

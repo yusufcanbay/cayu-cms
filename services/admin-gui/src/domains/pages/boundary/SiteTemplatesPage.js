@@ -34,18 +34,25 @@ class SiteTemplatesPage extends BaseElement {
         store.dispatch(openSiteTemplates());
     }
 
-    /** {@code asNew}: one more template; otherwise the one the website belongs to is brought up to date. */
-    async _save(event, asNew) {
+    /** One more template — a button beside the one that sends the form, so the required name is checked here. */
+    _saveAsNew(event) {
+        if (event.target.closest('form').reportValidity()) {
+            store.dispatch(saveWebsiteAsTemplate({ asNew: true }));
+        }
+    }
+
+    /** The template the website belongs to is brought up to date; without one it becomes the first. */
+    async _save(event) {
         event.preventDefault();
         const { current } = this.state;
-        if (current && !asNew && !await confirmDialog({
+        if (current && !await confirmDialog({
             title: get('siteTemplates.collection.updateTitle'),
             text: get('siteTemplates.collection.updateText', { name: current.name }),
             confirmLabel: get('siteTemplates.collection.update', { name: current.name }),
         })) {
             return;
         }
-        store.dispatch(saveWebsiteAsTemplate({ asNew }));
+        store.dispatch(saveWebsiteAsTemplate({ asNew: false }));
     }
 
     /**
@@ -135,7 +142,7 @@ class SiteTemplatesPage extends BaseElement {
     _saveForm() {
         const { form, saving, empty, current } = this.state;
         return html`
-            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(event) => this._save(event, false)}">
+            <form class="pf-card pf-section cayu-site-templates__save" aria-labelledby="cayu-stp-save" @submit="${(event) => this._save(event)}">
                 <h2 class="pf-section__title" id="cayu-stp-save">${get('siteTemplates.collection.saveTitle')}</h2>
                 <p class="pf-hint">${get(empty ? 'siteTemplates.collection.saveEmpty' : 'siteTemplates.collection.saveHint')}</p>
                 ${current && !empty ? html`<p class="cayu-site-templates__current">${get('siteTemplates.collection.belongsTo', { name: current.name })}</p>` : ''}
@@ -149,7 +156,7 @@ class SiteTemplatesPage extends BaseElement {
                     <div class="pf-section__actions">
                         ${current ? html`
                             <button type="button" class="pf-btn pf-btn--outlined" ?disabled="${saving}"
-                                @click="${(event) => this._save(event, true)}">${get('siteTemplates.collection.saveNew')}</button>
+                                @click="${(event) => this._saveAsNew(event)}">${get('siteTemplates.collection.saveNew')}</button>
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">
                                 ${get(saving ? 'siteTemplates.collection.saving' : 'siteTemplates.collection.update', { name: current.name })}</button>` : html`
                             <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">

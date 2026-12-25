@@ -27,7 +27,7 @@ import { blockContext, notices, viewLabel } from './EditorItems.js';
 import { menuLabelTyped } from './EditorMenu.js';
 import { addView, backToCurrent, checkWithAi, closePanel, discard, handIn, openPanel, publish, restore, showBlock, switchView, toggleVersions,
     publishFooter, unpublish } from './EditorPublishing.js';
-import { handsIn, mayReject, mayTakeOffline, rejectOpened } from '../../review/entity/ReviewSlice.js';
+import { handsIn, mayReject, mayChangeLive, rejectOpened } from '../../review/entity/ReviewSlice.js';
 import '../../review/boundary/PageReview.js';
 import { registerEditor, saveAndRefresh, unregisterEditor } from './EditorHost.js';
 import './EditorPanels.js';
@@ -324,7 +324,7 @@ class EditorPage extends BaseElement {
                 ${ai.enabled ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => checkWithAi()}">${icon('accessible')} ${get('accessibility.ai.check')}</button>` : ''}
-                ${page.status === PAGE_STATUS.PUBLISHED && mayTakeOffline(this.state.review) ? html`
+                ${page.status === PAGE_STATUS.PUBLISHED && mayChangeLive(this.state.review) ? html`
                     <button type="button" class="pf-btn pf-btn--text" ?disabled="${viewing}"
                         @click="${() => unpublish()}">${icon('arrow-back-up')} ${get('editor.unpublish')}</button>` : ''}
                 ${publishState(page) === 'changed' ? html`

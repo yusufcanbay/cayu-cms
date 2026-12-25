@@ -9,10 +9,24 @@ import { linkDialog } from './PromptDialog.js';
  * (e.g. richTextLinkDialog with the pages of the website) — without it the address is typed.
  */
 class RichTextField extends HTMLElement {
+    constructor() {
+        super();
+        this._onSelection = () => {
+            if (this.contains(document.activeElement)) {
+                updateToolbar(document, this._toolbar);
+            }
+        };
+    }
+
     connectedCallback() {
-        if (this._area) {
-            return;
+        // each time it is put into the page: taken out it stops listening
+        document.addEventListener('selectionchange', this._onSelection);
+        if (!this._area) {
+            this._build();
         }
+    }
+
+    _build() {
         this.classList.add('cayu-rich-text');
         this._area = document.createElement('div');
         this._area.className = 'cayu-rich-text__area';
@@ -45,12 +59,6 @@ class RichTextField extends HTMLElement {
             this._value = this._area.innerHTML;
             this.dispatchEvent(new CustomEvent('rich-change', { detail: { html: this._value }, bubbles: true }));
         });
-        this._onSelection = () => {
-            if (this.contains(document.activeElement)) {
-                updateToolbar(document, this._toolbar);
-            }
-        };
-        document.addEventListener('selectionchange', this._onSelection);
     }
 
     disconnectedCallback() {

@@ -86,8 +86,11 @@ export const mayReject = (review) => Boolean(review?.reviewer && review.waiting 
 /** A reviewer looks at their own waiting change: another person has to review it. */
 export const ownChangeWaits = (review) => Boolean(review?.reviewer && review.waiting) && !review.mayPublish;
 
-/** Taking a page offline is left to the reviewers while the switch is on (the server refuses it to others anyway). */
-export const mayTakeOffline = (review) => !review?.enabled || Boolean(review.reviewer);
+/**
+ * What the website shows is changed only by reviewers while the switch is on: publish, take offline, delete a published page (the server
+ * refuses it to others anyway). A reviewer's own change waits for another person — that only the server knows, and says.
+ */
+export const mayChangeLive = (review) => !review?.enabled || Boolean(review.reviewer);
 
 /** Whether a page of the list waits for review. */
 export const isWaiting = (overview, pageId) => Boolean(overview?.waiting.includes(pageId));

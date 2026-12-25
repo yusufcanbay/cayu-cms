@@ -3,11 +3,11 @@ import { openPageList, runPageAction } from '../control/PagesRequests.js';
 import { applyChosenTemplate, launchWebsite } from '../control/SiteTemplateRequests.js';
 
 /**
- * The page list: loading, only the pages not online (from the address), message { key, values }, error: errorInfo, request: the list asked
- * for last — only its answer counts.
+ * The page list: loading, running: a button of a row is at work, notOnlineOnly: only the pages not online (from the address),
+ * message { key, values }, error: errorInfo, request: the list asked for last — only its answer counts.
  * The pages themselves are in the pages slice, the website and the start page in the site slice.
  */
-const initialState = { loading: true, notOnlineOnly: false, message: null, error: null, request: null };
+const initialState = { loading: true, running: false, notOnlineOnly: false, message: null, error: null, request: null };
 
 const pageListSlice = createSlice({
     name: 'pageList',
@@ -38,13 +38,16 @@ const pageListSlice = createSlice({
                 }
             })
             .addCase(runPageAction.pending, (state) => {
+                state.running = true;
                 state.message = null;
                 state.error = null;
             })
             .addCase(runPageAction.fulfilled, (state, { payload }) => {
+                state.running = false;
                 state.message = payload;
             })
             .addCase(runPageAction.rejected, (state, { payload }) => {
+                state.running = false;
                 state.error = payload;
             })
             .addCase(applyChosenTemplate.fulfilled, (state) => {
