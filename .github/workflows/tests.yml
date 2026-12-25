@@ -59,6 +59,7 @@ jobs:
       - name: Skripte lesbar für Bash
         run: for script in scripts/*.sh; do bash -n "$script"; done
       - run: scripts/release-signature-test.sh
+      - run: scripts/docker-sh-test.sh
 
   image:
     name: Fertiges Image für main

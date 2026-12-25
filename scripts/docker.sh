@@ -294,11 +294,25 @@ current_version() {
 # Automatic updates at night (scripts/docker.sh auto-update): only fixes of the version running here — v0.1.0 → v0.1.2, never v0.2.0 (new
 # features need a person, project_md/update-strategie.md §4). A version whose update failed is written to this file and not tried again.
 UPDATE_FAILED=docker/update-failed
+# how update ends when the new version itself did not work (not built, not ready, not signed) — any other end: not even tried (no network …)
+DID_NOT_WORK=3
 # 4:15 every night: after the nightly backup at 3:30 (install.sh), when hardly anyone edits
 AUTO_UPDATE_TIME="15 4 * * *"
 # the crontab line of this folder (other websites of the server keep theirs)
 auto_update_line() {
     echo "$AUTO_UPDATE_TIME cd '$PWD' && scripts/docker.sh auto-update >> backups/update.log 2>&1"
+}
+
+# update_not_done VERSION RESULT — after an automatic update that failed: a version that did not work is not tried again by itself (a person looks
+# first, scripts/docker.sh update tries it by hand); one not even tried comes again
+update_not_done() {
+    if [ "$2" = "$DID_NOT_WORK" ]; then
+        grep -qxF "$1" "$UPDATE_FAILED" 2> /dev/null || echo "$1" >> "$UPDATE_FAILED"
+        echo "Update auf $1 fehlgeschlagen — wird nachts nicht noch einmal versucht (Liste: $UPDATE_FAILED)." >&2
+    else
+        echo "Update auf $1 nicht möglich, Grund siehe oben — nichts geändert, beim nächsten Mal wieder." >&2
+    fi
+    publish_update_status
 }
 
 # the newest fix of the version running here that was not tried in vain, or nothing: tags v<major>.<minor>.<patch> of the same major and
@@ -431,6 +445,10 @@ restore_owners() {
         | "${COMPOSE[@]}" exec -T db psql -q -U cayu -d cayu
 }
 
+backup_name() {
+    echo "backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
+}
+
 # Database and media from a backup, core stopped meanwhile. "keep-site": the published website stays (a way back after an update — the
 # website from before is still there); otherwise it is removed and core makes it anew from the restored database.
 restore_data() {
@@ -454,6 +472,32 @@ restore_data() {
         || result=$?
     rm -rf "$tmp"
     return "$result"
+}
+
+# One command at a time that changes this installation: the nightly backup, an update from the admin and one by hand would get in each other's way.
+# The lock (flock) goes with the process, so one that broke off leaves nothing behind. Not on macOS (no flock): only for development there.
+COMMAND_LOCK=docker/command.lock
+# commands of the night wait for each other, at most this long (seconds): a backup of many videos takes a while
+NIGHT_WAIT=3600
+
+# alone [SECONDS] — goes on once no other command runs, waiting that long; 1 = another one still runs
+alone() {
+    local seconds="${1:-0}" waiting=(-n)
+    # called by a command that has the lock (update → backup, fresh → up)
+    [ -z "${CAYU_ALONE:-}" ] || return 0
+    command -v flock > /dev/null || return 0
+    [ "$seconds" = 0 ] || waiting=(-w "$seconds")
+    exec 9>> "$COMMAND_LOCK"
+    flock "${waiting[@]}" 9 || return 1
+    export CAYU_ALONE=yes
+}
+
+# the same for a command by hand: says so and ends
+alone_or_exit() {
+    if ! alone "${1:-0}"; then
+        echo "Hier läuft gerade ein anderer Vorgang (Sicherung, Update, Wiederherstellen) — bitte danach noch einmal." >&2
+        exit 1
+    fi
 }
 
 # --- Several websites on one server: the shared entrance (docker/edge/, docker-compose.edge.yml) ---
@@ -534,6 +578,7 @@ refresh_edge() {
 
 case "${1:-up}" in
     up)
+        alone_or_exit
         # admin-gui and core are built inside Docker (docker/Dockerfile)
         before=$("${COMPOSE[@]}" ps -q core 2>/dev/null || true)
         # a build that fails must say so — else the old version keeps running and this said "läuft" all the same
@@ -568,6 +613,7 @@ case "${1:-up}" in
         # switched → ready (database, folders, website built)? Else back to the version before and to the backup, nothing lost.
         #   scripts/docker.sh update             the newest version (git)
         #   scripts/docker.sh update --no-pull   the code as it is here (scripts/update-test.sh, own changes)
+        alone_or_exit
         pull=yes
         [ "${2:-}" = --no-pull ] && pull=""
         old=$(git rev-parse HEAD)
@@ -615,7 +661,7 @@ case "${1:-up}" in
                     if [ "$target" != "$old" ]; then
                         if ! signed=$(signed_release "$release" "$RELEASE_KEYS"); then
                             echo "Kein Update auf $release — $(current_version) läuft weiter, nichts geändert." >&2
-                            exit 1
+                            exit "$DID_NOT_WORK"
                         fi
                         target=${signed%% *}
                     fi
@@ -649,10 +695,10 @@ case "${1:-up}" in
         # the trap first: broken off while locking (the disk full), the lock goes too
         trap unlock_admin EXIT
         lock_admin
-        saved=$("$SELF" backup | tail -1)
-        echo "$saved"
-        backup=${saved#Sicherung: }
-        backup=${backup%% (*}
+        backup=$(backup_name)
+        CAYU_BACKUP_FILE="$backup" "$SELF" backup
+        # the way back needs it: without it nothing is changed
+        [ -s "$backup" ] || { echo "Die Sicherung $backup fehlt — kein Update, nichts geändert." >&2; exit 1; }
         # the image running now: the way back
         docker tag "cayu/core:$CAYU_CORE_TAG" "cayu/core:$PREVIOUS_TAG"
         # a fast-forward also when only the images are new (then nothing to merge); a version: just that state (no branch)
@@ -672,14 +718,16 @@ case "${1:-up}" in
         old="$2"
         backup="$3"
         pull="${4:-}"
+        # the update may have begun with a script of before, which has no such lock
         trap unlock_admin EXIT
+        alone_or_exit "$NIGHT_WAIT"
         if ! fetch_core_image; then
             echo "Die neue Version wird gebaut — Website und Verwaltung laufen weiter …"
             if ! "${COMPOSE[@]}" build core; then
                 # the old version still runs: only git goes back, else the next update would find nothing new
                 [ -n "$pull" ] && git reset --hard --quiet "$old"
                 echo "Die neue Version ließ sich nicht bauen — die vorige läuft weiter, nichts geändert. Sicherung: $backup" >&2
-                exit 1
+                exit "$DID_NOT_WORK"
             fi
         fi
         # anew from now: the lock counts 30 minutes from its start, a slow build on a small server must not end it before the switch
@@ -706,7 +754,7 @@ case "${1:-up}" in
         # set -e would end the script here without the hint where the backup is
         if ! restore_data "$backup" keep-site; then
             echo "Die Sicherung ließ sich nicht zurückspielen — core ist gestoppt. Sicherung: $backup (scripts/docker.sh restore)." >&2
-            exit 1
+            exit "$DID_NOT_WORK"
         fi
         if "${COMPOSE[@]}" up -d --no-build --force-recreate && "${COMPOSE[@]}" restart caddy >/dev/null && wait_core_ready; then
             unlock_admin
@@ -716,7 +764,7 @@ case "${1:-up}" in
         else
             echo "Auch die vorige Version wird nicht bereit — die Sicherung von vorher ist $backup (scripts/docker.sh restore)." >&2
         fi
-        exit 1
+        exit "$DID_NOT_WORK"
         ;;
     channel)
         # Which code an update brings (channel(), above): the next update switches — never back to an older state
@@ -737,7 +785,7 @@ case "${1:-up}" in
             on|off)
                 command -v crontab > /dev/null || { echo "crontab fehlt — automatische Updates gehen hier nicht." >&2; exit 1; }
                 { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh auto-update" || true
-                  [ "$2" = on ] && auto_update_line
+                  if [ "$2" = on ]; then auto_update_line; fi
                 } | crontab -
                 if [ "$2" = on ]; then
                     echo "Automatische Updates an: jede Nacht die Fehlerkorrekturen der laufenden Version (Kanal release), Protokoll backups/update.log."
@@ -750,6 +798,7 @@ case "${1:-up}" in
             *) echo "usage: scripts/docker.sh auto-update [on|off]" >&2; exit 1 ;;
         esac
         echo "== $(date '+%Y-%m-%d %H:%M') automatisches Update"
+        alone_or_exit "$NIGHT_WAIT"
         # every commit (main) is for development and the demo: a person updates there
         if [ "$(channel)" != release ]; then
             echo "Kanal $(channel): automatische Updates nur im Kanal release — nichts zu tun."
@@ -764,14 +813,10 @@ case "${1:-up}" in
             exit 0
         fi
         echo "Fehlerkorrektur $fix für $(current_version) — Update mit Sicherung und Rückweg …"
-        if CAYU_UPDATE_TO="$fix" "$SELF" update; then
-            exit 0
-        fi
-        # never again at night: a person looks first (scripts/docker.sh update tries it by hand)
-        echo "$fix" >> "$UPDATE_FAILED"
-        echo "Update auf $fix fehlgeschlagen — wird nachts nicht noch einmal versucht (Liste: $UPDATE_FAILED)." >&2
-        publish_update_status
-        exit 1
+        result=0
+        CAYU_UPDATE_TO="$fix" "$SELF" update || result=$?
+        [ "$result" = 0 ] || update_not_done "$fix" "$result"
+        exit "$result"
         ;;
     update-requests)
         # on|off: the look every 5 minutes whether a person asked for an update in the admin (Settings → Version)
@@ -781,7 +826,7 @@ case "${1:-up}" in
         esac
         command -v crontab > /dev/null || { echo "crontab fehlt — Updates aus der Verwaltung gehen hier nicht." >&2; exit 1; }
         { crontab -l 2> /dev/null | grep -vF "cd '$PWD' && scripts/docker.sh update-requested" || true
-          [ "$2" = on ] && update_requests_line
+          if [ "$2" = on ]; then update_requests_line; fi
         } | crontab -
         echo "Updates aus der Verwaltung: $2"
         ;;
@@ -789,6 +834,8 @@ case "${1:-up}" in
         # The update a person asked for in the admin: only a released version newer than the one running here (whatever the file says)
         wanted=$("${COMPOSE[@]}" exec -T core cat "$UPDATE_WANTED" 2> /dev/null || true)
         [ -n "$wanted" ] || exit 0
+        # another command runs (the nightly backup): the wish stays, the next look in 5 minutes takes it
+        alone || exit 0
         "${COMPOSE[@]}" exec -T core rm -f "$UPDATE_WANTED" > /dev/null 2>&1 || true
         echo "== $(date '+%Y-%m-%d %H:%M') Update aus der Verwaltung: $wanted"
         # a version as release.sh names it (✓ v0.2.0 ✗ v0.2, ✗ main, ✗ anything else)
@@ -803,13 +850,10 @@ case "${1:-up}" in
             publish_update_status
             exit 1
         fi
-        if CAYU_UPDATE_TO="$wanted" "$SELF" update; then
-            exit 0
-        fi
-        # the admin shows it; the night does not try it again either
-        echo "$wanted" >> "$UPDATE_FAILED"
-        publish_update_status
-        exit 1
+        result=0
+        CAYU_UPDATE_TO="$wanted" "$SELF" update || result=$?
+        [ "$result" = 0 ] || update_not_done "$wanted" "$result"
+        exit "$result"
         ;;
     admin-access)
         case "${2:-}" in
@@ -950,6 +994,7 @@ case "${1:-up}" in
         esac
         ;;
     fresh)
+        alone_or_exit
         "${COMPOSE[@]}" down -v
         "$SELF" up
         "$SELF" demo
@@ -1012,6 +1057,7 @@ case "${1:-up}" in
         # A new password: first in the database, then in the files, then core anew with it (a file mounted into a container keeps its old
         # content when replaced — so recreate). Not ready → the old one back in both places. PostgreSQL reads its file only at the first
         # start, so it needs no new start. Hex digits only, so the quotes in the SQL hold.
+        alone_or_exit
         old=$(cat docker/secrets/db_password)
         new=$(random_secret 40)
         # the SQL through stdin, not as an argument: there the passwords would show in the process list of the host
@@ -1039,6 +1085,7 @@ case "${1:-up}" in
             echo "Wie viele behalten? Eine Zahl ab 1, z. B. scripts/docker.sh backup 14" >&2
             exit 1
         fi
+        alone_or_exit "$NIGHT_WAIT"
         mkdir -p backups
         chmod 700 backups
         # not in /tmp (RAM on Debian 13), see restore_data
@@ -1048,7 +1095,7 @@ case "${1:-up}" in
         # through a one-off container: a backup also when core does not start (before an update that fixes it)
         "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint tar core -C /srv/media -cf - . > "$tmp/media.tar"
         git rev-parse --short HEAD > "$tmp/version" 2> /dev/null || echo unknown > "$tmp/version"
-        file="backups/cayu-$(date +%Y%m%d-%H%M%S).tar.gz"
+        file="${CAYU_BACKUP_FILE:-$(backup_name)}"
         tar -C "$tmp" -czf "$file" db.dump media.tar version
         chmod 600 "$file"
         # core warns when this is older than a day (Settings → State of the server, mail). Not fatal: during the update to the version that
@@ -1069,6 +1116,7 @@ case "${1:-up}" in
             read -rp "Alle jetzigen Inhalte, Medien und Zugänge werden durch die Sicherung ersetzt. Weiter? (ja/nein) " answer
             [ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
         fi
+        alone_or_exit
         # media replaced; the published website is removed, core generates it from the restored database on start
         restore_data "$file"
         "${COMPOSE[@]}" start core
@@ -1078,6 +1126,7 @@ case "${1:-up}" in
         "${COMPOSE[@]}" down
         ;;
     reset)
+        alone_or_exit
         # its domain out of the entrance too — the entrance would otherwise send it to nothing
         if [ "$(env_value CAYU_EDGE)" = yes ]; then
             edge_remove_site

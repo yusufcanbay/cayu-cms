@@ -38,6 +38,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   mit dem Login der Schule oder Firma ein. Ginge das Update zurück, wäre das verloren. Die Website bittet, es später noch einmal zu
   versuchen. Bestätigungs-Links aus Mails gelten danach weiter.
 - Updates: Eine beschädigte Sperre sperrt die Verwaltung nicht mehr für immer, sondern höchstens 30 Minuten.
+- Updates: Sicherung, Update und Wiederherstellen laufen nie mehr gleichzeitig. Konnte ein nächtliches Update gar nicht erst beginnen, zum
+  Beispiel ohne Netz, kommt es in der nächsten Nacht wieder. Bisher galt die Version dann für immer als fehlgeschlagen.
 
 ## 0.3.0 — 23.12.2026
 

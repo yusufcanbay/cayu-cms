@@ -37,9 +37,15 @@ die neueste Version. `main` (Demo, Entwicklung, alle Installationen von vorher):
 
 **Automatische Fehlerkorrekturen (21.12.2026, Teil 3 von #25):** `scripts/docker.sh auto-update` läuft jede Nacht um 4:15
 (nach der Sicherung um 3:30, crontab; `install.sh` schaltet es ein, `auto-update on|off`). Nur im Kanal `release` und nur
-Fehlerkorrekturen der laufenden Version (`0.1.0` → `0.1.2`, nie `0.2.0`), mit dem ganzen sicheren Ablauf unten. Klappt ein
-Update nicht, kommt die Version nach `docker/update-failed` und wird nachts nicht noch einmal versucht — von Hand geht
-`scripts/docker.sh update` weiter. Protokoll: `backups/update.log`.
+Fehlerkorrekturen der laufenden Version (`0.1.0` → `0.1.2`, nie `0.2.0`), mit dem ganzen sicheren Ablauf unten. Klappt eine
+Version nicht (nicht gebaut, nicht bereit, nicht signiert: Ende mit 3), kommt sie nach `docker/update-failed` und wird nachts
+nicht noch einmal versucht — von Hand geht `scripts/docker.sh update` weiter. Wurde sie gar nicht erst versucht (kein Netz, von
+Hand geänderte Dateien), kommt sie in der nächsten Nacht wieder. Protokoll: `backups/update.log`.
+
+**Immer nur ein Vorgang (25.12.2026):** `up`, `update`, `backup`, `restore`, `db-password`, `reset` und `fresh` schließen sich
+gegenseitig aus (`flock` auf `docker/command.lock`; die Sperre endet mit dem Vorgang, auch wenn er abbricht). Von Hand kommt ein
+Hinweis, die Vorgänge der Nacht warten bis zu einer Stunde aufeinander, ein Wunsch aus der Verwaltung bleibt bis zum nächsten
+Nachsehen liegen. Prüfung ohne Docker: `scripts/docker-sh-test.sh`.
 
 **Hinweis in der Verwaltung (21.12.2026, Teil 4 von #25):** Nach jedem Update, jeder Nacht und jedem `up` schreibt
 `docker.sh` (`publish_update_status`, nur Kanal `release`) einfache Textdateien nach `/srv/state/update/`: laufende

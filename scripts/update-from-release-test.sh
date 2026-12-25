@@ -145,7 +145,8 @@ update_goes_back() {
     echo "Update, das scheitert (ein Datenbank-Schritt) …"
     offer "$(broken_commit)"
     "$CAYU/scripts/docker.sh" update > "$work/update.log" 2>&1 || result=$?
-    check "Update meldet den Rückweg" "$result" 1
+    # 3: the new version did not work (DID_NOT_WORK in docker.sh)
+    check "Update meldet den Rückweg" "$result" 3
     check "$old läuft wieder" "$(running_commit)" "$(git rev-parse "$old^{commit}")"
     check "core bereit" "$(health)" healthy
     check "Verwaltung wieder frei" "$(locked)" no

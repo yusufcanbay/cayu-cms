@@ -39,8 +39,15 @@ right away. `main` (demo, development, every installation from before): every ne
 
 **Automatic fixes (2026-12-21, part 3 of #25):** `scripts/docker.sh auto-update` runs every night at 4:15 (after the backup at
 3:30, crontab; `install.sh` turns it on, `auto-update on|off`). Only in channel `release` and only fixes of the running version
-(`0.1.0` → `0.1.2`, never `0.2.0`), with the whole safe process below. If an update fails, the version goes to
-`docker/update-failed` and is not tried again at night — `scripts/docker.sh update` by hand still works. Log: `backups/update.log`.
+(`0.1.0` → `0.1.2`, never `0.2.0`), with the whole safe process below. If a version does not work (not built, not
+ready, not signed: ends with 3), it goes to `docker/update-failed` and is not tried again at night — `scripts/docker.sh update` by
+hand still works. If it was not even tried (no network, files changed by hand), it comes again the next night. Log:
+`backups/update.log`.
+
+**One command at a time (2026-12-25):** `up`, `update`, `backup`, `restore`, `db-password`, `reset` and `fresh` exclude each other
+(`flock` on `docker/command.lock`; the lock ends with the command, also when it breaks off). By hand there is a message, the
+commands of the night wait for each other up to an hour, a wish from the admin stays until the next look. Check without Docker:
+`scripts/docker-sh-test.sh`.
 
 **Notice in the admin (2026-12-21, part 4 of #25):** After each update, each night and each `up`, `docker.sh`
 (`publish_update_status`, channel `release` only) writes plain text files to `/srv/state/update/`: the running version, the

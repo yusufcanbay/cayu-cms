@@ -37,6 +37,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   login of the school or company. If the update went back, that would be lost. The website asks to try again later. Links to confirm from
   mails still work afterwards.
 - Updates: a damaged lock no longer locks the admin for good, but for 30 minutes at most.
+- Updates: backup, update and restore never run at the same time any more. If an update at night could not even begin, for example without
+  a network, it comes again the next night. Until now that version counted as failed for good.
 
 ## 0.3.0 — 2026-12-23
 

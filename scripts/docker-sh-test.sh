@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Tries scripts/docker.sh without Docker, in a folder of its own (takes seconds): "docker" and "crontab" are stand-ins that only write down what
+# they were asked. What needs real containers is tried by scripts/update-from-release-test.sh.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/release-signature.sh
+
+# how update ends when the new version did not work (DID_NOT_WORK in docker.sh)
+DID_NOT_WORK=3
+source_dir=$PWD
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "$work"' EXIT
+failures=0
+
+check() {
+    if [ "$2" = "$3" ]; then
+        echo "  ✓ $1"
+    else
+        echo "  ✗ $1: erwartet „$3“, war „$2“" >&2
+        sed 's/^/      /' "$work/output" | tail -5 >&2
+        failures=$((failures + 1))
+    fi
+}
+
+# --- the stand-ins ---
+mkdir "$work/bin"
+cat > "$work/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB_DIR/docker.log"
+if [ -n "${STUB_FAIL:-}" ] && [[ "$*" =~ $STUB_FAIL ]]; then exit 1; fi
+case "$*" in
+    *"ps -q core"*)                   echo core-container ;;
+    *Health.Status*)                  echo healthy ;;
+    *image.revision*)                 cat "$STUB_DIR/running" ;;
+    *"cat /srv/state/update-wanted"*) cat "$STUB_DIR/wanted" 2> /dev/null ;;
+    *"rm -f /srv/state/update-wanted"*) rm -f "$STUB_DIR/wanted" ;;
+    *" -cf - ."*|*pg_dump*)           echo content ;;
+    *" sh -c mkdir -p /srv/state/update "*) cat > /dev/null ;;
+    *psql*)                           cat > /dev/null; echo 1 ;;
+esac
+STUB
+cat > "$work/bin/crontab" <<'STUB'
+#!/usr/bin/env bash
+if [ "$1" = -l ]; then cat "$STUB_DIR/crontab"; else cat > "$STUB_DIR/crontab.new" && mv "$STUB_DIR/crontab.new" "$STUB_DIR/crontab"; fi
+STUB
+chmod +x "$work/bin/docker" "$work/bin/crontab"
+export STUB_DIR="$work" PATH="$work/bin:$PATH"
+
+# --- an installation at v1.0.0, whose origin has the fix v1.0.1, signed with a key of its own ---
+ssh-keygen -q -t ed25519 -N '' -f "$work/key"
+git init -q "$work/origin"
+cd "$work/origin"
+git config user.name Test
+git config user.email test@example.org
+git config commit.gpgsign false
+git config gpg.format ssh
+git config user.signingkey "$work/key"
+mkdir -p scripts docker docs/en
+cp "$source_dir/scripts/docker.sh" "$source_dir/scripts/release-signature.sh" scripts/
+cp "$source_dir/docker/Dockerfile" docker/
+cp "$source_dir/.gitignore" .
+echo "$RELEASE_SIGNER namespaces=\"git\" $(cut -d' ' -f1,2 "$work/key.pub")" > scripts/release-keys
+echo "## 1.0.0" > CHANGELOG.md
+cp CHANGELOG.md docs/en/
+git add .
+git commit -q -m first
+git tag -s v1.0.0 -m "CaYu CMS 1.0.0"
+git clone -q "$work/origin" "$work/cayu"
+echo "## 1.0.1" > CHANGELOG.md
+git commit -q -a -m fix
+git tag -s v1.0.1 -m "CaYu CMS 1.0.1"
+cd "$work/cayu"
+git checkout -q --detach v1.0.0
+printf '%s\n' "CAYU_MAIL_MOCK=true" "CAYU_CHANNEL='release'" > docker/.env
+
+# run COMMAND … — its end in $result, what it said in the file output
+run() {
+    result=0
+    scripts/docker.sh "$@" > "$work/output" 2>&1 < /dev/null || result=$?
+}
+
+# back to v1.0.0 as at the beginning
+fresh_installation() {
+    git checkout -q --force --detach v1.0.0
+    git rev-parse HEAD > "$work/running"
+    rm -rf docker/update-failed backups "$work/wanted"
+    : > "$work/docker.log"
+}
+
+echo "Ein und aus im crontab …"
+other="0 1 * * * something of another website"
+echo "$other" > "$work/crontab"
+for command in auto-update update-requests; do
+    run "$command" on
+    check "$command on klappt" "$result" 0
+    check "$command steht im crontab" "$(grep -c "scripts/docker.sh" "$work/crontab")" 1
+    run "$command" off
+    check "$command off klappt" "$result" 0
+    check "nur die fremde Zeile bleibt" "$(cat "$work/crontab")" "$other"
+done
+
+echo "Nächtliches Update …"
+fresh_installation
+echo "# by hand" >> docker/Dockerfile
+run auto-update
+check "von Hand geänderte Datei: nicht möglich" "$result" 1
+check "… gilt nicht als fehlgeschlagen" "$(cat docker/update-failed 2> /dev/null)" ""
+fresh_installation
+STUB_FAIL=' build core$' run auto-update
+check "lässt sich nicht bauen: fehlgeschlagen" "$result" "$DID_NOT_WORK"
+check "… wird nachts nicht noch einmal versucht" "$(cat docker/update-failed 2> /dev/null)" v1.0.1
+check "… und der Stand davor ist ausgecheckt" "$(git describe --tags)" v1.0.0
+fresh_installation
+STUB_FAIL=pg_dump run auto-update
+check "ohne Sicherung kein Update" "$(git describe --tags)" v1.0.0
+check "… gilt nicht als fehlgeschlagen" "$(cat docker/update-failed 2> /dev/null)" ""
+fresh_installation
+run auto-update
+check "klappt" "$result" 0
+check "die Fehlerkorrektur ist da" "$(git describe --tags)" v1.0.1
+check "die Sicherung davor auch" "$(ls backups/cayu-*.tar.gz | wc -l | tr -d ' ')" 1
+
+echo "Immer nur ein Vorgang …"
+if command -v flock > /dev/null; then
+    fresh_installation
+    echo v1.0.1 > "$work/wanted"
+    exec 8>> docker/command.lock
+    flock -n 8
+    for command in up update db-password; do
+        run "$command"
+        check "$command wartet nicht, sondern sagt es" "$result $(grep -c "anderer Vorgang" "$work/output")" "1 1"
+    done
+    run update-requested
+    check "der Wunsch aus der Verwaltung bleibt liegen" "$result $(cat "$work/wanted")" "0 v1.0.1"
+    flock -u 8
+    exec 8>&-
+    run update-requested
+    check "danach wird er erfüllt" "$result $(git describe --tags)" "0 v1.0.1"
+    check "… und ist weg" "$(cat "$work/wanted" 2> /dev/null)" ""
+else
+    echo "  – übersprungen: flock gibt es hier nicht (macOS)"
+fi
+
+if [ "$failures" -gt 0 ]; then
+    echo "$failures Prüfungen fehlgeschlagen." >&2
+    exit 1
+fi
+echo "docker.sh hält, was es sagt."

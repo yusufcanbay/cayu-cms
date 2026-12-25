@@ -76,7 +76,8 @@ check "Ansehen geht weiter" "$(curl -s -o /dev/null -w '%{http_code}' -H "$AUTH"
 check "Website online während des Updates" "$(curl -s -o /dev/null -w '%{http_code}' "$URL/robots.txt")" 200
 if wait "$update"; then broken=0; else broken=$?; fi
 rm -f "$BROKEN"
-check "Update meldet den Rückweg" "$broken" 1
+# 3: the new version did not work (DID_NOT_WORK in docker.sh)
+check "Update meldet den Rückweg" "$broken" 3
 check "core bereit (vorige Version)" "$(health)" healthy
 check "alle Inhalte da" "$(content)" "$before"
 check "Verwaltung wieder frei" "$(locked)" no
