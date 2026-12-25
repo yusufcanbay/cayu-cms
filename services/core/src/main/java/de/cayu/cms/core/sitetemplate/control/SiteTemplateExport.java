@@ -151,16 +151,25 @@ public class SiteTemplateExport {
     private record Made(JsonNode template, Map<String, UUID> photos) {
     }
 
+    /** What is said about the template: name and description as typed, {@code created} = when it was first saved (null: now, a new one). */
+    private record About(String name, String description, String created) {
+
+        private About {
+            name = name.strip();
+            description = description == null ? "" : description.strip();
+        }
+    }
+
     /** Saves the website as a new own template — the website then belongs to it; its key. */
     public Uni<String> save(final String name, final String description) {
-        return this.kept(name, description, null, made -> this.siteTemplates.save(made.template(), this.photos(made)))
+        return this.kept(new About(name, description, null), made -> this.siteTemplates.save(made.template(), this.photos(made)))
                 .invoke(key -> Log.infof("website saved as site template %s", key));
     }
 
     /** Brings the own template up to date with the website as it is now. */
     public Uni<String> update(final String key, final String name, final String description) {
         final String created = this.siteTemplates.find(key).map(template -> template.path(TemplateJson.CREATED).asString(null)).orElse(null);
-        return this.kept(name, description, created, made -> {
+        return this.kept(new About(name, description, created), made -> {
             this.siteTemplates.replace(key, made.template(), this.photos(made));
             return key;
         }).invoke(updated -> Log.infof("site template %s updated from the website", updated));
@@ -170,8 +179,8 @@ public class SiteTemplateExport {
      * Loads the website, makes the template, writes it on a worker thread (the files), then back on the context, where
      * the website is noted as belonging to it.
      */
-    private Uni<String> kept(final String name, final String description, final String created, final Function<Made, String> write) {
-        final Uni<Made> made = this.load().map(loaded -> this.made(loaded, name, description, created));
+    private Uni<String> kept(final About about, final Function<Made, String> write) {
+        final Uni<Made> made = this.load().map(loaded -> this.made(loaded, about));
         return Workers.then(made, write).call(this.currentTemplate::remember);
     }
 
@@ -210,42 +219,16 @@ public class SiteTemplateExport {
         return photos;
     }
 
-    private Made made(final Website website, final String name, final String description, final String created) {
+    private Made made(final Website website, final About about) {
         final String language = website.site().defaultLanguage();
         final List<Page> pages = this.ordered(website, language);
         if (pages.isEmpty()) {
             throw ApiErrors.conflict("siteTemplate.nothingToSave");
         }
-        final SitePaths paths = SitePaths.of(language);
-        final UUID home = website.home().pageId();
-        final Map<UUID, String> pageKeys = new LinkedHashMap<>();
-        final Map<String, String> pageAddresses = new LinkedHashMap<>();
-        for (final Page page : pages) {
-            final PageTranslation translation = page.getTranslations().get(language);
-            final String key = this.uniqueKey(translation.getSlug(), page.getType(), pageKeys.values());
-            pageKeys.put(page.getId(), key);
-            pageAddresses.put(Urls.PAGE_PREFIX + page.getId(), page.getId().equals(home)
-                    ? paths.home(language) : paths.of(page.getType(), translation.getSlug(), language));
-        }
-        final Map<UUID, MediaDto> images = new LinkedHashMap<>();
-        website.media().stream().filter(medium -> TemplatePhotos.ending(medium.mimeType()).isPresent())
-                .forEach(medium -> images.put(medium.id(), medium));
-        final Map<UUID, FormDto> forms = new LinkedHashMap<>();
-        website.forms().forEach(form -> forms.put(form.id(), form));
-        final AddressBook addresses = AddressService.book(website.addresses());
-        final Map<UUID, String> categoryKeys = this.templateCalendar.categoryKeys(website.calendar(), language);
-        final TemplateFields.Refs refs = new TemplateFields.Refs(language, images, forms, pageAddresses, addresses, categoryKeys);
+        final Map<UUID, String> pageKeys = this.pageKeys(pages, language);
+        final TemplateFields.Refs refs = this.refs(website, pages);
 
-        final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
-        // only to know later which CaYu made it — what is read depends on the format's version
-        template.put(TemplateJson.CAYU_VERSION, this.cayuVersion);
-        template.put(TemplateJson.NAME, name.strip());
-        template.put(TemplateJson.DESCRIPTION, description == null ? "" : description.strip());
-        template.put(TemplateJson.LANGUAGE, language);
-        template.put(TemplateJson.CREATED, created != null ? created : Instant.now().toString());
-        if (created != null) {
-            template.put(TemplateJson.UPDATED, Instant.now().toString());
-        }
+        final ObjectNode template = this.head(about, language);
         final ArrayNode pageList = this.objectMapper.createArrayNode();
         for (final Page page : pages) {
             final ObjectNode entry = this.page(page, pageKeys.get(page.getId()), language, refs);
@@ -256,49 +239,112 @@ public class SiteTemplateExport {
             template.set(TemplateJson.FOOTER, this.templateFooter.written(website.footerOnline(), pageKeys, refs));
         }
         // after the pages: they say which photos and forms are used
-        final JsonNode design = this.design(website.design());
+        this.putShown(template, website, pageKeys, refs);
+        template.put(TemplateJson.HOME, this.homeKey(website.home().pageId(), pageKeys));
+        template.set(TemplateJson.PAGES, pageList);
+        final ObjectNode menus = template.putObject(TemplateJson.MENUS);
+        menus.set(Menu.MAIN.name(), this.menu(website.main(), language, pageKeys));
+        menus.set(Menu.FOOTER.name(), this.menu(website.footer(), language, pageKeys));
+        if (!refs.usedImages.isEmpty()) {
+            template.put(TemplateJson.PHOTO, this.templateFields.fileOf(refs.usedImages.getFirst(), refs));
+        }
+        final Map<String, String> basics = this.basics(website, refs.addresses);
+        final Map<String, UUID> photos = new LinkedHashMap<>();
+        refs.usedImages.forEach(id -> photos.put(this.templateFields.fileOf(id, refs), id));
+        return new Made(this.withExample(template, basics, about), photos);
+    }
+
+    /** The key of each page in the template, from its address. */
+    private Map<UUID, String> pageKeys(final List<Page> pages, final String language) {
+        final Map<UUID, String> keys = new LinkedHashMap<>();
+        for (final Page page : pages) {
+            final String slug = page.getTranslations().get(language).getSlug();
+            keys.put(page.getId(), this.uniqueKey(slug, page.getType(), keys.values()));
+        }
+        return keys;
+    }
+
+    /** What the blocks may name by its id: photos, forms, pages, addresses and categories of dates. */
+    private TemplateFields.Refs refs(final Website website, final List<Page> pages) {
+        final String language = website.site().defaultLanguage();
+        final Map<UUID, MediaDto> images = new LinkedHashMap<>();
+        website.media().stream().filter(medium -> TemplatePhotos.ending(medium.mimeType()).isPresent())
+                .forEach(medium -> images.put(medium.id(), medium));
+        final Map<UUID, FormDto> forms = new LinkedHashMap<>();
+        website.forms().forEach(form -> forms.put(form.id(), form));
+        final Map<String, String> pageAddresses = this.pageAddresses(pages, website.home().pageId(), language);
+        final AddressBook addresses = AddressService.book(website.addresses());
+        final Map<UUID, String> categoryKeys = this.templateCalendar.categoryKeys(website.calendar(), language);
+        return new TemplateFields.Refs(language, images, forms, pageAddresses, addresses, categoryKeys);
+    }
+
+    /** Where a link to a page ({@code page:<id>}) leads on the website. */
+    private Map<String, String> pageAddresses(final List<Page> pages, final UUID home, final String language) {
+        final SitePaths paths = SitePaths.of(language);
+        final Map<String, String> addresses = new LinkedHashMap<>();
+        for (final Page page : pages) {
+            final String slug = page.getTranslations().get(language).getSlug();
+            final String address = page.getId().equals(home) ? paths.home(language) : paths.of(page.getType(), slug, language);
+            addresses.put(Urls.PAGE_PREFIX + page.getId(), address);
+        }
+        return addresses;
+    }
+
+    /** The beginning of the template: its format, name, description, language and dates. */
+    private ObjectNode head(final About about, final String language) {
+        final ObjectNode template = TemplateFormat.stamped(this.objectMapper.createObjectNode());
+        // only to know later which CaYu made it — what is read depends on the format's version
+        template.put(TemplateJson.CAYU_VERSION, this.cayuVersion);
+        template.put(TemplateJson.NAME, about.name());
+        template.put(TemplateJson.DESCRIPTION, about.description());
+        template.put(TemplateJson.LANGUAGE, language);
+        final String now = Instant.now().toString();
+        if (about.created() == null) {
+            template.put(TemplateJson.CREATED, now);
+        } else {
+            template.put(TemplateJson.CREATED, about.created());
+            template.put(TemplateJson.UPDATED, now);
+        }
+        return template;
+    }
+
+    /** What the pages and the footer show: addresses, social media links, the design, photos, forms and the calendar. */
+    private void putShown(final ObjectNode template, final Website website, final Map<UUID, String> pageKeys, final TemplateFields.Refs refs) {
         final ArrayNode media = this.media(refs);
-        final ArrayNode formList = this.forms(refs, pageKeys);
+        // before the addresses: a form may name some too
+        final ArrayNode forms = this.forms(refs, pageKeys);
         if (!refs.usedAddresses.isEmpty()) {
             template.set(TemplateJson.ADDRESSES, this.templateFields.addresses(refs));
         }
         if (!website.social().isEmpty()) {
             template.set(TemplateJson.SOCIAL, SocialLinks.written(website.social()));
         }
-        template.set(TemplateJson.DESIGN, design);
+        template.set(TemplateJson.DESIGN, this.design(website.design()));
         template.set(TemplateJson.MEDIA, media);
-        template.set(TemplateJson.FORMS, formList);
-        final ObjectNode calendar = this.templateCalendar.written(website.calendar(), language, categoryKeys);
+        template.set(TemplateJson.FORMS, forms);
+        final ObjectNode calendar = this.templateCalendar.written(website.calendar(), refs.language, refs.categoryKeys);
         if (calendar != null) {
             template.set(TemplateJson.CALENDAR, calendar);
         }
-        // the home page, if it is among the pages; else the first of them
-        final String homeKey;
+    }
+
+    /** The home page, if it is among the pages; else the first of them. */
+    private String homeKey(final UUID home, final Map<UUID, String> pageKeys) {
         if (home != null && pageKeys.containsKey(home)) {
-            homeKey = pageKeys.get(home);
-        } else {
-            homeKey = pageKeys.values().iterator().next();
+            return pageKeys.get(home);
         }
-        template.put(TemplateJson.HOME, homeKey);
-        template.set(TemplateJson.PAGES, pageList);
-        final ObjectNode menus = template.putObject(TemplateJson.MENUS);
-        final ArrayNode main = this.menu(website.main(), language, pageKeys);
-        final ArrayNode footer = this.menu(website.footer(), language, pageKeys);
-        menus.set(Menu.MAIN.name(), main);
-        menus.set(Menu.FOOTER.name(), footer);
-        if (!refs.usedImages.isEmpty()) {
-            template.put(TemplateJson.PHOTO, this.templateFields.fileOf(refs.usedImages.getFirst(), refs));
-        }
-        final Map<String, String> basics = this.basics(website, addresses);
-        final JsonNode withPlaceholders = this.withPlaceholders(template, basics);
+        return pageKeys.values().iterator().next();
+    }
+
+    /** The template with {@code [[…]]} for the basics, which are kept as its example. */
+    private JsonNode withExample(final ObjectNode template, final Map<String, String> basics, final About about) {
+        final ObjectNode result = (ObjectNode) this.withPlaceholders(template, basics);
         final JsonNode example = this.objectMapper.valueToTree(basics);
-        ((ObjectNode) withPlaceholders).set(TemplateJson.EXAMPLE, example);
+        result.set(TemplateJson.EXAMPLE, example);
         // the template's own name and description as typed — "Praxis Dr. Muster modern" stays so, not "[[Name]] modern"
-        ((ObjectNode) withPlaceholders).put(TemplateJson.NAME, name.strip());
-        ((ObjectNode) withPlaceholders).put(TemplateJson.DESCRIPTION, description == null ? "" : description.strip());
-        final Map<String, UUID> photos = new LinkedHashMap<>();
-        refs.usedImages.forEach(id -> photos.put(this.templateFields.fileOf(id, refs), id));
-        return new Made(withPlaceholders, photos);
+        result.put(TemplateJson.NAME, about.name());
+        result.put(TemplateJson.DESCRIPTION, about.description());
+        return result;
     }
 
     /** The home page first, then those of the main menu, then the rest — pages without the main language are left out. */
