@@ -32,6 +32,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Formulare konnten keine Mails mehr schicken. Jetzt bleibt es erhalten. Bei einem anderen Server oder Port verlangt die Verwaltung das
   Passwort noch einmal. **Bitte einmal nachsehen:** Kommen keine Formular-Mails an, geben Sie unter „Einstellungen“ beim E-Mail-Versand das
   Passwort neu ein und schicken Sie eine Test-Mail.
+- Warnungen des Servers: War keine Adresse für Warnungen eingetragen, galt ein Problem trotzdem als gemeldet. Wer die Adresse später
+  eintrug, erfuhr lange nichts davon. Jetzt kommt die Mail bei der nächsten Prüfung, spätestens nach etwa 15 Minuten.
 
 ## 0.3.0 — 23.12.2026
 

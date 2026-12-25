@@ -1,4 +1,4 @@
-package de.cayu.cms.core.health.boundary;
+package de.cayu.cms.core.mail.boundary;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -15,7 +15,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
-import de.cayu.cms.core.health.control.WarningSettings;
+import de.cayu.cms.core.mail.control.WarningSettings;
 
 /** Where the mails of a warning go (Settings → Mail) — whoever changes it decides who hears of a problem, so it is confirmed like the mail server. */
 @Path("/api/admin/settings/warnings")

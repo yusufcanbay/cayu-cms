@@ -31,6 +31,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Sending e-mail: whoever saved the details of the installation in the admin for the first time lost the password, and the forms could no
   longer send mails. Now it is kept. For another server or port the admin asks for the password again. **Please check once:** if no mails
   of the forms arrive, type the password again under "Settings" in the e-mail section and send a test mail.
+- Warnings of the server: without an address for warnings, a problem still counted as reported. Whoever entered the address later heard
+  nothing of it for a long time. Now the mail comes with the next check, after about 15 minutes at the latest.
 
 ## 0.3.0 — 2026-12-23
 

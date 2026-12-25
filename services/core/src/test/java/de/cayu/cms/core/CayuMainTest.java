@@ -20,8 +20,8 @@ import io.quarkus.vertx.VertxContextSupport;
 import de.cayu.cms.core.auth.control.AdminChangeMail;
 import de.cayu.cms.core.auth.control.RecoveryService;
 import de.cayu.cms.core.auth.control.UserService;
-import de.cayu.cms.core.health.boundary.WarningsDto;
-import de.cayu.cms.core.health.control.WarningSettings;
+import de.cayu.cms.core.mail.boundary.WarningsDto;
+import de.cayu.cms.core.mail.control.WarningSettings;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;

@@ -18,11 +18,11 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.health.boundary.HealthDto;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.WarningMail;
 import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * Warns by mail when something is wrong on the server — the people of a website rarely look at Settings → State of the server, and most have no
@@ -47,13 +47,7 @@ public class ServerWarnings {
     ServerWatch serverWatch;
 
     @Inject
-    WarningSettings warningSettings;
-
-    @Inject
-    SiteSettingsService siteSettingsService;
-
-    @Inject
-    MailSender mailSender;
+    WarningMail warningMail;
 
     @Inject
     SiteConfig siteConfig;
@@ -88,9 +82,15 @@ public class ServerWarnings {
             return Uni.createFrom().voidItem();
         }
         final Set<String> names = new LinkedHashSet<>(down.stream().map(HealthDto.Part::name).toList());
-        final Uni<String> recipient = this.warningSettings.recipient();
-        return recipient.flatMap(to -> this.mailTo(to, change))
-                .invoke(() -> this.remember(names, now))
+        final Uni<Boolean> sent = this.warningMail.send((to, site) -> this.mail(to, change, site));
+        return sent.invoke(mailed -> {
+                    // without an address nobody knows of it yet: mailed as soon as there is one
+                    if (mailed) {
+                        this.remember(names, now);
+                        Log.infof("warning mailed: new %s, still %s, solved %s", names(change.fresh()), names(change.still()), change.solved());
+                    }
+                })
+                .replaceWithVoid()
                 .onFailure().recoverWithUni(error -> {
                     // kept as it was: the next check tries again
                     Log.warnf("warning mail not sent (%s)", MailSender.failureOf(error));
@@ -135,18 +135,6 @@ public class ServerWarnings {
     private void remember(final Set<String> names, final Instant now) {
         this.mailed = names;
         this.mailedAt = now;
-    }
-
-    private Uni<Void> mailTo(final String to, final Change change) {
-        if (to == null) {
-            Log.warnf("warning not mailed: no address (Settings → Mail, or a mail address in the main address of the website)");
-            return Uni.createFrom().voidItem();
-        }
-        final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
-        return site.flatMap(settings -> {
-            final Mail mail = this.mail(to, change, settings);
-            return this.mailSender.send(mail);
-        }).invoke(() -> Log.infof("warning mailed: new %s, still %s, solved %s", names(change.fresh()), names(change.still()), change.solved()));
     }
 
     private Mail mail(final String to, final Change change, final SiteSettingsDto site) {

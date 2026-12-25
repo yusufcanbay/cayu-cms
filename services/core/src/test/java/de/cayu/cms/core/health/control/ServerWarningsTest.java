@@ -17,11 +17,11 @@ import io.quarkus.vertx.VertxContextSupport;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.health.boundary.HealthDto;
-import de.cayu.cms.core.health.boundary.WarningsDto;
-import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.boundary.WarningsDto;
+import de.cayu.cms.core.mail.control.WarningMail;
+import de.cayu.cms.core.mail.control.WarningSettings;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,10 +51,7 @@ class ServerWarningsTest {
     WarningSettings warningSettings;
 
     @Inject
-    SiteSettingsService siteSettingsService;
-
-    @Inject
-    MailSender mailSender;
+    WarningMail warningMail;
 
     @Inject
     SiteConfig siteConfig;
@@ -73,9 +70,7 @@ class ServerWarningsTest {
         this.warnings = new ServerWarnings();
         this.warnings.healthService = this.healthService;
         this.warnings.serverWatch = this.serverWatch;
-        this.warnings.warningSettings = this.warningSettings;
-        this.warnings.siteSettingsService = this.siteSettingsService;
-        this.warnings.mailSender = this.mailSender;
+        this.warnings.warningMail = this.warningMail;
         this.warnings.siteConfig = this.siteConfig;
     }
 
@@ -132,7 +127,7 @@ class ServerWarningsTest {
     }
 
     @Test
-    void withoutAnAddressNothingIsMailedAndNothingTriedAgain() throws Throwable {
+    void withoutAnAddressAProblemIsMailedAsSoonAsThereIsOne() throws Throwable {
         final SiteSetting before = VertxContextSupport.subscribeAndAwait(() -> Panache.withSession(() -> this.siteSettingRepository.findById("addresses")));
         try {
             TestSettings.put("addresses", "{\"list\": []}");
@@ -140,6 +135,9 @@ class ServerWarningsTest {
             this.warn(NOW, DISK_LOW);
             this.warn(NOW.plus(Duration.ofMinutes(15)), DISK_LOW);
             assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+            VertxContextSupport.subscribeAndAwait(() -> this.warningSettings.save(new WarningsDto(TO, null)));
+            this.warn(NOW.plus(Duration.ofMinutes(30)), DISK_LOW);
+            assertThat(this.onlyMail().getText()).contains("Neu:", "• Speicherplatz: fast voll");
         } finally {
             final String value = before == null ? "{\"list\": []}" : before.getValue().toString();
             TestSettings.put("addresses", value);

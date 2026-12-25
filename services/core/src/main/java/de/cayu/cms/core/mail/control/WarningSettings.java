@@ -1,4 +1,4 @@
-package de.cayu.cms.core.health.control;
+package de.cayu.cms.core.mail.control;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -16,7 +16,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.component.control.ContactField;
-import de.cayu.cms.core.health.boundary.WarningsDto;
+import de.cayu.cms.core.mail.boundary.WarningsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 

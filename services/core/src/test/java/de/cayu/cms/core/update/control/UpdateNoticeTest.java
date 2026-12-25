@@ -17,11 +17,10 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.vertx.VertxContextSupport;
 
 import de.cayu.cms.core.TestSettings;
-import de.cayu.cms.core.health.boundary.WarningsDto;
-import de.cayu.cms.core.health.control.WarningSettings;
-import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.boundary.WarningsDto;
+import de.cayu.cms.core.mail.control.WarningMail;
+import de.cayu.cms.core.mail.control.WarningSettings;
 import de.cayu.cms.core.publish.control.SiteConfig;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -41,10 +40,7 @@ class UpdateNoticeTest {
     WarningSettings warningSettings;
 
     @Inject
-    SiteSettingsService siteSettingsService;
-
-    @Inject
-    MailSender mailSender;
+    WarningMail warningMail;
 
     @Inject
     SiteConfig siteConfig;
@@ -102,9 +98,7 @@ class UpdateNoticeTest {
         updateState.stateConfig = () -> this.state;
         notice.updateState = updateState;
         notice.stateConfig = () -> this.state;
-        notice.warningSettings = this.warningSettings;
-        notice.siteSettingsService = this.siteSettingsService;
-        notice.mailSender = this.mailSender;
+        notice.warningMail = this.warningMail;
         notice.siteConfig = this.siteConfig;
         VertxContextSupport.subscribeAndAwait(notice::mailNew);
     }

@@ -1,4 +1,4 @@
-package de.cayu.cms.core.health.boundary;
+package de.cayu.cms.core.mail.boundary;
 
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;

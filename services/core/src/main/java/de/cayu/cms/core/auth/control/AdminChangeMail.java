@@ -12,13 +12,12 @@ import io.quarkus.mailer.Mail;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.entity.AppUser;
-import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.WarningMail;
 import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * Tells the warning address when the admins change — someone who got into the admin would first make themselves a way in that stays. Sent after
@@ -33,13 +32,7 @@ public class AdminChangeMail {
     AppUserRepository appUserRepository;
 
     @Inject
-    WarningSettings warningSettings;
-
-    @Inject
-    SiteSettingsService siteSettingsService;
-
-    @Inject
-    MailSender mailSender;
+    WarningMail warningMail;
 
     @Inject
     SiteConfig siteConfig;
@@ -50,7 +43,9 @@ public class AdminChangeMail {
             return Uni.createFrom().voidItem();
         }
         final Uni<String> byName = this.nameOf(by);
-        return byName.flatMap(who -> this.warningSettings.recipient().flatMap(to -> this.mailTo(to, change.get(), who)))
+        return byName.flatMap(who -> this.warningMail.send((to, site) -> this.mail(to, change.get(), who, site)))
+                .invoke(mailed -> Log.infof("admin change %s: %s", mailed ? "mailed" : "not mailed, no address", change.get().kind()))
+                .replaceWithVoid()
                 .onFailure().recoverWithUni(error -> {
                     // the change is saved; only the mail about it is missing
                     Log.warnf("admin change not mailed (%s)", MailSender.failureOf(error));
@@ -66,18 +61,6 @@ public class AdminChangeMail {
         }
         final Uni<AppUser> user = this.appUserRepository.findById(by);
         return user.map(found -> found == null ? null : found.getName());
-    }
-
-    private Uni<Void> mailTo(final String to, final AdminChange change, final String by) {
-        if (to == null) {
-            Log.warnf("admin change not mailed: no address (Settings → Mail, or a mail address in the main address of the website)");
-            return Uni.createFrom().voidItem();
-        }
-        final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
-        return site.flatMap(settings -> {
-            final Mail mail = this.mail(to, change, by, settings);
-            return this.mailSender.send(mail);
-        }).invoke(() -> Log.infof("admin change mailed: %s", change.kind()));
     }
 
     private Mail mail(final String to, final AdminChange change, final String by, final SiteSettingsDto site) {

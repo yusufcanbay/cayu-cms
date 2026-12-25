@@ -19,13 +19,12 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.health.control.ServerWatch;
 import de.cayu.cms.core.health.control.StateConfig;
-import de.cayu.cms.core.health.control.WarningSettings;
 import de.cayu.cms.core.mail.control.MailSender;
+import de.cayu.cms.core.mail.control.WarningMail;
 import de.cayu.cms.core.publish.control.MailMessages;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
-import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.update.boundary.UpdateDto;
 
 /**
@@ -51,13 +50,7 @@ public class UpdateNotice {
     ServerWatch serverWatch;
 
     @Inject
-    WarningSettings warningSettings;
-
-    @Inject
-    SiteSettingsService siteSettingsService;
-
-    @Inject
-    MailSender mailSender;
+    WarningMail warningMail;
 
     @Inject
     SiteConfig siteConfig;
@@ -110,25 +103,18 @@ public class UpdateNotice {
     }
 
     private Uni<Void> send(final Notice notice, final String running) {
-        final Uni<String> recipient = this.warningSettings.recipient();
-        return recipient.flatMap(to -> this.mailTo(to, notice, running))
+        final Uni<Boolean> sent = this.warningMail.send((to, site) -> this.mail(to, notice, running, site));
+        return sent.invoke(mailed -> {
+                    if (mailed) {
+                        this.remember(notice);
+                    }
+                })
+                .replaceWithVoid()
                 .onFailure().recoverWithUni(error -> {
                     // not written to MAILED: the next check tries again
                     Log.warnf("update mail not sent (%s)", MailSender.failureOf(error));
                     return Uni.createFrom().voidItem();
                 });
-    }
-
-    private Uni<Void> mailTo(final String to, final Notice notice, final String running) {
-        if (to == null) {
-            Log.warnf("update of %s not mailed: no address (Settings → Mail)", notice.version());
-            return Uni.createFrom().voidItem();
-        }
-        final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
-        return site.flatMap(settings -> {
-            final Mail mail = this.mail(to, notice, running, settings);
-            return this.mailSender.send(mail);
-        }).invoke(() -> this.remember(notice));
     }
 
     private Mail mail(final String to, final Notice notice, final String running, final SiteSettingsDto site) {

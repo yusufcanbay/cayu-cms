@@ -1,4 +1,4 @@
-package de.cayu.cms.core.health;
+package de.cayu.cms.core.mail;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

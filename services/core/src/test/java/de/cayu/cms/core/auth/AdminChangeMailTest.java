@@ -17,8 +17,8 @@ import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
-import de.cayu.cms.core.health.boundary.WarningsDto;
-import de.cayu.cms.core.health.control.WarningSettings;
+import de.cayu.cms.core.mail.boundary.WarningsDto;
+import de.cayu.cms.core.mail.control.WarningSettings;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
