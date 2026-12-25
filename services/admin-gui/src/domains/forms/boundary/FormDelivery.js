@@ -3,34 +3,21 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import '../../../shared/components/WebhookAuthField.js';
-import { applyDelivery, openDelivery, renewDeliverySecret, tryDelivery } from '../control/DeliveryRequests.js';
+import { applyDelivery, renewDeliverySecret, tryDelivery } from '../control/DeliveryRequests.js';
 import { DELIVERY_KINDS, deliveryChanged } from '../entity/Delivery.js';
 import { deliveryDraftChanged, deliveryKindChosen, deliverySecretCopied } from '../entity/FormDeliverySlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 
 /**
- * <cayu-form-delivery .formId="…">: where the answers of a form go — by mail to the recipient, or as JSON to an
+ * <cayu-form-delivery>: where the answers of a form go — by mail to the recipient, or as JSON to an
  * endpoint (webhook), signed with a key the receiver checks — and signed in if the endpoint wants it. If the endpoint does not answer, the answers are mailed to
- * the recipient with a note — nothing gets lost. Saved on its own, apart from the form; the draft is in the store (formDelivery).
+ * the recipient with a note — nothing gets lost. Saved on its own, apart from the form; the draft is in the store (formDelivery),
+ * loaded by the page: this element comes and goes with what is chosen there, what is typed stays.
  */
 class FormDelivery extends BaseElement {
     extractState(state) {
         return state.formDelivery;
-    }
-
-    set formId(id) {
-        this._formId = id;
-        if (this.isConnected) {
-            store.dispatch(openDelivery(id));
-        }
-    }
-
-    connectedCallback() {
-        super.connectedCallback();
-        if (this._formId) {
-            store.dispatch(openDelivery(this._formId));
-        }
     }
 
     _choose(kind) {

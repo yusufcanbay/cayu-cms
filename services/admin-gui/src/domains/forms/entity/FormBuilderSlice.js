@@ -7,7 +7,7 @@ import { FORM, STEP, activeStep, clampMaxLength, putText, selectionInStep, textH
 
 /**
  * The form builder: the form as edited (draft, saved as a whole), the language whose texts are edited (view), the step
- * shown, what is chosen (a field id, FORM or STEP), dirty: changed since saved, message: key, error: errorInfo.
+ * shown, what is chosen (a field id, FORM or STEP), dirty: changed since it was last sent to the server, message: key, error: errorInfo.
  */
 const initialState = { loading: true, form: null, view: null, activeStepId: null, selected: FORM, dirty: false, saving: false, message: null,
     error: null };
@@ -166,14 +166,18 @@ const formBuilderSlice = createSlice({
             .addCase(openFormBuilder.rejected, (state, { payload }) => {
                 Object.assign(state, { loading: false, error: payload });
             })
+            // the form as it is now goes to the server: changes meanwhile make it unsaved again and stay
             .addCase(saveFormDraft.pending, (state) => {
-                Object.assign(state, { saving: true, message: null, error: null });
+                Object.assign(state, { saving: true, dirty: false, message: null, error: null });
             })
             .addCase(saveFormDraft.fulfilled, (state, { payload: form }) => {
-                Object.assign(state, { form, saving: false, dirty: false, message: 'forms.saved' });
+                state.saving = false;
+                if (!state.dirty) {
+                    Object.assign(state, { form, message: 'forms.saved' });
+                }
             })
             .addCase(saveFormDraft.rejected, (state, { payload }) => {
-                Object.assign(state, { saving: false, error: payload });
+                Object.assign(state, { saving: false, dirty: true, error: payload });
             })
             // nothing left to keep: the page leaves without asking
             .addCase(removeForm.fulfilled, (state) => {

@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import store from '../../../store/Store.js';
 import '../../../shared/components/Field/CayuCheckbox.js';
 import '../../../shared/components/Field/CayuCodeInput.js';
-import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
@@ -31,33 +31,28 @@ const GUIDE = {
  * preview is switched off there), so nothing is saved for it. Leaving with changes not saved asks first.
  */
 class CustomCssPage extends BaseElement {
+    constructor() {
+        super();
+        this._guard = new UnsavedGuard(() => isDirty(store.getState().customCss));
+    }
+
     extractState(state) {
         return { ...state.customCss, dirty: isDirty(state.customCss), site: state.site.site, pages: state.pages.list, home: state.site.homePageId };
     }
 
     connectedCallback() {
         super.connectedCallback();
-        this._onBeforeUnload = (event) => {
-            if (isDirty(store.getState().customCss)) {
-                event.preventDefault();
-            }
-        };
-        window.addEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.start();
         store.dispatch(openCustomCss());
     }
 
     disconnectedCallback() {
-        window.removeEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.stop();
         super.disconnectedCallback();
     }
 
-    /** Vaadin Router: another page of the admin with changes not saved — only after a yes. */
-    async onBeforeLeave(_location, commands) {
-        if (!isDirty(store.getState().customCss)) {
-            return undefined;
-        }
-        const leave = await confirmDialog({ title: get('design.css.leaveTitle'), text: get('design.css.leaveText'), confirmLabel: get('design.css.leave') });
-        return leave ? undefined : commands.prevent();
+    onBeforeLeave(_location, commands) {
+        return this._guard.beforeLeave(commands);
     }
 
     afterViewUpdate() {

@@ -54,6 +54,24 @@ test('entryWithoutTargetIsRefused', async ({ page }) => {
     await expect(page.getByRole('alert')).toHaveText('Jeder Eintrag braucht eine Seite oder einen Link.');
 });
 
+test('leavingTheMenuWithChangesNotSavedAsksFirst', async ({ page }) => {
+    await page.goto('/admin/menu');
+    const label = page.getByRole('region', { name: 'Hauptmenü' }).getByRole('listitem').first().getByLabel('Beschriftung DE', { exact: true });
+    const question = page.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+    const media = page.getByRole('link', { name: 'Medien', exact: true });
+    await label.fill('Noch nicht gespeichert');
+
+    await media.click();
+    await question.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page).toHaveURL(/\/admin\/menu$/);
+    await expect(label).toHaveValue('Noch nicht gespeichert');
+
+    await media.click();
+    await question.getByRole('button', { name: 'Verlassen' }).click();
+    await expect(page).toHaveURL(/\/admin\/media$/);
+    expect((await loadMenu('MAIN'))[0].labels.de).not.toBe('Noch nicht gespeichert');
+});
+
 test('websiteNameAndLanguagesAreChanged', async ({ page, request }) => {
     const before = await loadSite();
     try {

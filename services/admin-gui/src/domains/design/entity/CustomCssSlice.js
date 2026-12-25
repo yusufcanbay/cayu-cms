@@ -3,14 +3,14 @@ import { loadCustomCss, openCustomCss, saveCustomCss } from '../control/CustomCs
 import { previewChoice } from './DesignDraft.js';
 
 /**
- * Own CSS for experts (ticket #20): saved = as on the server, draft = as typed, shown = the CSS the preview shows (taken with „Vorschau
- * aktualisieren“, not on every key), preview = page and view of the preview, message: text key, error: errorInfo (details.line: where),
+ * Own CSS for experts (ticket #20): saved = as on the server, draft = as typed, typed = changed since it was last sent,
+ * shown = the CSS the preview shows (taken with „Vorschau aktualisieren“, not on every key), preview = page and view of the preview, message: text key, error: errorInfo (details.line: where),
  * check = the accessibility check of the preview with the CSS shown: state (CHECK), problems (entity/cssCheck.js newProblems).
  */
 /** Where the check of the preview is: nothing to check (no CSS shown), running, done, failed (axe-core could not run). */
 export const CHECK = { NONE: 'none', RUNNING: 'running', DONE: 'done', FAILED: 'failed' };
 
-const initialState = { loading: true, saved: null, draft: null, shown: '', preview: { pageId: null, view: null }, saving: false, message: null,
+const initialState = { loading: true, saved: null, draft: null, typed: false, shown: '', preview: { pageId: null, view: null }, saving: false, message: null,
     error: null, check: { state: CHECK.NONE, problems: [] } };
 
 /** Something typed or switched that is not saved yet. */
@@ -29,10 +29,12 @@ const customCssSlice = createSlice({
     reducers: {
         cssTyped: (state, { payload: css }) => {
             state.draft.css = css;
+            state.typed = true;
             state.message = null;
         },
         cssSwitchToggled: (state, { payload: active }) => {
             state.draft.active = active;
+            state.typed = true;
             state.message = null;
         },
         /** The preview shows what is typed now. */
@@ -77,11 +79,14 @@ const customCssSlice = createSlice({
                 Object.assign(state, { loading: false, error: payload });
             })
             .addCase(saveCustomCss.pending, (state) => {
-                Object.assign(state, { saving: true, message: null, error: null });
+                Object.assign(state, { saving: true, typed: false, message: null, error: null });
             })
             .addCase(saveCustomCss.fulfilled, (state, { payload }) => {
-                Object.assign(state, { saving: false, saved: payload, draft: { ...payload }, shown: payload.css,
-                    message: payload.active ? 'design.css.savedOn' : 'design.css.savedOff' });
+                Object.assign(state, { saving: false, saved: payload, shown: payload.css, message: payload.active ? 'design.css.savedOn' : 'design.css.savedOff' });
+                // typed while it was saved: stays, to be saved next
+                if (!state.typed) {
+                    state.draft = { ...payload };
+                }
             })
             .addCase(saveCustomCss.rejected, (state, { payload }) => {
                 Object.assign(state, { saving: false, error: payload });

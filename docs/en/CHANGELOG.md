@@ -61,6 +61,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Printing the website: everything can be read well on paper, also title images, coloured tiles and dark footers. Answers below questions and
   text versions of videos are printed too, menu and search are not.
 - In the contrast mode of Windows buttons, cards and questions have a border. Screen readers relate the title of a video correctly.
+- Menu and forms: whoever leaves the page without saving is now asked first. Until now the changes were gone without a question. What you
+  go on typing while it is being saved stays, for your own CSS too. More targets and the address for the answers are no longer lost when
+  you look at a field in between.
 
 ## 0.3.0 — 2026-12-23
 

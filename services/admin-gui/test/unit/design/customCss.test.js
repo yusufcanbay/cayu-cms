@@ -15,6 +15,20 @@ function opened() {
 }
 
 describe('CustomCssSlice', () => {
+    it('keepsWhatIsTypedWhileTheCssIsBeingSaved', () => {
+        const typed = 'a { color: blue; }';
+        const sent = { css: typed, active: true };
+        const saving = reducer(reducer(opened(), cssTyped(typed)), saveCustomCss.pending('s1'));
+        expect(reducer(saving, saveCustomCss.fulfilled(sent, 's1')).draft).toEqual(sent);
+
+        const typedOn = reducer(reducer(saving, cssTyped(`${typed} b { margin: 0; }`)), saveCustomCss.fulfilled(sent, 's1'));
+        expect(typedOn).toMatchObject({ saving: false, saved: sent, draft: { css: `${typed} b { margin: 0; }` } });
+        expect(isDirty(typedOn)).toBe(true);
+
+        const switchedOff = reducer(reducer(saving, cssSwitchToggled(false)), saveCustomCss.fulfilled(sent, 's1'));
+        expect(switchedOff.draft.active).toBe(false);
+    });
+
     it('opened: the draft and the preview show what is saved, on the start page', () => {
         const state = opened();
         expect(state.draft).toEqual(SAVED);
@@ -42,7 +56,8 @@ describe('CustomCssSlice', () => {
 
     it('saved: the answer of the server is the new saved state, with what it says', () => {
         const off = { css: 'b {}', active: false };
-        const state = reducer(reducer(opened(), cssTyped('b {}\r\n')), saveCustomCss.fulfilled(off, 'r2'));
+        const saving = reducer(reducer(opened(), cssTyped('b {}\r\n')), saveCustomCss.pending('r2'));
+        const state = reducer(saving, saveCustomCss.fulfilled(off, 'r2'));
         expect(state.saved).toEqual(off);
         expect(isDirty(state)).toBe(false);
         expect(state.message).toBe('design.css.savedOff');

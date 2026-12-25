@@ -83,6 +83,16 @@ describe('FormDelivery', () => {
         expect(delivery().message.key).toBe('forms.delivery.copied');
     });
 
+    it('keepsTheEndpointTypedWhileTheLastOneIsBeingApplied', async () => {
+        store.dispatch(deliveryKindChosen('webhook'));
+        store.dispatch(deliveryDraftChanged({ key: 'url', value: ENDPOINT }));
+        put.mockReturnValueOnce(answer(BY_WEBHOOK));
+        const applying = store.dispatch(applyDelivery());
+        store.dispatch(deliveryDraftChanged({ key: 'url', value: `${ENDPOINT}/neu` }));
+        await applying;
+        expect(delivery()).toMatchObject({ busy: false, saved: BY_WEBHOOK, draft: { url: `${ENDPOINT}/neu` } });
+    });
+
     it('keepsTheDraftWhenTheServerRefuses', async () => {
         store.dispatch(deliveryKindChosen('webhook'));
         store.dispatch(deliveryDraftChanged({ key: 'url', value: 'http://intern' }));
@@ -137,6 +147,34 @@ describe('FormTargets', () => {
         await store.dispatch(removeTarget({ id: 't1', name: 'Praxis Süd' }));
         expect(selectTargets(targets())).toEqual([]);
         expect(targets().message).toEqual({ key: 'forms.targets.deleted', values: { name: 'Praxis Süd' } });
+    });
+
+    it('keepsWhatIsTypedWhileATargetIsBeingSaved', async () => {
+        store.dispatch(targetDraftChanged({ key: 't1', field: 'name', value: 'Praxis Süd' }));
+        put.mockReturnValueOnce(answer({ ...NORTH, name: 'Praxis Süd' }));
+        const saving = store.dispatch(applyTarget({ id: 't1' }));
+        store.dispatch(targetDraftChanged({ key: 't1', field: 'name', value: 'Praxis Süd-West' }));
+        await saving;
+        expect(targets().entities.t1.name).toBe('Praxis Süd');
+        expect(targets().drafts.t1.name).toBe('Praxis Süd-West');
+
+        // a new key: only the key is new
+        post.mockReturnValueOnce(answer({ ...NORTH, name: 'Praxis Süd', secret: 'key-4' }));
+        await store.dispatch(renewTargetSecret({ id: 't1' }));
+        expect(targets().entities.t1.secret).toBe('key-4');
+        expect(targets().drafts.t1.name).toBe('Praxis Süd-West');
+    });
+
+    it('keepsWhatIsTypedWhileANewTargetIsBeingAdded', async () => {
+        store.dispatch(targetAddStarted());
+        store.dispatch(targetDraftChanged({ key: NEW_TARGET, field: 'name', value: 'Labor' }));
+        post.mockReturnValueOnce(answer({ ...NORTH, id: 't2', name: 'Labor' }));
+        const adding = store.dispatch(addTarget());
+        store.dispatch(targetDraftChanged({ key: NEW_TARGET, field: 'name', value: 'Labor Mitte' }));
+        await adding;
+        expect(targets().drafts[NEW_TARGET]).toBeUndefined();
+        expect(targets().entities.t2.name).toBe('Labor');
+        expect(targets().drafts.t2.name).toBe('Labor Mitte');
     });
 
     it('saysWhyATargetWasRefused', async () => {

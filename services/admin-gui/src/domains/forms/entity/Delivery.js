@@ -45,5 +45,12 @@ export function targetBody(draft) {
         auth: webhook ? authBody(draft.auth) : { kind: WEBHOOK_AUTH.NONE } };
 }
 
+/** Whether an endpoint or a target is typed that is not saved yet (deliveryState, targetsState: their slices). */
+export function hasUnsavedDelivery(deliveryState, targetsState) {
+    const { draft, saved } = deliveryState;
+    const targets = Object.entries(targetsState.drafts);
+    return Boolean(draft && deliveryChanged(draft, saved)) || targets.some(([key, typed]) => targetChanged(typed, targetsState.entities[key]));
+}
+
 /** Whether a target's draft differs from what is saved. */
 export const targetChanged = (draft, target) => JSON.stringify(targetBody(draft)) !== JSON.stringify(targetBody(targetDraft(target)));

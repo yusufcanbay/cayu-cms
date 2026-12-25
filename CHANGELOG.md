@@ -63,6 +63,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Website ausdrucken: Alles ist auf Papier gut lesbar, auch Titelbilder, farbige Kacheln und dunkle Fußzeilen. Antworten unter Fragen und
   Textfassungen von Videos kommen mit aufs Papier, Menü und Suche nicht.
 - Im Kontrastmodus von Windows haben Knöpfe, Karten und Fragen einen Rand. Vorleseprogramme ordnen den Titel eines Videos richtig zu.
+- Menü und Formulare: Wer die Seite verlässt, ohne zu speichern, wird jetzt vorher gefragt. Bisher waren die Änderungen ohne Rückfrage weg.
+  Was Sie noch tippen, während gespeichert wird, bleibt stehen, auch beim eigenen CSS. Weitere Ziele und die Adresse für Antworten
+  gehen nicht mehr verloren, wenn Sie zwischendurch ein Feld ansehen.
 
 ## 0.3.0 — 23.12.2026
 

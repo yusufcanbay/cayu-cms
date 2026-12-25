@@ -4,9 +4,10 @@ import { get } from '../../../App.js';
 import { baseLanguage, isEasy, pageTitle, siteViews } from '../../../shared/utils/views.js';
 import store from '../../../store/Store.js';
 import { iconField } from '../../../shared/components/IconDialog.js';
+import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
 import { canHaveSubEntries, canIndent, canMove, indentTarget, levelOf, parentOf } from '../entity/MenuModel.js';
 import { TARGET_PAGE, TARGET_URL, entryName, leadsToDraft, targetOf } from '../entity/MenuEntries.js';
-import { entryAdded, entryChanged, entryIndented, entryMoved, entryOutdented, entryRemoved, labelTyped, pageChosen, targetChosen }
+import { entryAdded, entryChanged, entryIndented, entryMoved, entryOutdented, entryRemoved, hasUnsavedMenu, labelTyped, pageChosen, targetChosen }
     from '../entity/MenuSlice.js';
 import { openMenus, saveMenuOf } from '../control/MenuRequests.js';
 import { errorBanner, pageHeader, spinner } from '../../../shared/components/PageParts.js';
@@ -22,16 +23,31 @@ const DOWN = 1;
 /**
  * The main menu: entries point to a page or a link, labels per language, order with ↑ ↓. Entries of the main
  * menu can be sub entries of the main entry above (one level; indent/outdent, a main entry moves with them).
- * Each menu is saved as a whole. The drafts live in the store (entity/MenuSlice.js), the website and the pages in their slices.
+ * Each menu is saved as a whole; leaving with changes not saved asks first. The drafts live in the store (entity/MenuSlice.js), the website and the pages in their slices.
  */
 class MenuPage extends BaseElement {
+    constructor() {
+        super();
+        this._guard = new UnsavedGuard(() => hasUnsavedMenu(store.getState().menu));
+    }
+
     extractState(state) {
         return { ...state.menu, site: state.site.site, pages: state.pages.list };
     }
 
     connectedCallback() {
         super.connectedCallback();
+        this._guard.start();
         store.dispatch(openMenus());
+    }
+
+    disconnectedCallback() {
+        this._guard.stop();
+        super.disconnectedCallback();
+    }
+
+    onBeforeLeave(_location, commands) {
+        return this._guard.beforeLeave(commands);
     }
 
     /** A new sub entry: the cursor goes to where its page is chosen, once it is drawn. */

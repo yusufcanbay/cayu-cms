@@ -255,6 +255,17 @@ describe('FormBuilderRequests', () => {
         expect(builder()).toMatchObject({ saving: false, dirty: true, error: { code: 'form.invalid', details: { field: 'label' } } });
     });
 
+    it('keepsWhatIsTypedWhileTheFormIsBeingSaved', async () => {
+        store.dispatch(formChanged({ key: 'name', value: 'Termine' }));
+        put.mockReturnValueOnce(answer({ ...FORM_SAVED, name: 'Termine' }));
+        const saving = store.dispatch(saveFormDraft());
+        store.dispatch(formChanged({ key: 'name', value: 'Termine und Rezepte' }));
+        store.dispatch(textChanged({ target: { field: 'feld-1' }, key: 'label', value: 'Worum geht es?' }));
+        await saving;
+        expect(builder()).toMatchObject({ saving: false, dirty: true, message: null, form: { name: 'Termine und Rezepte' } });
+        expect(findField(draft(), 'feld-1').label.de).toBe('Worum geht es?');
+    });
+
     it('leavesWithoutAskingOnceDeletedButSaysWhenAPageStillUsesIt', async () => {
         remove.mockReturnValueOnce(refused('form.inUse', {}));
         await store.dispatch(removeForm());

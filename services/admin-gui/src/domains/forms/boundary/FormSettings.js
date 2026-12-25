@@ -65,8 +65,8 @@ class FormSettings extends BaseElement {
                     .hint="${get('forms.recipientHint')}" .error="${this._recipientMissing() ? get('forms.recipientMissing') : null}"
                     .value="${form.recipientEmail ?? ''}"
                     @field-change="${(event) => store.dispatch(formChanged({ key: 'recipientEmail', value: event.detail.value }))}"></cayu-input>
-                <cayu-form-delivery .formId="${form.id}"></cayu-form-delivery>
-                <cayu-form-targets .formId="${form.id}"></cayu-form-targets>
+                <cayu-form-delivery></cayu-form-delivery>
+                <cayu-form-targets></cayu-form-targets>
                 <cayu-select control-id="cayu-fb-privacy" .label="${get('forms.privacyPage')}" .hint="${get('forms.privacyPageHint')}"
                     .value="${definition.consentPageId ?? ''}" .options="${pageOptions(pages, site.defaultLanguage)}"
                     @field-change="${(event) => store.dispatch(privacyPageChosen(event.detail.value))}"></cayu-select>

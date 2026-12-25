@@ -4,7 +4,9 @@ import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { baseLanguage, isEasy, siteViews } from '../../../shared/utils/views.js';
 import store from '../../../store/Store.js';
+import { openDelivery, openTargets } from '../control/DeliveryRequests.js';
 import { openFormBuilder, saveFormDraft } from '../control/FormBuilderRequests.js';
+import { hasUnsavedDelivery } from '../entity/Delivery.js';
 import { FORM, activeStep, anyText, saveErrorKey } from '../entity/FormBuilder.js';
 import { PALETTE_TYPES, findField, hasConsent } from '../entity/FormModel.js';
 import { consentChosen, fieldAdded, formChanged, partChosen, stepAdded, stepChosen, stepMoved, viewChosen } from '../entity/FormBuilderSlice.js';
@@ -12,6 +14,7 @@ import { ColumnResizer } from './ColumnResizer.js';
 import './FormPreview.js';
 import './FormSettings.js';
 import './FieldSettings.js';
+import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { FIELD_TYPE } from '../../../shared/contracts.js';
@@ -22,6 +25,14 @@ const TYPE_ICONS = { [FIELD_TYPE.NOTE]: 'file-text', [FIELD_TYPE.TEXT]: 'cursor-
 
 /** A page id in the address: 36 characters of hex digits and dashes (a UUID). ✓ 0b7c…-…  ✗ ../admin */
 const PAGE_ID = /^[0-9a-f-]{36}$/;
+
+/** Whether the form, its endpoint or a target would lose changes if the page were left now: not saved, or not yet known to be. */
+const hasUnsavedForm = ({ formBuilder, formDelivery, formTargets }) => {
+    if (formBuilder.dirty || formBuilder.saving) {
+        return true;
+    }
+    return hasUnsavedDelivery(formDelivery, formTargets);
+};
 
 /**
  * Form builder, taken over from Praxisflow: field palette left, the form as it will look in the middle (steps as
@@ -35,6 +46,7 @@ class FormBuilderPage extends BaseElement {
     constructor() {
         super();
         this._columns = new ColumnResizer(this, () => this.triggerViewUpdate());
+        this._guard = new UnsavedGuard(() => hasUnsavedForm(store.getState()));
     }
 
     extractState(state) {
@@ -50,26 +62,29 @@ class FormBuilderPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
-        this._onBeforeUnload = (event) => {
-            if (this.state.dirty) {
-                event.preventDefault();
-            }
-        };
-        window.addEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.start();
         // CaYu was updated: what is not saved yet is saved before the admin reloads
         this._onBeforeReload = (event) => {
-            if (this.state.dirty) {
+            const { dirty, saving } = store.getState().formBuilder;
+            if (dirty || saving) {
                 event.detail.wait(store.dispatch(saveFormDraft()));
             }
         };
         window.addEventListener('cayu-before-reload', this._onBeforeReload);
         store.dispatch(openFormBuilder(this.formId));
+        // here, not in their elements: those come and go with what is chosen, and loading again would drop what is typed
+        store.dispatch(openDelivery(this.formId));
+        store.dispatch(openTargets(this.formId));
     }
 
     disconnectedCallback() {
-        window.removeEventListener('beforeunload', this._onBeforeUnload);
+        this._guard.stop();
         window.removeEventListener('cayu-before-reload', this._onBeforeReload);
         super.disconnectedCallback();
+    }
+
+    onBeforeLeave(_location, commands) {
+        return this._guard.beforeLeave(commands);
     }
 
     afterViewUpdate() {

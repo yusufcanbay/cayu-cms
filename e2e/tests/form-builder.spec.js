@@ -304,6 +304,43 @@ test('oneFormServesSeveralPurposesTheTargetChosenBelowTheFormInThePage', async (
     }
 });
 
+test('leavingTheBuilderWithChangesNotSavedAsksFirst', async ({ page }) => {
+    const form = await createForm({ name: `E2E Verlassen ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
+        definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Ihr Name' } }] } });
+    const settings = page.getByRole('complementary', { name: 'Einstellungen' });
+    const recipient = settings.getByLabel('Empfänger (E-Mail)').first();
+    const back = page.getByRole('link', { name: 'Zurück zu den Formularen' });
+    const question = page.getByRole('alertdialog', { name: 'Änderungen verwerfen?' });
+
+    try {
+        await page.goto(`/admin/forms/${form.id}`);
+        await recipient.fill('neu@example.org');
+
+        // no: still here, with what was typed
+        await back.click();
+        await question.getByRole('button', { name: 'Abbrechen' }).click();
+        await expect(page).toHaveURL(new RegExp(`/admin/forms/${form.id}$`));
+        await expect(recipient).toHaveValue('neu@example.org');
+
+        // a target begun stays while a field is looked at
+        await settings.getByRole('button', { name: 'Ziel hinzufügen' }).click();
+        await settings.locator('#cayu-ft-new-name').fill('Praxis Süd');
+        await page.getByRole('list', { name: 'Felder dieses Schritts' }).getByRole('listitem').first().click();
+        await expect(settings.locator('#cayu-ft-new-name')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Formular', exact: true }).click();
+        await expect(settings.locator('#cayu-ft-new-name')).toHaveValue('Praxis Süd');
+
+        // yes: gone, and the form is as it was
+        await back.click();
+        await question.getByRole('button', { name: 'Verlassen' }).click();
+        await expect(page).toHaveURL(/\/admin\/forms$/);
+        await page.goto(`/admin/forms/${form.id}`);
+        await expect(recipient).toHaveValue('e2e@example.org');
+    } finally {
+        await deleteForm(form.id);
+    }
+});
+
 test('sideColumnsOfTheBuilderAreMadeWiderAndKeepTheirWidth', async ({ page }) => {
     const form = await createForm({ name: `E2E Spalten ${uniqueSlug('f')}`, recipientEmail: 'e2e@example.org',
         definition: { fields: [{ id: 'name', type: 'text', label: { de: 'Ihr Name' } }] } });

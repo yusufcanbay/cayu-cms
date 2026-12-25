@@ -1,12 +1,13 @@
 import { createSlice } from '../../../libs/redux-toolkit.esm.js';
 import { applyDelivery, openDelivery, renewDeliverySecret, tryDelivery } from '../control/DeliveryRequests.js';
+import { removeForm } from '../control/FormBuilderRequests.js';
 import { deliveryDraft } from './Delivery.js';
 
 /**
  * Where the answers of the form being edited go: what is saved (with the key to check the signature), the draft
- * (kind, endpoint, sign-in), busy, message { key, values }, error: errorInfo. Saved on its own, apart from the form.
+ * (kind, endpoint, sign-in), typed: whether the draft was changed since it was last sent, busy, message { key, values }, error: errorInfo. Saved on its own, apart from the form.
  */
-const initialState = { formId: null, loading: true, saved: null, draft: null, busy: false, message: null, error: null };
+const initialState = { formId: null, loading: true, saved: null, draft: null, typed: false, busy: false, message: null, error: null };
 
 /** A request started: the last message and error go. */
 const started = (state) => {
@@ -17,22 +18,18 @@ const failed = (state, { payload }) => {
     Object.assign(state, { busy: false, error: payload });
 };
 
-/** Saved anew (applied, or a new key): what is saved and the draft from it. */
-const savedAnew = (key) => (state, { payload: saved }) => {
-    Object.assign(state, { busy: false, saved, draft: deliveryDraft(saved), message: { key: key(saved), values: {} } });
-};
-
 const formDeliverySlice = createSlice({
     name: 'formDelivery',
     initialState,
     reducers: {
         deliveryKindChosen: (state, { payload: kind }) => {
-            Object.assign(state, { message: null, error: null });
+            Object.assign(state, { typed: true, message: null, error: null });
             state.draft.kind = kind;
         },
         /** The endpoint or its sign-in typed. */
         deliveryDraftChanged: (state, { payload: { key, value } }) => {
             state.draft[key] = value;
+            state.typed = true;
         },
         deliverySecretCopied: (state) => {
             state.message = { key: 'forms.delivery.copied', values: {} };
@@ -47,8 +44,18 @@ const formDeliverySlice = createSlice({
             .addCase(openDelivery.rejected, (state, { payload }) => {
                 Object.assign(state, { loading: false, error: payload });
             })
-            .addCase(applyDelivery.pending, started)
-            .addCase(applyDelivery.fulfilled, savedAnew(saved => (saved.webhookUrl ? 'forms.delivery.savedWebhook' : 'forms.delivery.savedMail')))
+            .addCase(applyDelivery.pending, (state) => {
+                started(state);
+                state.typed = false;
+            })
+            .addCase(applyDelivery.fulfilled, (state, { payload: saved }) => {
+                const key = saved.webhookUrl ? 'forms.delivery.savedWebhook' : 'forms.delivery.savedMail';
+                Object.assign(state, { busy: false, saved, message: { key, values: {} } });
+                // typed while it was applied: stays, to be applied next
+                if (!state.typed) {
+                    state.draft = deliveryDraft(saved);
+                }
+            })
             .addCase(applyDelivery.rejected, failed)
             .addCase(tryDelivery.pending, started)
             .addCase(tryDelivery.fulfilled, (state, { payload: result }) => {
@@ -60,7 +67,9 @@ const formDeliverySlice = createSlice({
             .addCase(renewDeliverySecret.fulfilled, (state, { payload: saved }) => {
                 Object.assign(state, { busy: false, saved, message: { key: 'forms.delivery.renewed', values: {} } });
             })
-            .addCase(renewDeliverySecret.rejected, failed);
+            .addCase(renewDeliverySecret.rejected, failed)
+            // nothing left to keep: the page leaves without asking
+            .addCase(removeForm.fulfilled, () => initialState);
     },
 });
 

@@ -64,8 +64,21 @@ describe('MenuSlice', () => {
     it('takesAPageOrALinkAndNamesTheSavedMenu', () => {
         let state = reducer(opened, targetChosen({ menu: 'MAIN', index: 0, target: 'url' }));
         expect(state.menus.MAIN[0].url).toBe('');
+        state = reducer(state, saveMenuOf.pending('s1', 'MAIN'));
         state = reducer(state, saveMenuOf.fulfilled('MAIN', 's1', 'MAIN'));
         expect(state).toMatchObject({ dirty: { MAIN: false }, saved: 'MAIN' });
+    });
+
+    it('staysUnsavedWhenChangedWhileBeingSavedOrRefused', () => {
+        const typed = (label) => labelTyped({ menu: 'MAIN', index: 0, view: 'de', label });
+        const saving = reducer(reducer(opened, typed('Neu')), saveMenuOf.pending('s1', 'MAIN'));
+
+        const changed = reducer(reducer(saving, typed('Neuer')), saveMenuOf.fulfilled('MAIN', 's1', 'MAIN'));
+        expect(changed).toMatchObject({ dirty: { MAIN: true }, saved: null });
+        expect(changed.menus.MAIN[0].labels.de).toBe('Neuer');
+
+        const refused = reducer(saving, saveMenuOf.rejected(null, 's1', 'MAIN', { fallbackKey: 'errors.invalidInput' }));
+        expect(refused).toMatchObject({ dirty: { MAIN: true }, error: { fallbackKey: 'errors.invalidInput' } });
     });
 });
 

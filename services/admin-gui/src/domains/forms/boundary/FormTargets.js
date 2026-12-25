@@ -4,7 +4,7 @@ import { get } from '../../../App.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import store from '../../../store/Store.js';
 import '../../../shared/components/WebhookAuthField.js';
-import { addTarget, applyTarget, openTargets, removeTarget, renewTargetSecret, tryTarget } from '../control/DeliveryRequests.js';
+import { addTarget, applyTarget, removeTarget, renewTargetSecret, tryTarget } from '../control/DeliveryRequests.js';
 import { DELIVERY_KINDS, targetChanged } from '../entity/Delivery.js';
 import { NEW_TARGET, selectTargets, targetAddCancelled, targetAddStarted, targetDraftChanged, targetSecretCopied } from '../entity/FormTargetsSlice.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
@@ -12,27 +12,14 @@ import { infoText } from '../../../shared/utils/errorText.js';
 import { EMAIL_MAX } from '../../../shared/utils/textLimits.js';
 
 /**
- * <cayu-form-targets .formId="…">: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
+ * <cayu-form-targets>: more targets of a form besides its own (e.g. "Praxis Nord", "Praxisflow") — one
  * form, several purposes. Each has a mail address and, if wanted, an endpoint (with its own key); a page chooses the
- * target below its form. Saved on their own, apart from the form; the targets and their drafts are in the store (formTargets).
+ * target below its form. Saved on their own, apart from the form; the targets and their drafts are in the store
+ * (formTargets), loaded by the page: this element comes and goes with what is chosen there, what is typed stays.
  */
 class FormTargets extends BaseElement {
     extractState(state) {
         return { ...state.formTargets, targets: selectTargets(state.formTargets) };
-    }
-
-    set formId(id) {
-        this._formId = id;
-        if (this.isConnected) {
-            store.dispatch(openTargets(id));
-        }
-    }
-
-    connectedCallback() {
-        super.connectedCallback();
-        if (this._formId) {
-            store.dispatch(openTargets(this._formId));
-        }
     }
 
     _save(event, target) {
@@ -122,7 +109,7 @@ class FormTargets extends BaseElement {
                         ${this._fields(NEW_TARGET, drafts[NEW_TARGET])}
                         <div class="cayu-form-delivery__actions">
                             <button type="submit" class="pf-btn pf-btn--filled pf-btn--small" ?disabled="${busy === NEW_TARGET}">${get('forms.targets.create')}</button>
-                            <button type="button" class="pf-btn pf-btn--text pf-btn--small"
+                            <button type="button" class="pf-btn pf-btn--text pf-btn--small" ?disabled="${busy === NEW_TARGET}"
                                 @click="${() => store.dispatch(targetAddCancelled())}">${get('common.cancel')}</button>
                         </div>
                     </form>` : html`
