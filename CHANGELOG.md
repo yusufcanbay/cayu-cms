@@ -52,6 +52,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Suche der Website: Lässt sich die Suche nicht laden, zum Beispiel ohne Netz, sagt sie das jetzt. Bisher blieb die Seite einfach stehen.
   Zwei schnelle Suchen hintereinander zeigen keine Treffer mehr doppelt oder gemischt, und der kurze Text unter einem Treffer zeigt auch in
   langen Texten mit „ß“ die richtige Stelle.
+- Formulare mit Schritten: Die Eingabetaste führt jetzt zum nächsten Schritt. Bisher passierte nichts, wenn ein späterer Schritt ein
+  Pflichtfeld hatte.
 
 ## 0.3.0 — 23.12.2026
 

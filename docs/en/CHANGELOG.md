@@ -51,6 +51,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Search of the website: if the search cannot be loaded, for example without network, it now says so. Until now the page just stayed as it was.
   Two quick searches in a row no longer show hits twice or mixed, and the short text below a hit shows the right place also in long texts with
   “ß”.
+- Forms with steps: the Enter key now leads to the next step. Until now nothing happened when a later step had a required field.
 
 ## 0.3.0 — 2026-12-23
 

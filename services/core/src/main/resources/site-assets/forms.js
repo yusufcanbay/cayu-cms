@@ -126,11 +126,15 @@
         back.addEventListener('click', function () {
             show(current - 1, true);
         });
+        // The browser itself would check the hidden later steps too and then silently do nothing: each step is checked here instead
+        form.noValidate = true;
         // Enter in a field of an earlier step goes on instead of sending
         form.addEventListener('submit', function (event) {
             if (current < active().length - 1) {
                 event.preventDefault();
                 next.click();
+            } else if (!stepValid()) {
+                event.preventDefault();
             }
         });
         form.addEventListener('change', function () {
