@@ -2,6 +2,7 @@ package de.cayu.cms.core.update.control;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,9 +38,11 @@ public class UpdateLock {
         }
         final Instant started;
         try {
-            started = Instant.ofEpochSecond(Long.parseLong(Files.readString(file).strip()));
-        } catch (final IOException | NumberFormatException exception) {
-            // written by the script itself: unreadable means broken off while writing — locked, it is gone after AT_MOST at the latest
+            started = started(file);
+        } catch (final NoSuchFileException _) {
+            // removed just now: the update is through
+            return false;
+        } catch (final IOException exception) {
             Log.warnf("update lock unreadable (%s), counts as running", exception.getClass().getSimpleName());
             return true;
         }
@@ -48,6 +51,17 @@ public class UpdateLock {
             Log.warnf("update lock of %s left behind — no longer counts", started);
         }
         return running;
+    }
+
+    /** When the update began, as the script wrote it — broken off while writing (the disk full: an empty file), the time of the file itself. */
+    private static Instant started(final Path file) throws IOException {
+        final String written = Files.readString(file).strip();
+        try {
+            return Instant.ofEpochSecond(Long.parseLong(written));
+        } catch (final NumberFormatException _) {
+            // never locked for good: the time of the file is just as old as the update
+            return Files.getLastModifiedTime(file).toInstant();
+        }
     }
 
     /** An update counts as running for {@link #AT_MOST} after it started — at exactly that time the lock is left behind. */

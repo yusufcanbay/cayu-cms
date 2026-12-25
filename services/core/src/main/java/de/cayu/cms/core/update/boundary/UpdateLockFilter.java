@@ -15,12 +15,16 @@ import io.quarkus.logging.Log;
 import de.cayu.cms.core.common.ErrorDto;
 import de.cayu.cms.core.update.control.UpdateLock;
 
-/** While an update runs, the admin may look at everything but change nothing (UpdateLock) — "update.running", try again in a few minutes. */
+/**
+ * While an update runs, the admin may look at everything but change nothing (UpdateLock) — "update.running", try again in a few minutes. Two ways in
+ * that answer with a page instead ask the lock themselves: registrations for dates (PublicRegistrationResource) and connecting with the login of
+ * the school or company (OidcResource). The answers of forms are only mailed, so forms go on.
+ */
 public class UpdateLockFilter {
 
     private static final String ADMIN_API = "/api/admin/";
-    /** Outside the admin API, but they make a person or a passkey — the way back of a failed update would remove it again. Signing in stays possible. */
-    private static final Set<String> MAKING_ACCESS = Set.of("/api/auth/setup", "/api/auth/register");
+    /** Outside the admin API, but they make a person, a passkey or a password — the way back of a failed update would remove it again. Signing in stays possible. */
+    private static final Set<String> MAKING_ACCESS = Set.of("/api/auth/setup", "/api/auth/register", "/api/auth/register-password");
     /** Only looking: these change nothing. */
     private static final Set<String> READING = Set.of("GET", "HEAD", "OPTIONS");
 

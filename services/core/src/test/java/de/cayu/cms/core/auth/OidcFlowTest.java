@@ -8,6 +8,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +41,8 @@ import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.OidcLogin;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ErrorDto;
+import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.update.control.UpdateLock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -86,6 +91,9 @@ class OidcFlowTest {
 
     @Inject
     SignInWays signInWays;
+
+    @Inject
+    SiteConfig siteConfig;
 
     private final HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
@@ -195,6 +203,34 @@ class OidcFlowTest {
         } finally {
             this.remove(invited);
             this.remove(other);
+        }
+    }
+
+    /** The way back of a failed update would remove the connection again — the person would not know. Signing in stays possible. */
+    @Test
+    void whileAnUpdateRunsNobodyIsConnectedAndTheInvitationStaysUsable() throws Throwable {
+        final AppUser invited = this.person(Role.EDITOR);
+        final Path lock = this.siteConfig.dir().toAbsolutePath().resolve(UpdateLock.FILE);
+        try {
+            final String token = this.invite(invited);
+            Files.createDirectories(lock.getParent());
+            Files.writeString(lock, String.valueOf(Instant.now().getEpochSecond()));
+            final Map<String, String> during = new HashMap<>();
+            this.get(BASE + CONNECT + token, during);
+            assertThat(this.signInAtProvider(during).get("page")).contains(FAILED);
+            assertThat(this.oidcInList(invited)).isFalse();
+
+            Files.delete(lock);
+            final Map<String, String> after = new HashMap<>();
+            this.get(BASE + CONNECT + token, after);
+            assertThat(this.signInAtProvider(after).get("page")).contains("url=/admin/\"");
+            assertThat(this.oidcInList(invited)).isTrue();
+            // connected: signing in works during an update
+            Files.writeString(lock, String.valueOf(Instant.now().getEpochSecond()));
+            assertThat(this.signInAtProvider().get("page")).contains("url=/admin/\"");
+        } finally {
+            Files.deleteIfExists(lock);
+            this.remove(invited);
         }
     }
 

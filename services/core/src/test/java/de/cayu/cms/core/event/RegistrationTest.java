@@ -2,6 +2,8 @@ package de.cayu.cms.core.event;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +31,7 @@ import de.cayu.cms.core.event.control.RegistrationService;
 import de.cayu.cms.core.form.control.RateLimiter;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.update.control.UpdateLock;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -328,6 +331,32 @@ class RegistrationTest {
                     .body("registrations.find { it.email == '" + LATE + "' }.status", is("CONFIRMED"));
             assertThat(this.mailbox.getMailsSentTo(LATE).getLast().getText()).contains("Platz frei geworden");
         } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
+    /** The way back of a failed update would lose what is stored now: people are told that it did not work, and can try again later. */
+    @Test
+    void whileAnUpdateRunsNoRegistrationIsStoredConfirmedOrCancelled() throws IOException {
+        final LocalDate first = this.siteClock.today().plusDays(AHEAD);
+        final String event = this.event(first, first.plusWeeks(WEEKS), null);
+        final Path lock = this.siteConfig.dir().toAbsolutePath().resolve(UpdateLock.FILE);
+        try {
+            this.signUp(event, FAMILY, ONE, List.of(first)).header(LOCATION, endsWith("/registration/sent/"));
+            final String token = this.token(FAMILY, RegistrationMail.CONFIRM_PATH);
+            this.mailbox.clear();
+
+            Files.writeString(lock, String.valueOf(Instant.now().getEpochSecond()));
+            this.signUp(event, SINGLE, ONE, List.of(first)).header(LOCATION, endsWith("/registration/failed/"));
+            this.confirm(token).header(LOCATION, endsWith("/registration/failed/"));
+            this.post("cancel", token).header(LOCATION, endsWith("/registration/failed/"));
+            assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+
+            // the update is through: the link of the mail still works
+            Files.delete(lock);
+            this.confirm(token).header(LOCATION, endsWith("/registration/confirmed/"));
+        } finally {
+            Files.deleteIfExists(lock);
             given().when().delete(EVENTS + event).then().statusCode(204);
         }
     }

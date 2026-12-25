@@ -34,6 +34,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Passwort neu ein und schicken Sie eine Test-Mail.
 - Warnungen des Servers: War keine Adresse für Warnungen eingetragen, galt ein Problem trotzdem als gemeldet. Wer die Adresse später
   eintrug, erfuhr lange nichts davon. Jetzt kommt die Mail bei der nächsten Prüfung, spätestens nach etwa 15 Minuten.
+- Updates: Solange ein Update läuft, nimmt CaYu auch keine Anmeldungen zu Terminen an, und niemand richtet ein Passwort oder die Verbindung
+  mit dem Login der Schule oder Firma ein. Ginge das Update zurück, wäre das verloren. Die Website bittet, es später noch einmal zu
+  versuchen. Bestätigungs-Links aus Mails gelten danach weiter.
+- Updates: Eine beschädigte Sperre sperrt die Verwaltung nicht mehr für immer, sondern höchstens 30 Minuten.
 
 ## 0.3.0 — 23.12.2026
 

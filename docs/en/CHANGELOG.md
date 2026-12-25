@@ -33,6 +33,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   of the forms arrive, type the password again under "Settings" in the e-mail section and send a test mail.
 - Warnings of the server: without an address for warnings, a problem still counted as reported. Whoever entered the address later heard
   nothing of it for a long time. Now the mail comes with the next check, after about 15 minutes at the latest.
+- Updates: while an update runs, CaYu takes no registrations for dates either, and nobody sets up a password or the connection with the
+  login of the school or company. If the update went back, that would be lost. The website asks to try again later. Links to confirm from
+  mails still work afterwards.
+- Updates: a damaged lock no longer locks the admin for good, but for 30 minutes at most.
 
 ## 0.3.0 — 2026-12-23
 

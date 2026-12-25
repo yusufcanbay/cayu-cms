@@ -3,6 +3,7 @@ package de.cayu.cms.core.update;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -28,6 +29,9 @@ import static org.hamcrest.Matchers.not;
 class UpdateLockTest {
 
     private static final String COUNTRY = "/api/admin/settings/country";
+
+    /** A minute longer than a lock counts (UpdateLock.AT_MOST: 30 minutes). */
+    private static final Duration LEFT_BEHIND = Duration.ofMinutes(31);
 
     @Inject
     SiteConfig siteConfig;
@@ -60,6 +64,8 @@ class UpdateLockTest {
     void whileAnUpdateRunsNoPasskeyIsMadeTheWayBackWouldRemoveIt() throws IOException {
         this.lockSince(Instant.now());
         given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/register").then().statusCode(503).body("code", is("update.running"));
+        given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/register-password").then().statusCode(503)
+                .body("code", is("update.running"));
         given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/setup").then().statusCode(503).body("code", is("update.running"));
         // signing in stays possible
         given().contentType(ContentType.JSON).body("{}").when().post("/api/auth/login").then().statusCode(not(503));
@@ -67,7 +73,19 @@ class UpdateLockTest {
 
     @Test
     void aLockLeftBehindNoLongerCounts() throws IOException {
-        this.lockSince(Instant.now().minus(Duration.ofMinutes(31)));
+        this.lockSince(Instant.now().minus(LEFT_BEHIND));
+        given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(200);
+    }
+
+    /** The disk full while the script wrote it: an empty file — its own time then says when the update began. */
+    @Test
+    void anUnreadableLockCountsFromTheTimeOfTheFileAndNotForGood() throws IOException {
+        Files.createDirectories(this.lock().getParent());
+        Files.writeString(this.lock(), "");
+        given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(503).body("code", is("update.running"));
+
+        final Instant longAgo = Instant.now().minus(LEFT_BEHIND);
+        Files.setLastModifiedTime(this.lock(), FileTime.from(longAgo));
         given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(200);
     }
 }

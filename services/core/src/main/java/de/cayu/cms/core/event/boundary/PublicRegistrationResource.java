@@ -3,6 +3,7 @@ package de.cayu.cms.core.event.boundary;
 import tools.jackson.databind.JsonNode;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -31,6 +32,7 @@ import de.cayu.cms.core.setting.control.SiteJson;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
+import de.cayu.cms.core.update.control.UpdateLock;
 
 /**
  * Registration for dates (ticket #31), public like the forms: plain HTML posts (no JavaScript needed), each answered with a redirect to a static page
@@ -59,6 +61,9 @@ public class PublicRegistrationResource {
     @Inject
     SiteGenerator siteGenerator;
 
+    @Inject
+    UpdateLock updateLock;
+
     @POST
     @Path("/{eventId}")
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -69,7 +74,7 @@ public class PublicRegistrationResource {
         return setting.flatMap(site -> {
             final SiteLanguages languages = this.siteSettingsService.toLanguages(site);
             final String view = FormSubmissionService.viewOf(params, languages);
-            if (length != null && length > MAX_BODY) {
+            if (length != null && length > MAX_BODY || this.updateLock.active()) {
                 return Uni.createFrom().item(redirect(languages, RegistrationPage.FAILED, view));
             }
             final Uni<RegistrationPage> page = this.registrationService.submit(eventId, params, request.remoteAddress().host(), origin, referer, view,
@@ -100,7 +105,7 @@ public class PublicRegistrationResource {
         return setting.flatMap(site -> {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
-                final Uni<RegistrationPage> page = this.registrationService.confirm(token, siteName(site));
+                final Uni<RegistrationPage> page = this.unlessUpdating(() -> this.registrationService.confirm(token, siteName(site)));
                 return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
             });
         });
@@ -114,10 +119,19 @@ public class PublicRegistrationResource {
         return setting.flatMap(site -> {
             final Uni<String> view = this.registrationService.viewOf(token);
             return view.flatMap(found -> {
-                final Uni<RegistrationPage> page = this.registrationService.cancel(token);
+                final Uni<RegistrationPage> page = this.unlessUpdating(() -> this.registrationService.cancel(token));
                 return page.call(this::rebuild).map(result -> this.redirect(site, result, found));
             });
         });
+    }
+
+    /** Not during an update: its way back would lose the change, while the person believes it counts. The link of the mail works again afterwards. */
+    private Uni<RegistrationPage> unlessUpdating(final Supplier<Uni<RegistrationPage>> change) {
+        if (this.updateLock.active()) {
+            Log.infof("registration not changed: an update runs");
+            return Uni.createFrom().item(RegistrationPage.FAILED);
+        }
+        return change.get();
     }
 
     /** The page with the button in the view of the registration, the secret put in — a secret that is no registration: "link not valid". */

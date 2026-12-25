@@ -28,6 +28,8 @@ import de.cayu.cms.core.auth.control.PasskeyConfirmation;
 import de.cayu.cms.core.auth.control.SessionService;
 import de.cayu.cms.core.auth.control.SetupCode;
 import de.cayu.cms.core.auth.entity.AppUser;
+import de.cayu.cms.core.common.ApiErrors;
+import de.cayu.cms.core.update.control.UpdateLock;
 
 /**
  * Signing in over OIDC (#33). {@code login} and {@code callback} are guarded by quarkus-oidc's code flow (application.properties): {@code login}
@@ -76,6 +78,9 @@ public class OidcResource {
 
     @Inject
     PasskeyConfirmation passkeyConfirmation;
+
+    @Inject
+    UpdateLock updateLock;
 
     /** Only reached with a session of quarkus-oidc already there (e.g. a second tab): handled like coming back. */
     @GET
@@ -175,6 +180,10 @@ public class OidcResource {
     private Uni<AppUser> person(final Optional<OidcConnections.Waiting> waiting, final String issuer, final String subject) {
         if (waiting.isEmpty()) {
             return this.oidcLoginService.person(issuer, subject);
+        }
+        if (this.updateLock.active()) {
+            // the way back of a failed update would remove the connection again; an invitation stays usable
+            return Uni.createFrom().failure(ApiErrors.conflict("update.running"));
         }
         final OidcConnections.Waiting found = waiting.get();
         switch (found.kind()) {

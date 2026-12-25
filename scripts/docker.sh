@@ -644,8 +644,9 @@ case "${1:-up}" in
             fi
         fi
         echo "Verwaltung gesperrt — Ansehen geht, Ändern erst nach dem Update."
-        lock_admin
+        # the trap first: broken off while locking (the disk full), the lock goes too
         trap unlock_admin EXIT
+        lock_admin
         saved=$("$SELF" backup | tail -1)
         echo "$saved"
         backup=${saved#Sicherung: }
