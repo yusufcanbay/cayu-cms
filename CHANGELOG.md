@@ -54,6 +54,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   langen Texten mit „ß“ die richtige Stelle.
 - Formulare mit Schritten: Die Eingabetaste führt jetzt zum nächsten Schritt. Bisher passierte nichts, wenn ein späterer Schritt ein
   Pflichtfeld hatte.
+- Öffnungszeiten: Die Fußzeile schreibt die Uhrzeiten jetzt wie der Baustein auf der Seite. Auf einer englischen Seite in den USA stand
+  bisher unten „09:00“ und oben „9:00 AM“.
 
 ## 0.3.0 — 23.12.2026
 

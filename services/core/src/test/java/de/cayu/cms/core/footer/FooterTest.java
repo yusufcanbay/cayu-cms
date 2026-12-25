@@ -16,6 +16,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.country.TestCountries;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.publish.control.SiteConfig;
 
@@ -36,6 +37,7 @@ class FooterTest {
     private static final String PAGES = "/api/admin/pages";
     private static final String FOOTER_MENU = "/api/admin/menus/FOOTER";
     private static final String EDITOR_DATA = "/api/admin/editor/";
+    private static final String COUNTRY = "/api/admin/settings/country";
 
     @Inject
     SiteConfig siteConfig;
@@ -170,6 +172,32 @@ class FooterTest {
         }
     }
 
+    /** English in the USA: 12 hours — in the footer the very same as in the block of the page it takes them from. */
+    @Test
+    void theOpeningHoursAreWrittenAsInTheBlockOfThePage() throws IOException {
+        given().contentType(ContentType.JSON).body(TestCountries.usa()).when().put(COUNTRY).then().statusCode(200);
+        // "aa": the first page with opening hours is the one the footer takes them from
+        final Map<String, Object> hours = Map.of("type", "opening-hours", "id", "o", "data", Map.of("days",
+                List.of(Map.of("day", "mon", "from", "09:00", "to", "12:00", "from2", "14:00", "to2", "17:30"))));
+        final String page = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("en", Map.of("slug", "aa-footer-hours", "title", "Hours")),
+                        "content", Map.of("blocks", List.of(hours))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        try {
+            TestSettings.put(FooterJson.PUBLISHED, """
+                    {"blocks": [{"id": "h", "type": "footer-hours", "data": {}, "options": {}}], "legal": {}}""");
+            this.publish(page);
+
+            final String html = this.pageOf("en/aa-footer-hours");
+            final String inBlock = timesOf(html.substring(0, html.indexOf("<footer")));
+            assertThat(inBlock).contains("<time datetime=\"14:00\">2:00");
+            assertThat(timesOf(html.substring(html.indexOf("<footer")))).isEqualTo(inBlock);
+        } finally {
+            this.deletePage(page);
+            given().contentType(ContentType.JSON).body(TestCountries.germany()).when().put(COUNTRY).then().statusCode(200);
+        }
+    }
+
     @Test
     void theSocialMediaLinksOfTheWebsiteStandInAColumnAndARowSplitsTheColumns() throws IOException {
         final String page = this.publishedPage("footer-rows");
@@ -260,7 +288,17 @@ class FooterTest {
     }
 
     private String footerOf(final String slug) throws IOException {
-        final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + slug + "/index.html"));
+        final String html = this.pageOf(slug);
         return html.substring(html.indexOf("<footer"), html.indexOf("</footer>") + "</footer>".length());
+    }
+
+    private String pageOf(final String path) throws IOException {
+        return Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/" + path + "/index.html"));
+    }
+
+    /** The first cell with times in a piece of HTML. */
+    private static String timesOf(final String html) {
+        final int start = html.indexOf("<td>");
+        return html.substring(start, html.indexOf("</td>", start));
     }
 }

@@ -52,6 +52,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   Two quick searches in a row no longer show hits twice or mixed, and the short text below a hit shows the right place also in long texts with
   “ß”.
 - Forms with steps: the Enter key now leads to the next step. Until now nothing happened when a later step had a required field.
+- Opening hours: the footer now writes the times like the block on the page. On an English page in the USA the bottom said “09:00” and the
+  top “9:00 AM”.
 
 ## 0.3.0 — 2026-12-23
 

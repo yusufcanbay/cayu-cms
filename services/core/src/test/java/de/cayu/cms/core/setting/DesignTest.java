@@ -205,7 +205,7 @@ class DesignTest {
             assertThat(page).contains("cayu-header-sticky\">").contains("<footer class=\"cayu-footer cayu-footer--columns\">")
                     .contains("Ihre Praxis\nmitten in der Stadt").contains(">Kontakt</h2>").contains("Fußzeilenweg 1")
                     .contains("12345 Fußzeilenstadt").contains("href=\"tel:+4930123456\"").contains(">Öffnungszeiten</h2>")
-                    .contains("<time>08:00</time>–<time>12:00</time>");
+                    .contains("<time datetime=\"08:00\">08:00</time>–<time datetime=\"12:00\">12:00</time>");
             assertThat(this.read("assets/theme.css")).contains(".cayu-header-sticky:not(.cayu-nav-side) .cayu-header {");
             // the contact bar (ticket #24): the phone of the main address, no mail (it has none), the page with the opening hours
             final String bar = page.substring(page.indexOf("<div class=\"cayu-contact-bar\">"), page.indexOf("cayu-header__inner"));

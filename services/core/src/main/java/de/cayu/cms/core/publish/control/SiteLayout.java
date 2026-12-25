@@ -214,6 +214,8 @@ public class SiteLayout {
     private List<Map.Entry<FooterPart, RawString>> footerParts(final SiteModel model, final String view, final String currentPath, final Mode mode) {
         final String theme = this.themes.themeOf(model);
         final EditMarks edit = footerEdit(mode);
+        final String language = Languages.base(view);
+        final String locale = model.country().locale(language).toLanguageTag();
         final List<Map.Entry<FooterPart, RawString>> parts = new ArrayList<>();
         int linkLists = 0;
         for (final FooterPart part : model.footer()) {
@@ -235,6 +237,7 @@ public class SiteLayout {
                     .data(TemplateData.LINKS_NUMBER, linksNumber)
                     .data(TemplateData.EDIT, edit)
                     .data(TemplateData.COUNTRY, model.country())
+                    .data(TemplateData.LOCALE, locale)
                     .data(TemplateData.CURRENT_PATH, currentPath)
                     .data(TemplateData.SHOW_NAME, part.options().path(FooterJson.SHOW_NAME).asBoolean(false))
                     .data(TemplateData.FOOTER_TEXT, part.texts().get(view))
@@ -244,7 +247,7 @@ public class SiteLayout {
                     .data(TemplateData.FOOTER_SOCIAL, footerSocial(model, part))
                     .data(TemplateData.ROW, isRow(part))
                     .data(TemplateData.IMAGE, this.footerImage(model, part, view, mode));
-            instance.setLocale(Locale.forLanguageTag(Languages.base(view)));
+            instance.setLocale(Locale.forLanguageTag(language));
             final String rendered = instance.render();
             // the layout puts each on a line of its own
             final String trimmed = rendered.endsWith("\n") ? rendered.substring(0, rendered.length() - 1) : rendered;
