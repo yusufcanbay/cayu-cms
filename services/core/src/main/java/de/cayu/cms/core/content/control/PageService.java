@@ -2,6 +2,7 @@ package de.cayu.cms.core.content.control;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -525,9 +526,31 @@ public class PageService {
             return Uni.createFrom().item(dto.content());
         }
         if (dto.template() != null) {
-            return this.pageTemplateService.contentFor(dto.template(), views);
+            final Uni<JsonNode> copied = this.pageTemplateService.contentFor(dto.template(), views);
+            return copied.flatMap(this::templateTargetsForAdminsOnly);
         }
         return Uni.createFrom().item(this.emptyContent());
+    }
+
+    /**
+     * The form targets of a template (a copy of its blocks) stay only for admins, who alone choose them — for anybody else the form goes to its own
+     * recipient. Not refused: the page itself is theirs to make.
+     */
+    private Uni<JsonNode> templateTargetsForAdminsOnly(final JsonNode content) {
+        return this.currentUser.isAdmin().map(admin -> {
+            if (!admin) {
+                removeFormTargets(content);
+            }
+            return content;
+        });
+    }
+
+    private static void removeFormTargets(final JsonNode content) {
+        for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
+            if (Components.FORM.equals(block.path(BlockJson.TYPE).asString()) && block.path(BlockJson.DATA) instanceof final ObjectNode data) {
+                data.remove(Components.FIELD_TARGET);
+            }
+        }
     }
 
     private JsonNode emptyContent() {

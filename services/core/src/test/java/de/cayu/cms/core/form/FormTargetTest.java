@@ -1,5 +1,6 @@
 package de.cayu.cms.core.form;
 
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -11,20 +12,26 @@ import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.form.control.RateLimiter;
 import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.template.control.PageTemplateRepository;
+import de.cayu.cms.core.template.entity.PageTemplate;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 /** One form, several purposes: a page chooses where the answers of its form go — admins only. */
 @QuarkusTest
@@ -39,6 +46,9 @@ class FormTargetTest {
 
     @Inject
     SiteConfig siteConfig;
+
+    @Inject
+    PageTemplateRepository pageTemplateRepository;
 
     @BeforeEach
     void reset() {
@@ -88,6 +98,45 @@ class FormTargetTest {
         given().contentType(ContentType.JSON).body(Map.of("translations", Map.of("de", Map.of("slug", "editor-ohne-ziel", "title", "Ohne")),
                         "content", this.content(formId, null), "version", version))
                 .when().put("/api/admin/pages/" + pageId).then().statusCode(200);
+    }
+
+    /** A page template keeps the target an admin chose — a page an editor makes from it does not: its answers go to the form's own recipient. */
+    @Test
+    @TestSecurity(user = "test-editor", roles = "EDITOR")
+    void editorsDoNotGetATargetOutOfAPageTemplate() throws Throwable {
+        final String target = UUID.randomUUID().toString();
+        final String template = this.templateWith(target);
+        final String fromEditor = this.fromTemplate(template);
+        given().when().get("/api/admin/pages/" + fromEditor).then().statusCode(200)
+                .body("content.blocks[0].type", is("form")).body("content.blocks[0].data", not(hasKey("target")));
+        given().when().delete("/api/admin/pages/" + fromEditor).then().statusCode(204);
+        given().when().delete("/api/admin/page-templates/" + template).then().statusCode(204);
+    }
+
+    @Test
+    void adminsKeepTheTargetOfAPageTemplate() throws Throwable {
+        final String target = UUID.randomUUID().toString();
+        final String template = this.templateWith(target);
+        final String fromAdmin = this.fromTemplate(template);
+        given().when().get("/api/admin/pages/" + fromAdmin).then().statusCode(200).body("content.blocks[0].data.target", is(target));
+        given().when().delete("/api/admin/pages/" + fromAdmin).then().statusCode(204);
+        given().when().delete("/api/admin/page-templates/" + template).then().statusCode(204);
+    }
+
+    /** An own page template with a form block that has this target, as saved from an admin's page. */
+    private String templateWith(final String target) throws Throwable {
+        final PageTemplate template = new PageTemplate();
+        template.setName("Mit Ziel " + target);
+        template.setContent(JsonMapper.builder().build().valueToTree(this.content(UUID.randomUUID().toString(), target)));
+        VertxContextSupport.subscribeAndAwait(() -> Panache.withTransaction(() -> this.pageTemplateRepository.persist(template)));
+        return template.getId().toString();
+    }
+
+    private String fromTemplate(final String template) {
+        final String slug = "aus-vorlage-" + UUID.randomUUID().toString().substring(0, 8);
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Aus Vorlage")), "template", template))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
     }
 
     private String page(final String slug, final String formId, final String target) {

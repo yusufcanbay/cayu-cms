@@ -15,6 +15,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Vier-Augen-Prinzip: Das Datum eines veröffentlichten Beitrags und eine Anschrift, die auf der Website steht, gingen bisher ohne
   Freigabe sofort online. Jetzt ändern sie nur Personen, die freigeben dürfen. Eine neue Anschrift für einen Entwurf kann die
   Redaktion weiter vorbereiten.
+- Formulare: Legt die Redaktion eine Seite aus einer eigenen Seitenvorlage an, übernimmt sie kein Ziel, das eine Admin-Person für
+  das Formular gewählt hatte. Die Antworten gehen dann an den Empfänger des Formulars, bis eine Admin-Person ein Ziel wählt.
 
 ## 0.3.0 — 23.12.2026
 

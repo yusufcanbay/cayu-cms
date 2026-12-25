@@ -16,6 +16,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   really sign in stays as well.
 - Four-eyes principle: the date of a published post and a postal address shown on the website used to go online at once without
   approval. Now only people who may approve change them. The editorial team can still prepare a new address for a draft.
+- Forms: when the editorial team makes a page from an own page template, it no longer takes over a target an admin had chosen for
+  the form. The answers then go to the recipient of the form until an admin chooses a target.
 
 ## 0.3.0 — 2026-12-23
 
