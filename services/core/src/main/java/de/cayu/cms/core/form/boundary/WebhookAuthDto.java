@@ -10,9 +10,9 @@ import jakarta.validation.constraints.Size;
  */
 public record WebhookAuthDto(
         @Pattern(regexp = "^(none|token|header|basic)$") String kind,
-        @Size(max = 60) String headerName,
-        @Size(max = 200) String username,
-        @Size(max = 2000) String secret,
+        @Size(max = WebhookAuthDto.MAX_HEADER_NAME) String headerName,
+        @Size(max = WebhookAuthDto.MAX_USERNAME) String username,
+        @Size(max = WebhookAuthDto.MAX_SECRET) String secret,
         Boolean secretSet
 ) {
 
@@ -23,4 +23,13 @@ public record WebhookAuthDto(
 
 
     public static final WebhookAuthDto NONE = new WebhookAuthDto("none", null, null, null, false);
+
+    /** Longest name of an own header ("X-API-Key"). */
+    public static final int MAX_HEADER_NAME = 60;
+
+    /** Longest user name for {@code basic}. */
+    public static final int MAX_USERNAME = 200;
+
+    /** Longest token, key or password — signed tokens (JWT) are long. */
+    public static final int MAX_SECRET = 2000;
 }

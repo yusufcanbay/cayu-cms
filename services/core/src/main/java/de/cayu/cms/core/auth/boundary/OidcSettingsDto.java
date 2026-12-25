@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.mail.control.SecretBox;
 
 /**
  * The OIDC provider of the installation. {@code issuer}: its address (https, as in its discovery document), {@code name}: what the sign-in button
@@ -14,10 +15,10 @@ import de.cayu.cms.core.common.TextRules;
  */
 public record OidcSettingsDto(
         // https, then a host and an optional path, no spaces — "https://login.example.org/realms/schule" ✓, "http://login.example.org" ✗
-        @NotNull @Size(max = 255) @Pattern(regexp = "^https://[^\\s/?#]+(/[^\\s?#]*)?$") String issuer,
-        @NotNull @Size(min = 1, max = 255) @Pattern(regexp = TextRules.NO_SPACE) String clientId,
-        @Size(max = 500) String secret,
-        @NotNull @Size(min = 1, max = 60) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String name,
+        @NotNull @Size(max = OidcSettingsDto.MAX_IDENTIFIER) @Pattern(regexp = "^https://[^\\s/?#]+(/[^\\s?#]*)?$") String issuer,
+        @NotNull @Size(min = 1, max = OidcSettingsDto.MAX_IDENTIFIER) @Pattern(regexp = TextRules.NO_SPACE) String clientId,
+        @Size(max = SecretBox.MAX_SECRET) String secret,
+        @NotNull @Size(min = 1, max = OidcSettingsDto.MAX_NAME) @Pattern(regexp = TextRules.PLAIN_ONE_LINE) String name,
         Boolean hasSecret,
         String source,
         String redirectUri
@@ -27,4 +28,10 @@ public record OidcSettingsDto(
     public OidcSettingsDto {
         hasSecret = Boolean.TRUE.equals(hasSecret);
     }
+
+    /** Longest issuer and client id (characters) — as long as the issuer of a login may be in the database. */
+    public static final int MAX_IDENTIFIER = 255;
+
+    /** Longest name of the provider (characters) — it stands on the sign-in button. */
+    public static final int MAX_NAME = 60;
 }

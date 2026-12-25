@@ -17,11 +17,18 @@ import de.cayu.cms.core.common.Languages;
  * take up the website (robots.txt, {@code noindex} on every page) — null keeps the saved one (templates and imports do not touch it).
  */
 public record SiteSettingsDto(
-        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Size(max = SiteSettingsDto.MAX_NAME) String name,
         @NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String defaultLanguage,
-        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> languages,
-        @Size(max = 10) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages,
-        @Size(max = 20) Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @Size(max = 500) String> footerText,
+        @Size(max = Languages.MAX_LANGUAGES) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> languages,
+        @Size(max = Languages.MAX_LANGUAGES) List<@NotNull @Pattern(regexp = Languages.LANGUAGE_PATTERN) String> easyLanguages,
+        @Size(max = Languages.MAX_VIEWS)
+        Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @Size(max = SiteSettingsDto.MAX_FOOTER_TEXT) String> footerText,
         Boolean searchEngines
 ) {
+
+    /** Longest name of a website (characters). */
+    public static final int MAX_NAME = 100;
+
+    /** Longest text of the footer with columns (characters) — a few sentences beside the columns. */
+    public static final int MAX_FOOTER_TEXT = 500;
 }

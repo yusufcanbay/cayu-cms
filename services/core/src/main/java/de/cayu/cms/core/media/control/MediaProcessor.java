@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +58,7 @@ public final class MediaProcessor {
     private static final String PNG = "png";
     /** Ending of a drawing's file. */
     private static final String SVG_ENDING = "svg";
+    /** Largest upload in bytes, by kind: images and PDFs (50 MB), videos (100 MB), subtitles (512 KB of text). */
     public static final long MAX_BYTES = 50L * 1024 * 1024;
     public static final long MAX_VIDEO_BYTES = 100L * 1024 * 1024;
     public static final long MAX_CAPTIONS_BYTES = 512L * 1024;
@@ -73,13 +75,22 @@ public final class MediaProcessor {
     /** Images decoded at the same time: each may take a few hundred MB, so many uploads at once cannot use up the memory. */
     private static final int PARALLEL_IMAGES = 2;
     private static final Semaphore IMAGES = new Semaphore(PARALLEL_IMAGES);
+    /** Widths in pixels an image is made available in for {@code srcset}: phone, tablet or half a page, whole page. */
     public static final int[] WIDTHS = {480, 960, 1600};
     /** Longest side of a stored image: larger photos (phones: 4000 px and more) are made smaller on upload. */
     public static final int MAX_SIDE = 2560;
+    /** Longest side of an image in memory: twice the stored one, so making it smaller stays smooth. */
+    private static final int MAX_SIDE_DECODED = 2 * MAX_SIDE;
     /** WebP is made for every stored size up to this width — the website's {@code src} never uses a larger one. */
     public static final int WEBP_MAX_WIDTH = 1600;
+    /** Quality of a stored JPEG (0 to 1): no loss one sees, much smaller than at 1. */
     private static final float JPEG_QUALITY = 0.85f;
+    /** Longest name of a file on the website, without its ending (characters). */
     private static final int BASE_NAME_LENGTH = 80;
+    /** Longest ending of a file name ("jpeg", "webp"), without the ".". */
+    private static final int LONGEST_ENDING = 5;
+    /** Letters and digits below this code are ASCII. */
+    private static final int ASCII_END = 128;
     /**
      * Control characters in a text of a file (SVG, metadata): code 0 to 31 except tab (9), line feed (10) and carriage
      * return (13), and DEL (127). Unlike TextRules.CONTROL_CHARACTERS, a file may have Windows line ends.
@@ -244,7 +255,7 @@ public final class MediaProcessor {
     private static Prepared prepareImage(final byte[] upload, final FileKind kind) {
         try {
             final long maxPixels = decodedWhole(upload, kind) ? MAX_PIXELS_DECODED_WHOLE : MAX_PIXELS;
-            final BufferedImage image = limited(upright(decode(upload, maxPixels), kind == FileKind.JPEG ? exifOrientation(upload) : 1));
+            final BufferedImage image = limited(upright(decode(upload, maxPixels), kind == FileKind.JPEG ? exifOrientation(upload) : UPRIGHT));
             final boolean alpha = image.getColorModel().hasAlpha();
             final String format = alpha ? PNG : "jpg";
             final List<Variant> variants = new ArrayList<>();
@@ -295,10 +306,9 @@ public final class MediaProcessor {
                 if (pixels > maxPixels) {
                     throw ApiErrors.badRequest("media.tooManyPixels");
                 }
-                // a large photo is read with every n-th pixel: at most twice the stored size (so the scaling to it
-                // stays smooth), never the full 50–200 megapixels in memory
+                // a large photo is read with every n-th pixel, never the full 50–200 megapixels in memory
                 final int longest = Math.max(reader.getWidth(0), reader.getHeight(0));
-                final int step = (longest + 2 * MAX_SIDE - 1) / (2 * MAX_SIDE);
+                final int step = Math.ceilDiv(longest, MAX_SIDE_DECODED);
                 final ImageReadParam param = reader.getDefaultReadParam();
                 if (step > 1) {
                     param.setSourceSubsampling(step, step, 0, 0);
@@ -310,6 +320,14 @@ public final class MediaProcessor {
         }
     }
 
+    /** Every JPEG segment begins with this byte, then its marker and its length (ITU T.81, B.1.1). */
+    private static final int MARKER_PREFIX = 0xFF;
+    /** Where the segments begin: after the two bytes "start of image". */
+    private static final int FIRST_SEGMENT = 2;
+    /** The prefix and the marker: the length after them does not count them. */
+    private static final int MARKER_BYTES = 2;
+    /** Prefix, marker and the length of the segment (two bytes) — its data comes after them. */
+    private static final int SEGMENT_HEAD = 4;
     /** JPEG markers (after an FF): APP1 holds the EXIF data, "start of scan" begins the picture itself — no EXIF after it. */
     private static final int APP1 = 0xE1;
     private static final int START_OF_SCAN = 0xDA;
@@ -319,87 +337,105 @@ public final class MediaProcessor {
     /** JPEG "start of frame" markers of progressive pictures (Huffman SOF2, SOF6; arithmetic SOF10, SOF14, ITU T.81 Table B.1). */
     private static final Set<Integer> PROGRESSIVE_FRAMES = Set.of(0xC2, 0xC6, 0xCA, 0xCE);
 
+    /** The EXIF data is a TIFF file (TIFF 6.0, section 2): its head of 8 bytes, with the place of the first directory from byte 4 on. */
+    private static final int TIFF_HEAD = 8;
+    private static final int DIRECTORY_OFFSET = 4;
+    /** A TIFF directory: the number of its entries (two bytes), then 12 bytes for each — tag, type, count and, from byte 8 on, the value. */
+    private static final int ENTRY_COUNT_BYTES = 2;
+    private static final int ENTRY_BYTES = 12;
+    private static final int ENTRY_VALUE = 8;
+    /** EXIF tag "Orientation" (EXIF 2.3, 4.6.4): 1 = as it is, up to 8; from 5 on the picture lies on its side. */
+    private static final int ORIENTATION_TAG = 0x0112;
+    private static final int UPRIGHT = 1;
+    private static final int FIRST_ON_ITS_SIDE = 5;
+    private static final int LAST_ORIENTATION = 8;
+
     /** Whether a JPEG is progressive: its frame marker, before the first scan. */
     static boolean progressive(final byte[] jpeg) {
-        int position = 2;
-        while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {
-            final int marker = jpeg[position + 1] & 0xFF;
+        int position = FIRST_SEGMENT;
+        while (segmentAt(jpeg, position)) {
+            final int marker = Byte.toUnsignedInt(jpeg[position + 1]);
             if (PROGRESSIVE_FRAMES.contains(marker)) {
                 return true;
             }
             if (marker == START_OF_SCAN) {
                 break;
             }
-            final int length = ((jpeg[position + 2] & 0xFF) << 8) | (jpeg[position + 3] & 0xFF);
-            position += 2 + length;
+            position = segmentEnd(jpeg, position);
         }
         return false;
     }
 
-    /** EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → IFD0 → tag 0x0112. */
+    /** EXIF orientation (1–8) of a JPEG, 1 if there is none. Reads only APP1 "Exif" → first directory → tag "Orientation". */
     static int exifOrientation(final byte[] jpeg) {
-        int position = 2;
-        while (position + 4 < jpeg.length && (jpeg[position] & 0xFF) == 0xFF) {
-            final int marker = jpeg[position + 1] & 0xFF;
-            final int length = ((jpeg[position + 2] & 0xFF) << 8) | (jpeg[position + 3] & 0xFF);
-            if (marker == APP1 && FileKind.startsWith(jpeg, position + 4, EXIF)) {
-                return orientationFromTiff(jpeg, position + 10, Math.min(jpeg.length, position + 2 + length));
+        int position = FIRST_SEGMENT;
+        while (segmentAt(jpeg, position)) {
+            final int marker = Byte.toUnsignedInt(jpeg[position + 1]);
+            final int data = position + SEGMENT_HEAD;
+            final int next = segmentEnd(jpeg, position);
+            if (marker == APP1 && FileKind.startsWith(jpeg, data, EXIF)) {
+                return orientationFromTiff(jpeg, data + EXIF.length, Math.min(jpeg.length, next));
             }
             if (marker == START_OF_SCAN) {
                 break;
             }
-            position += 2 + length;
+            position = next;
         }
-        return 1;
+        return UPRIGHT;
+    }
+
+    private static boolean segmentAt(final byte[] jpeg, final int position) {
+        return position + SEGMENT_HEAD < jpeg.length && Byte.toUnsignedInt(jpeg[position]) == MARKER_PREFIX;
+    }
+
+    /** Where the segment ends and the next one begins. JPEG lengths are big-endian. */
+    private static int segmentEnd(final byte[] jpeg, final int position) {
+        final int length = readShort(jpeg, position + MARKER_BYTES, ByteOrder.BIG_ENDIAN);
+        return position + MARKER_BYTES + length;
     }
 
     private static int orientationFromTiff(final byte[] bytes, final int tiff, final int end) {
-        if (tiff + 8 > end) {
-            return 1;
+        if (tiff + TIFF_HEAD > end) {
+            return UPRIGHT;
         }
-        final boolean littleEndian = bytes[tiff] == 'I';
-        final int ifd = tiff + readInt(bytes, tiff + 4, littleEndian);
+        // "II" (Intel): little-endian, "MM" (Motorola): big-endian
+        final ByteOrder order = bytes[tiff] == 'I' ? ByteOrder.LITTLE_ENDIAN : ByteOrder.BIG_ENDIAN;
+        final int directory = tiff + ByteBuffer.wrap(bytes).order(order).getInt(tiff + DIRECTORY_OFFSET);
         // an offset with the top bit set turns negative: before the TIFF data, so none
-        if (ifd < tiff || ifd + 2 > end) {
-            return 1;
+        if (directory < tiff || directory + ENTRY_COUNT_BYTES > end) {
+            return UPRIGHT;
         }
-        final int entries = readShort(bytes, ifd, littleEndian);
+        final int entries = readShort(bytes, directory, order);
         for (int index = 0; index < entries; index++) {
-            final int entry = ifd + 2 + index * 12;
-            if (entry + 12 > end) {
-                return 1;
+            final int entry = directory + ENTRY_COUNT_BYTES + index * ENTRY_BYTES;
+            if (entry + ENTRY_BYTES > end) {
+                return UPRIGHT;
             }
-            if (readShort(bytes, entry, littleEndian) == 0x0112) {
-                final int value = readShort(bytes, entry + 8, littleEndian);
-                // 1 to 8 are the EXIF orientations; anything else: as it is
-                if (value >= 1 && value <= 8) {
-                    return value;
-                }
-                return 1;
+            if (readShort(bytes, entry, order) == ORIENTATION_TAG) {
+                final int value = readShort(bytes, entry + ENTRY_VALUE, order);
+                final boolean known = value >= UPRIGHT && value <= LAST_ORIENTATION;
+                return known ? value : UPRIGHT;
             }
         }
-        return 1;
+        return UPRIGHT;
     }
 
-    private static int readShort(final byte[] bytes, final int at, final boolean littleEndian) {
-        return littleEndian ? (bytes[at] & 0xFF) | (bytes[at + 1] & 0xFF) << 8 : (bytes[at] & 0xFF) << 8 | (bytes[at + 1] & 0xFF);
-    }
-
-    private static int readInt(final byte[] bytes, final int at, final boolean littleEndian) {
-        return littleEndian
-                ? (bytes[at] & 0xFF) | (bytes[at + 1] & 0xFF) << 8 | (bytes[at + 2] & 0xFF) << 16 | (bytes[at + 3] & 0xFF) << 24
-                : (bytes[at] & 0xFF) << 24 | (bytes[at + 1] & 0xFF) << 16 | (bytes[at + 2] & 0xFF) << 8 | (bytes[at + 3] & 0xFF);
+    /** Two bytes as a number from 0 to 65535. */
+    private static int readShort(final byte[] bytes, final int at, final ByteOrder order) {
+        final short value = ByteBuffer.wrap(bytes).order(order).getShort(at);
+        return Short.toUnsignedInt(value);
     }
 
     /** Applies the EXIF orientation, so the stored image (without metadata) is the right way up. */
     static BufferedImage upright(final BufferedImage image, final int orientation) {
-        if (orientation == 1) {
+        if (orientation == UPRIGHT) {
             return image;
         }
         final int width = image.getWidth();
         final int height = image.getHeight();
-        final boolean swap = orientation >= 5;
+        final boolean swap = orientation >= FIRST_ON_ITS_SIDE;
         final AffineTransform transform = new AffineTransform();
+        // the EXIF orientations in their order (EXIF 2.3, 4.6.4): mirrored, turned by 180°, and so on
         switch (orientation) {
             case 2 -> { transform.translate(width, 0); transform.scale(-1, 1); }
             case 3 -> { transform.translate(width, height); transform.rotate(Math.PI); }
@@ -508,14 +544,14 @@ public final class MediaProcessor {
     }
 
     private static boolean isAsciiLetterOrDigit(final int character) {
-        return character < 128 && Character.isLetterOrDigit(character);
+        return character < ASCII_END && Character.isLetterOrDigit(character);
     }
 
-    /** Without the ending after the last ".", if it is one (1 to 5 letters or digits): "a.b.jpg" → "a.b", "Version 2.0" → "Version 2". */
+    /** Without the ending after the last ".", if it is one (1 to {@value #LONGEST_ENDING} letters or digits): "a.b.jpg" → "a.b", "Version 2.0" → "Version 2". */
     private static String withoutEnding(final String fileName) {
         final int dot = fileName.lastIndexOf('.');
         final String ending = dot < 0 ? "" : fileName.substring(dot + 1);
-        final boolean isEnding = !ending.isEmpty() && ending.length() <= 5 && ending.chars().allMatch(MediaProcessor::isAsciiLetterOrDigit);
+        final boolean isEnding = !ending.isEmpty() && ending.length() <= LONGEST_ENDING && ending.chars().allMatch(MediaProcessor::isAsciiLetterOrDigit);
         return isEnding ? fileName.substring(0, dot) : fileName;
     }
 }

@@ -38,6 +38,12 @@ public final class TextRules {
     /** Longest e-mail address: the limit of a path in SMTP (RFC 5321, 4.5.3.1.3) less the angle brackets. */
     public static final int EMAIL_LENGTH = 254;
 
+    /** Longest phone number as people type it, with spaces, "+", "/" and "-". */
+    public static final int PHONE_LENGTH = 30;
+
+    /** Longest web address typed in the admin (link, webhook, AI service) — far more than real ones need, well below what browsers take. */
+    public static final int URL_LENGTH = 1000;
+
     /**
      * A mail address, checked simply on purpose (the mail server does the real check): up to 64 characters without
      * "@" or space, "@", a domain with at least one dot and two characters after the last one.

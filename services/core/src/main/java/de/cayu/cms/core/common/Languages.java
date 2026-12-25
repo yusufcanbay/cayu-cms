@@ -18,6 +18,12 @@ public final class Languages {
     /** Like {@link #KEY_PATTERN}, but without the easy-language suffix (the languages of a site): "de" ✓, "de-x-easy" ✗. */
     public static final String LANGUAGE_PATTERN = "^[a-z]{2,3}(-[A-Z]{2})?$";
 
+    /** At most this many languages of a website — more than CaYu has texts for ({@link #SUPPORTED}). */
+    public static final int MAX_LANGUAGES = 10;
+
+    /** At most this many language views of a text: each language and its easy-language variant. */
+    public static final int MAX_VIEWS = 2 * MAX_LANGUAGES;
+
     private static final String EASY_SUFFIX = "-x-easy";
 
     /** German — the language of the accessibility statement and of the sign-language page. */

@@ -27,6 +27,7 @@ import io.quarkus.logging.Log;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 
 /**
  * Reads the ZIP of an export (written by {@link ExportService}) — a file from elsewhere, so nothing in it is trusted: only content.json, the readme and
@@ -52,7 +53,7 @@ public class ImportArchive {
     private static final long MAX_MEDIUM_BYTES = 101L * 1024 * 1024;
     /** Like the limit of the upload (Caddyfile, application.properties) — the files unpacked are hardly larger than the ZIP. */
     private static final long MAX_TOTAL_BYTES = 1024L * 1024 * 1024;
-    private static final int MAX_FILE_NAME = 255;
+    private static final int MAX_FILE_NAME = MediaUpdateDto.MAX_FILE_NAME;
     /** Bytes copied at a time from the ZIP into a file. */
     private static final int COPY_BUFFER = 64 * 1024;
 

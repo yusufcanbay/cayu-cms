@@ -28,6 +28,9 @@ import de.cayu.cms.core.common.ApiErrors;
 @ApplicationScoped
 public class SecretBox {
 
+    /** Longest password or key of a service typed in the admin (mail server, OIDC provider, AI service) — long API keys fit. */
+    public static final int MAX_SECRET = 500;
+
     /** AES in GCM mode: encrypted and protected against changes. */
     private static final String CIPHER = "AES/GCM/NoPadding";
 

@@ -17,7 +17,7 @@ import de.cayu.cms.core.common.Languages;
  * otherwise someone else saved in between. {@code postDate}: posts only, null = keep the current date.
  */
 public record PageUpdateDto(
-        @NotEmpty @Size(max = PageConstraints.MAX_TRANSLATIONS)
+        @NotEmpty @Size(max = Languages.MAX_VIEWS)
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotNull @Valid TranslationDto> translations,
         @NotNull JsonNode content,
         LocalDate postDate,

@@ -16,6 +16,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.sitetemplate.boundary.TemplateSaveDto;
 import de.cayu.cms.core.version.control.ParkedSite;
 import de.cayu.cms.core.version.control.SiteVersions;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
@@ -30,10 +31,6 @@ import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
 public class WordPressTemplateImport {
 
     private static final String PREFIX = "WordPress: ";
-    /** As long as a template's name may be (TemplateSaveDto). */
-    private static final int NAME_LENGTH = 80;
-    /** As long as the name of a website may be (SiteSettingsDto). */
-    private static final int SITE_NAME_LENGTH = 100;
 
     @Inject
     WordPressImportService importService;
@@ -91,7 +88,7 @@ public class WordPressTemplateImport {
         }
         final Uni<SiteSettingsDto> site = this.siteSettingsService.getSite();
         final String clean = siteTitle.replace('\r', ' ').replace('\n', ' ').strip();
-        final String title = clean.length() <= SITE_NAME_LENGTH ? clean : clean.substring(0, SITE_NAME_LENGTH);
+        final String title = clean.length() <= SiteSettingsDto.MAX_NAME ? clean : clean.substring(0, SiteSettingsDto.MAX_NAME);
         return site.flatMap(found -> this.siteSettingsService.saveSite(new SiteSettingsDto(title, found.defaultLanguage(), found.languages(),
                 found.easyLanguages(), found.footerText(), null))).replaceWithVoid();
     }
@@ -121,6 +118,6 @@ public class WordPressTemplateImport {
         }
         clean = clean.strip();
         final String name = PREFIX + (clean.isEmpty() ? "Import" : clean);
-        return name.length() <= NAME_LENGTH ? name : name.substring(0, NAME_LENGTH).strip();
+        return name.length() <= TemplateSaveDto.MAX_NAME ? name : name.substring(0, TemplateSaveDto.MAX_NAME).strip();
     }
 }

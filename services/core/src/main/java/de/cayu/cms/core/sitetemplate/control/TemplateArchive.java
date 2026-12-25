@@ -51,6 +51,7 @@ import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.sitetemplate.boundary.TemplateSaveDto;
 
 /**
  * A website template as a ZIP — to take it from one CaYu to another: {@code site.json} and its photos side by side.
@@ -78,7 +79,7 @@ public class TemplateArchive {
     /** The address of a page, as typed in the editor (see PageConstraints.SLUG). */
     private static final Pattern SLUG = Pattern.compile(PageConstraints.SLUG);
     /** A name: 1 to 80 characters on one line, without [ ] < > (see TextRules.PLAIN_ONE_LINE). */
-    private static final Pattern NAME = Pattern.compile("^[^\\r\\n\\[\\]<>]{1,80}$");
+    private static final Pattern NAME = Pattern.compile("^[^\\r\\n\\[\\]<>]{1," + TemplateSaveDto.MAX_NAME + "}$");
     /** An example value for a placeholder: like NAME, but up to 200 characters and possibly empty. */
     private static final Pattern EXAMPLE = Pattern.compile("^[^\\r\\n\\[\\]<>]{0,200}$");
     /** A page template that comes with CaYu: 1 to 30 small letters. "kontakt" ✓, "mein-template" ✗. */
@@ -265,7 +266,7 @@ public class TemplateArchive {
     /** Everything else as when it is typed in: name, pages and their blocks, forms, menus, design. */
     private void checked(final ObjectNode template) {
         final String name = template.path(TemplateJson.NAME).asString("").strip();
-        if (!NAME.matcher(name).matches() || template.path(TemplateJson.DESCRIPTION).asString("").length() > 300) {
+        if (!NAME.matcher(name).matches() || template.path(TemplateJson.DESCRIPTION).asString("").length() > TemplateSaveDto.MAX_DESCRIPTION) {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         if (!template.path(TemplateJson.PAGES).isArray() || template.path(TemplateJson.PAGES).isEmpty()

@@ -22,7 +22,7 @@ public final class SocialLinks {
 
     /** At most this many links — a row in the footer, not a directory. */
     public static final int MAX_LINKS = 20;
-    /** As long as an address may be (the same as a link in a menu). */
+    /** Longest address of a profile. */
     public static final int MAX_URL = 500;
     /** As long as a key of contracts/social.json may be. */
     public static final int MAX_PLATFORM = 30;

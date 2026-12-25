@@ -20,11 +20,14 @@ import de.cayu.cms.core.content.entity.PageType;
  */
 public record PageCreateDto(
         @NotNull PageType type,
-        @NotEmpty @Size(max = PageConstraints.MAX_TRANSLATIONS)
+        @NotEmpty @Size(max = Languages.MAX_VIEWS)
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotNull @Valid TranslationDto> translations,
         JsonNode content,
         // name of a page template: small letters, digits, "-" — "kontakt" ✓, an id ✓, "../x" ✗
-        @Size(max = 36) @Pattern(regexp = "^[a-z0-9-]+$") String template,
+        @Size(max = PageCreateDto.MAX_TEMPLATE) @Pattern(regexp = "^[a-z0-9-]+$") String template,
         UUID areaPage
 ) {
+
+    /** Longest name of a page template: an own one is named by its id (UUID, RFC 9562: 36 characters), the built-in words are shorter. */
+    public static final int MAX_TEMPLATE = 36;
 }

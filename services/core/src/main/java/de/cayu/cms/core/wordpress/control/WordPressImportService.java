@@ -73,17 +73,16 @@ public class WordPressImportService {
 
     /** Key of a page or post by its WordPress id in the addresses ("p=12"), for links like "?p=12" or "?page_id=12". */
     private static final String ID_QUERY = "p=";
-    /** How the report names CaYu's menus. */
     private static final Set<String> ID_PARAMETERS = Set.of("p", "page_id");
 
     /** Statuses of content worth taking over — not trash, auto-drafts or revisions. */
-    private static final int SLUG_LENGTH = 200;
     private static final Set<String> STATUSES = Set.of("publish", "draft", "pending", "future", "private");
     /**
      * WordPress' scaled copies: "-", width "x" height, then the ending (group 1) at the end of the address.
      * "praxis-1024x683.png" → "praxis.png", "team-2024.png" ✗ (no "x").
      */
     private static final Pattern SIZE_SUFFIX = Pattern.compile("-\\d+x\\d+(\\.[A-Za-z0-9]+)$");
+    /** At most this many notes in the report of an import — more nobody reads. */
     private static final int MAX_WARNINGS = 200;
     /**
      * Images loaded at most in one import: a small website has some hundred; each may take a while (ImageDownloader), so a prepared export with
@@ -486,7 +485,7 @@ public class WordPressImportService {
 
     /** "Über uns!" → "ueber-uns" — the address rule of CaYu (a-z, 0-9, single hyphens); may be empty. */
     static String slugify(final String text) {
-        return TextRules.slug(text, SLUG_LENGTH);
+        return TextRules.slug(text, TranslationDto.MAX_SLUG);
     }
 
     private static String fileName(final String url) {

@@ -6,5 +6,8 @@ import jakarta.validation.constraints.Size;
 
 import de.cayu.cms.core.auth.entity.Role;
 
-public record UserCreateDto(@NotBlank @Size(max = 100) String name, @NotNull Role role) {
+public record UserCreateDto(@NotBlank @Size(max = UserCreateDto.MAX_NAME) String name, @NotNull Role role) {
+
+    /** Longest name of a person who signs in (characters). */
+    public static final int MAX_NAME = 100;
 }

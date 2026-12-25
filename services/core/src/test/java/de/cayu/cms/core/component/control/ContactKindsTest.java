@@ -44,7 +44,7 @@ class ContactKindsTest {
     @Test
     void aPhoneNumberUpToItsLength() {
         // "+" and digits: the pattern would take one more, the length does not
-        final String longest = "+" + "1".repeat(ComponentValidator.PHONE_LENGTH - 1);
+        final String longest = "+" + "1".repeat(TextRules.PHONE_LENGTH - 1);
         assertThat(this.checked("phone", longest)).isEqualTo(longest);
         assertThatThrownBy(() -> this.checked("phone", longest + "1")).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> this.checked("phone", "030 abc")).isInstanceOf(BadRequestException.class);

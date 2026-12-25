@@ -18,12 +18,12 @@ import de.cayu.cms.core.common.TextRules;
  * {@code created}, {@code reviewed} and {@code pageId} (the page made from it).
  */
 public record StatementDto(
-        @NotBlank @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String organisation,
+        @NotBlank @Size(max = StatementDto.MAX_ORGANISATION) @Pattern(regexp = TextRules.ONE_LINE) String organisation,
         @NotNull Status status,
-        @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String contactName,
-        @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
+        @Size(max = StatementDto.MAX_CONTACT_NAME) @Pattern(regexp = TextRules.ONE_LINE) String contactName,
+        @Size(max = TextRules.PHONE_LENGTH) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
         @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE_OR_EMPTY) String email,
-        @Size(max = 30) List<@NotNull @Valid BarrierDto> barriers,
+        @Size(max = StatementDto.MAX_BARRIERS) List<@NotNull @Valid BarrierDto> barriers,
         LocalDate created,
         LocalDate reviewed,
         UUID pageId
@@ -31,4 +31,13 @@ public record StatementDto(
 
     /** How far the website meets the requirements (the three options of the EU model). */
     public enum Status { FULL, PARTIAL, NONE }
+
+    /** Longest name of who is responsible (characters). */
+    public static final int MAX_ORGANISATION = 200;
+
+    /** Longest name of the person or office to write to (characters). */
+    public static final int MAX_CONTACT_NAME = 200;
+
+    /** At most this many known barriers — a statement people can still read. */
+    public static final int MAX_BARRIERS = 30;
 }

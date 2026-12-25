@@ -16,9 +16,9 @@ import de.cayu.cms.core.common.TextRules;
  */
 public record FormTargetDto(
         UUID id,
-        @NotBlank @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String name,
+        @NotBlank @Size(max = FormTargetDto.MAX_NAME) @Pattern(regexp = TextRules.ONE_LINE) String name,
         @NotBlank @Size(max = TextRules.EMAIL_LENGTH) @Email @Pattern(regexp = TextRules.NO_SPACE) String recipientEmail,
-        @Size(max = 1000) String webhookUrl,
+        @Size(max = TextRules.URL_LENGTH) String webhookUrl,
         @Valid WebhookAuthDto auth,
         String secret,
         Boolean allowsPrivate
@@ -29,4 +29,6 @@ public record FormTargetDto(
         allowsPrivate = Boolean.TRUE.equals(allowsPrivate);
     }
 
+    /** Longest name of a target (characters) — people choose it from a list in the form. */
+    public static final int MAX_NAME = 100;
 }

@@ -12,6 +12,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.component.control.ComponentValidator;
 
 /**
  * Menu entry: label per language view and either a page or a URL (exactly one). {@code level}: 0 = main entry, 1 = below
@@ -21,12 +23,12 @@ import de.cayu.cms.core.common.Languages;
  * {@code button}: shown as a button (a main entry of the main menu only), e.g. "Termin anfragen".
  */
 public record MenuItemDto(
-        @NotEmpty @Size(max = 20)
+        @NotEmpty @Size(max = Languages.MAX_VIEWS)
         Map<@NotNull @Pattern(regexp = Languages.KEY_PATTERN) String, @NotBlank @Size(max = MenuItemDto.MAX_LABEL) String> labels,
         UUID pageId,
-        @Size(max = 1000) String url,
+        @Size(max = TextRules.URL_LENGTH) String url,
         @Min(0) @Max(MenuItemDto.DEEPEST) Integer level,
-        @Size(max = 40) String icon,
+        @Size(max = ComponentValidator.ICON_LENGTH) String icon,
         Boolean button
 ) {
 

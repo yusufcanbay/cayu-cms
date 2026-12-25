@@ -17,10 +17,10 @@ import jakarta.validation.constraints.Size;
  *                     checked against the known ones by the service. A new website gets the one given at the installation.
  */
 public record CountryDto(
-        @NotNull @Size(min = 2, max = 2) String code,
+        @NotNull @Size(min = CountryDto.CODE_LENGTH, max = CountryDto.CODE_LENGTH) String code,
         @NotNull @Valid Phone phone,
         @NotNull AddressOrder addressOrder,
-        @NotNull @Size(max = 64) String timeZone
+        @NotNull @Size(max = CountryDto.MAX_TIME_ZONE) String timeZone
 ) {
 
     /**
@@ -36,4 +36,10 @@ public record CountryDto(
 
     /** Postal code before the city on one line ("10115 Berlin"), or after it ("London SW1A 1AA", "Springfield, IL 62701"). */
     public enum AddressOrder { POSTAL_CODE_FIRST, CITY_FIRST }
+
+    /** Letters of a country code (ISO 3166-1 alpha-2). */
+    public static final int CODE_LENGTH = 2;
+
+    /** Longest name of a time zone (characters) — the longest of the IANA list has about half. */
+    public static final int MAX_TIME_ZONE = 64;
 }

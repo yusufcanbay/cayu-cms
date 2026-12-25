@@ -10,6 +10,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.auth.boundary.UserCreateDto;
 import de.cayu.cms.core.auth.entity.AppUser;
 import de.cayu.cms.core.auth.entity.Role;
 
@@ -36,8 +37,8 @@ public class RecoveryService {
     @WithTransaction
     public Uni<Recovery> recover(final String name) {
         final String trimmed = name == null ? "" : name.strip();
-        if (trimmed.isEmpty() || trimmed.length() > 100) {
-            return Uni.createFrom().failure(new IllegalArgumentException("name required (at most 100 characters)"));
+        if (trimmed.isEmpty() || trimmed.length() > UserCreateDto.MAX_NAME) {
+            return Uni.createFrom().failure(new IllegalArgumentException("name required (at most " + UserCreateDto.MAX_NAME + " characters)"));
         }
         return this.appUserRepository.findAdminByName(trimmed)
                 .flatMap(existing -> {

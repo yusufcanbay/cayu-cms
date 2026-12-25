@@ -49,11 +49,8 @@ public class ComponentValidator {
     private static final int DEFAULT_MULTILINE_LENGTH = 5000;
     private static final int DEFAULT_RICHTEXT_LENGTH = 20000;
     private static final int DEFAULT_LIST_SIZE = 50;
-    private static final int URL_LENGTH = 1000;
     /** Longest name of an icon of the website icon set ("calendar-check"). */
-    private static final int ICON_LENGTH = 40;
-    /** Longest phone number as people type it, with spaces, "+", "/" and "-". */
-    static final int PHONE_LENGTH = 30;
+    public static final int ICON_LENGTH = 40;
     /** A time as "hh:mm". */
     private static final int TIME_LENGTH = "hh:mm".length();
     /** A date as "yyyy-mm-dd" (ISO 8601). */
@@ -193,9 +190,9 @@ public class ComponentValidator {
                 yield value;
             }
             case ICON -> this.matching(blockId, path, value, ICON_LENGTH, SiteIcons::exists);
-            case URL -> this.matching(blockId, path, value, URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text) || Urls.isSiteContact(text));
+            case URL -> this.matching(blockId, path, value, TextRules.URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text) || Urls.isSiteContact(text));
             case EMAIL -> this.matching(blockId, path, value, TextRules.EMAIL_LENGTH, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
-            case PHONE -> this.matching(blockId, path, value, PHONE_LENGTH, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
+            case PHONE -> this.matching(blockId, path, value, TextRules.PHONE_LENGTH, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
             case TIME -> this.matching(blockId, path, value, TIME_LENGTH, this::isTime);
             case DATE -> this.matching(blockId, path, value, DATE_LENGTH, TextRules::isDate);
             case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, UUID_LENGTH, TextRules::isUuid);

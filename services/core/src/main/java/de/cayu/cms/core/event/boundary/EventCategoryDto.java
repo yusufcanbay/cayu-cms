@@ -14,7 +14,7 @@ import de.cayu.cms.core.common.TextRules;
 /** A category of dates with its name per language view; {@code events} = how many dates are in it (only in answers). */
 public record EventCategoryDto(
         UUID id,
-        @NotEmpty @Size(max = EventDto.MAX_VIEWS) Map<@Pattern(regexp = Languages.KEY_PATTERN) String,
+        @NotEmpty @Size(max = Languages.MAX_VIEWS) Map<@Pattern(regexp = Languages.KEY_PATTERN) String,
                 @NotBlank @Size(max = EventCategoryDto.MAX_NAME) @Pattern(regexp = TextRules.ONE_LINE) String> names,
         Long events
 ) {

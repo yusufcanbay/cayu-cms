@@ -16,11 +16,11 @@ import de.cayu.cms.core.component.control.ContactField;
  */
 public record AddressDto(
         UUID id,
-        @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String name,
-        @Size(max = 200) @Pattern(regexp = TextRules.ONE_LINE) String street,
-        @Size(max = 20) @Pattern(regexp = TextRules.ONE_LINE) String postalCode,
-        @Size(max = 100) @Pattern(regexp = TextRules.ONE_LINE) String city,
-        @Size(max = 30) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
+        @Size(max = AddressDto.MAX_NAME) @Pattern(regexp = TextRules.ONE_LINE) String name,
+        @Size(max = AddressDto.MAX_STREET) @Pattern(regexp = TextRules.ONE_LINE) String street,
+        @Size(max = AddressDto.MAX_POSTAL_CODE) @Pattern(regexp = TextRules.ONE_LINE) String postalCode,
+        @Size(max = AddressDto.MAX_CITY) @Pattern(regexp = TextRules.ONE_LINE) String city,
+        @Size(max = TextRules.PHONE_LENGTH) @Pattern(regexp = TextRules.PHONE_OR_EMPTY) String phone,
         @Size(max = TextRules.EMAIL_LENGTH) @Pattern(regexp = TextRules.EMAIL_OR_EMPTY) String email,
         Boolean main,
         List<UUID> pages
@@ -43,4 +43,16 @@ public record AddressDto(
             case EMAIL -> this.email;
         };
     }
+
+    /** Longest name above an address (characters). */
+    public static final int MAX_NAME = 200;
+
+    /** Longest street with its number and additions (characters). */
+    public static final int MAX_STREET = 200;
+
+    /** Longest postal code (characters) — any country, with spaces. */
+    public static final int MAX_POSTAL_CODE = 20;
+
+    /** Longest name of a city (characters). */
+    public static final int MAX_CITY = 100;
 }

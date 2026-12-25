@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import de.cayu.cms.core.common.TextRules;
+import de.cayu.cms.core.mail.control.SecretBox;
 
 /**
  * The mail server for the mails of the forms. {@code security}: {@code starttls} (usually port 587) or {@code tls}
@@ -18,10 +19,10 @@ public record MailSettingsDto(
         // a host name: letters, digits, "." and "-", not starting or ending with "." or "-", at most 253 characters —
         // "smtp.example.de" ✓, "localhost" ✓, "-smtp.de" ✗, "smtp.de;rm" ✗
         @NotNull @Pattern(regexp = "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$") String host,
-        @Min(1) @Max(65535) Integer port,
+        @Min(1) @Max(MailSettingsDto.HIGHEST_PORT) Integer port,
         @NotNull @Pattern(regexp = "^(starttls|tls)$") String security,
         @Size(max = TextRules.EMAIL_LENGTH) String username,
-        @Size(max = 500) String password,
+        @Size(max = SecretBox.MAX_SECRET) String password,
         @NotNull @Pattern(regexp = TextRules.EMAIL) String from,
         Boolean hasPassword,
         String source,
@@ -35,4 +36,6 @@ public record MailSettingsDto(
         testMode = Boolean.TRUE.equals(testMode);
     }
 
+    /** Highest port of TCP (16 bits, RFC 9293). */
+    public static final int HIGHEST_PORT = 65535;
 }
