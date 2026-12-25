@@ -69,7 +69,9 @@ public class PublicFormResource {
                     if (length != null && length > MAX_BODY) {
                         outcome = Uni.createFrom().item(Outcome.INVALID);
                     } else {
-                        outcome = this.submissionService.submit(id, params, request.remoteAddress().host(), origin, referer, languages, name);
+                        final String client = request.remoteAddress().host();
+                        final FormSubmissionService.Request sent = new FormSubmissionService.Request(params, client, origin, referer);
+                        outcome = this.submissionService.submit(id, sent, languages, name);
                     }
                     return outcome.map(result -> this.redirect(id, view, languages, result));
                 });
@@ -90,7 +92,7 @@ public class PublicFormResource {
         });
     }
 
-        private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
+    private Response redirect(final UUID id, final String view, final SiteLanguages languages, final Outcome outcome) {
         final SitePaths paths = SitePaths.of(languages.defaultLanguage());
         // mailed instead of sent to the webhook: arrived all the same
         final boolean thanks = outcome == Outcome.SENT || outcome == Outcome.SENT_BY_MAIL || outcome == Outcome.SPAM;
