@@ -79,6 +79,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   konnte dort „Veröffentlicht“ stehen, obwohl die letzte Änderung fehlte.
 - Editor: Bei schnellem Wechsel der Sprache zeigt die Vorschau immer die zuletzt gewählte, und ein getippter Text landet in der Sprache,
   in der er steht. Zwei Felder einer Adresse, die Sie kurz nacheinander ändern, bleiben beide erhalten.
+- Neue Seite: Lässt sich nur der Menüpunkt nicht anlegen, etwa weil das Menü voll ist, sagt CaYu jetzt, dass die Seite da ist und nur im
+  Menü fehlt. Bisher stand dort ein Fehler, und beim zweiten Versuch war die Adresse schon vergeben. Hat jemand das Menü inzwischen
+  geändert, kommt die Seite trotzdem unter den gewählten Menüpunkt.
 
 ## 0.3.0 — 23.12.2026
 

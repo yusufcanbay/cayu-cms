@@ -432,6 +432,9 @@ export default {
             belowHint:    'Die Seite kommt im Menü unter diese Seite Ihres Bereichs.',
             create:       'Anlegen',
             done:         '„{{title}}“ ist angelegt.',
+            parentGone:   'Den gewählten Menüpunkt gibt es dort nicht mehr.',
+            notInMenuTitle: 'Die Seite ist angelegt, steht aber nicht im Menü',
+            notInMenuText: 'Sie können die Seite unter „Menü“ hinzufügen.',
         },
         templates: {
             label:       'Vorlage',

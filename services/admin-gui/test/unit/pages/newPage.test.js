@@ -19,9 +19,32 @@ const newPage = () => store.getState().newPage;
 const WORD = { rule: 'spelling', values: { word: 'Praxisflow' } };
 const OTHER = { rule: 'altText', values: {} };
 
+const HOME = { labels: { de: 'Start' }, pageId: 'p1', url: null, level: 0 };
+const PRACTICE = { labels: { de: 'Praxis' }, pageId: 'p2', url: null, level: 0 };
+const TEAM = { labels: { de: 'Team' }, pageId: 'p3', url: null, level: 1 };
+const NEWS = { labels: { de: 'Aktuelles' }, pageId: 'p4', url: null, level: 0 };
+
+/** The dialog with the menu Start, Praxis (Team below it): "Kontakt" is to go below the entry with this label. */
+async function openedBelow(label) {
+    const shown = [HOME, PRACTICE, TEAM];
+    apiGet.mockReturnValueOnce(answer(structuredClone(shown)));
+    await store.dispatch(loadNewPageMenu());
+    store.dispatch(newPageTitleTyped('Kontakt'));
+    store.dispatch(newPageChosen({ key: 'menu', value: String(shown.findIndex(entry => entry.labels.de === label)) }));
+}
+
+/** "Anlegen" clicked while the server has this menu by now. */
+async function createdWithMenu(menuNow) {
+    post.mockReturnValueOnce(answer({ id: 'p9' }));
+    apiGet.mockImplementation(() => answer(structuredClone(menuNow)));
+    put.mockReturnValueOnce(answer([]));
+    return store.dispatch(createNewPage('de'));
+}
+
 describe('NewPage', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        // also the answers a test left over
+        vi.resetAllMocks();
         store.dispatch(newPageOpened({ type: 'PAGE', menu: 'main' }));
     });
 
@@ -45,6 +68,37 @@ describe('NewPage', () => {
         expect(post.mock.calls[0][1]).toEqual({ type: 'PAGE', translations: { de: { slug: 'kontakt', title: 'Kontakt' } }, template: 'contact', areaPage: null });
         expect(put).toHaveBeenCalled();
         expect(newPage().saving).toBe(false);
+    });
+
+    it('saysThatThePageExistsWhenOnlyItsMenuEntryIsRefused', async () => {
+        store.dispatch(newPageTitleTyped('Kontakt'));
+        post.mockReturnValueOnce(answer({ id: 'p9' }));
+        apiGet.mockImplementation(() => answer([]));
+        put.mockReturnValueOnce(Promise.reject({ response: { data: { code: 'menu.tooManyMainEntries' } } }));
+        const created = await store.dispatch(createNewPage('de'));
+        // created — an error here would leave the dialog open, and the next try would meet a taken address
+        expect(created.error).toBeUndefined();
+        expect(created.payload).toEqual({ id: 'p9' });
+        expect(created.meta.menuError).toMatchObject({ code: 'menu.tooManyMainEntries' });
+        expect(newPage()).toMatchObject({ saving: false, error: null });
+    });
+
+    it('putsThePageBelowTheChosenEntryAlsoWhenTheMenuChangedMeanwhile', async () => {
+        await openedBelow('Praxis');
+        // somebody else put a new entry in front
+        const created = await createdWithMenu([NEWS, HOME, PRACTICE, TEAM]);
+        expect(created.meta.menuError).toBeNull();
+        const saved = put.mock.calls[0][1];
+        expect(saved.map(entry => entry.labels.de)).toEqual(['Aktuelles', 'Start', 'Praxis', 'Team', 'Kontakt']);
+        expect(saved.at(-1)).toMatchObject({ pageId: 'p9', level: 1 });
+    });
+
+    it('leavesTheMenuAloneWhenTheChosenEntryIsGone', async () => {
+        await openedBelow('Praxis');
+        const created = await createdWithMenu([HOME, NEWS]);
+        expect(created.payload).toEqual({ id: 'p9' });
+        expect(created.meta.menuError).toMatchObject({ fallbackKey: 'pages.new.parentGone' });
+        expect(put).not.toHaveBeenCalled();
     });
 
     it('putsThePageBelowThePageOfTheAreaWithoutTouchingTheMenu', async () => {

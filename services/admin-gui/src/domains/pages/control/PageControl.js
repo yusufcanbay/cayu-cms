@@ -1,6 +1,6 @@
 import axios from '../../../libs/axios.min.js';
 import { get, post, put, remove } from '../../../shared/services/Action.js';
-import { addEntry } from '../../menu/entity/MenuModel.js';
+import { addEntry, canHaveSubEntries } from '../../menu/entity/MenuModel.js';
 import { MENU } from '../../../shared/contracts.js';
 import store from '../../../store/Store.js';
 import { pagesLoaded } from '../entity/PagesSlice.js';
@@ -34,13 +34,28 @@ export const loadMenu      = (menu)     => get(`/api/admin/menus/${menu}`).then(
 export const saveMenu      = (menu, items) => put(`/api/admin/menus/${menu}`, items).then(response => response.data);
 
 /**
- * Adds a page to the main menu, label = page title in the given language: at the end, or as the last sub entry of
- * the main entry at mainIndex.
+ * Adds a page to the main menu, label = page title in the given language: at the end, or as the last sub entry of parent,
+ * an entry of the menu as it was shown. It is looked up in the menu of now, where it may have moved; false when it is gone
+ * or can no longer have sub entries — then the menu stays as it is.
  */
-export async function addToMainMenu(pageId, language, label, mainIndex = null) {
+export async function addToMainMenu(pageId, language, label, parent = null) {
     const items = await loadMenu(MENU.MAIN);
-    addEntry(items, { labels: { [language]: label }, pageId, url: null }, mainIndex);
-    return saveMenu(MENU.MAIN, items);
+    const parentIndex = parent ? indexOfEntry(items, parent) : null;
+    if (parentIndex === NOT_IN_MENU || (parent && !canHaveSubEntries(items, parentIndex))) {
+        return false;
+    }
+    addEntry(items, { labels: { [language]: label }, pageId, url: null }, parentIndex);
+    await saveMenu(MENU.MAIN, items);
+    return true;
+}
+
+/** What findIndex says when nothing was found. */
+const NOT_IN_MENU = -1;
+
+/** Where an entry shown before is in the menu now: the one that leads to the same place under the same name. */
+function indexOfEntry(items, entry) {
+    const labels = JSON.stringify(entry.labels);
+    return items.findIndex(item => item.pageId === entry.pageId && item.url === entry.url && JSON.stringify(item.labels) === labels);
 }
 
 export const loadPage       = (id)       => get(`/api/admin/pages/${id}`).then(response => response.data);

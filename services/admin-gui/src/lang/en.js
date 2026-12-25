@@ -451,6 +451,9 @@ export default {
             belowHint:    'The page goes into the menu below this page of your area.',
             create:       'Create',
             done:         '“{{title}}” is created.',
+            parentGone:   'The menu entry you chose is no longer there.',
+            notInMenuTitle: 'The page is created, but it is not in the menu',
+            notInMenuText: 'You can add the page under “Menu”.',
         },
     },
     editor: {

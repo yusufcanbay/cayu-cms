@@ -2,6 +2,7 @@
  * Page list of the admin: create, publish, take off, delete — and what the website shows afterwards.
  */
 import { test, expect } from '@playwright/test';
+import { violations } from '../support/axe.js';
 import { createPage, createPageWith, deletePage, uniqueSlug } from '../support/api.js';
 import { HOME_TITLE } from '../support/test-site.js';
 
@@ -74,6 +75,34 @@ test('takenAddressIsShownAtTheField', async ({ page }) => {
     } finally {
         await deletePage(existing.id);
     }
+});
+
+// The page is created before its entry of the menu: refused there (the menu is full), the dialog says so and does not ask for a second page.
+test('aPageWhoseMenuEntryIsRefusedIsCreatedAndSaidSo', async ({ page }) => {
+    const title = `E2E Menü voll ${uniqueSlug('t')}`;
+    await page.route('**/api/admin/menus/MAIN', async (route) => {
+        if (route.request().method() !== 'PUT') {
+            return route.continue();
+        }
+        return route.fulfill({ status: 400, json: { code: 'menu.tooManyMainEntries', details: { max: '15' } } });
+    });
+    await page.goto('/admin/pages');
+    await page.getByRole('button', { name: 'Neue Seite' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Neue Seite' });
+    await dialog.getByLabel('Titel').fill(title);
+    await dialog.getByRole('button', { name: 'Anlegen' }).click();
+
+    const said = page.getByRole('alertdialog', { name: 'Die Seite ist angelegt, steht aber nicht im Menü' });
+    await expect(said.getByText('Höchstens 15 Hauptpunkte im Hauptmenü.')).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await said.getByRole('button', { name: 'Schließen' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const row = page.getByRole('row', { name: new RegExp(title) });
+    await expect(row).toHaveCount(1);
+    await row.getByRole('button', { name: `„${title}“ löschen` }).click();
+    await page.getByRole('alertdialog', { name: 'Seite löschen?' }).getByRole('button', { name: 'Löschen' }).click();
+    await expect(row).toHaveCount(0);
 });
 
 test('adminLanguageCanBeSwitchedToEnglish', async ({ page }) => {

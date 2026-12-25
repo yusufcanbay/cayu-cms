@@ -2,7 +2,7 @@ import { html, render } from '../../../libs/lit-html.js';
 import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { SLUG_PATTERN } from '../../../shared/utils/slug.js';
-import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
+import { confirmDialog, messageDialog } from '../../../shared/components/ConfirmDialog.js';
 import { isAdmin, isLimited } from '../../../shared/session.js';
 import store from '../../../store/Store.js';
 import { templateName } from '../control/PageControl.js';
@@ -91,8 +91,19 @@ class NewPageDialog extends BaseElement {
         }
         const created = await store.dispatch(createNewPage(this.language));
         if (!created.error) {
+            await this._sayNotInMenu(created.meta.menuError);
             this.dispatchEvent(new CustomEvent('page-created', { bubbles: true, detail: created.payload }));
         }
+    }
+
+    /** The page exists, only its entry of the menu does not: said before the dialog goes, so nobody creates the page twice. */
+    async _sayNotInMenu(menuError) {
+        if (!menuError) {
+            return;
+        }
+        // no reason when the person cancelled the passkey confirmation
+        const reason = infoText(menuError) ?? '';
+        await messageDialog({ title: get('pages.new.notInMenuTitle'), text: `${reason} ${get('pages.new.notInMenuText')}`.trim() });
     }
 
     /** Empty page, the templates that come with CaYu, the own ones (a group only when there are some). */

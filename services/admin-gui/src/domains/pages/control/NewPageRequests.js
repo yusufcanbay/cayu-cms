@@ -20,17 +20,39 @@ export const removePageTemplate = createAsyncThunk('newPage/removeTemplate', asy
     await dispatch(loadNewPageTemplates());
 });
 
-/** The page made from the draft, in language — and an entry of the main menu where chosen. */
-export const createNewPage = createAsyncThunk('newPage/create', async (language, { getState, rejectWithValue }) => {
-    const { type, title, slug, menu, template, areaPage } = getState().newPage.draft;
+/** The entry of the main menu for the new page, at the place chosen in the dialog: errorInfo when it did not work, else null. */
+async function putIntoMenu(page, language, { draft: { menu, title }, mainMenu }) {
+    const below = menu !== 'main';
+    const parent = below ? mainMenu[Number(menu)] : null;
+    const parentGone = errorInfo(null, 'pages.new.parentGone');
+    if (below && !parent) {
+        return parentGone;
+    }
+    try {
+        const added = await addToMainMenu(page.id, language, title.trim(), parent);
+        return added ? null : parentGone;
+    } catch (err) {
+        return errorInfo(err);
+    }
+}
+
+/**
+ * The page made from the draft, in language — and an entry of the main menu where chosen. The page counts as created also
+ * when only its entry did not work: meta.menuError says why (errorInfo, else null).
+ */
+export const createNewPage = createAsyncThunk('newPage/create', async (language, { getState, fulfillWithValue, rejectWithValue }) => {
+    // as it was when "Anlegen" was clicked
+    const { draft, mainMenu } = getState().newPage;
+    const { type, title, slug, menu, template, areaPage } = draft;
     try {
         // with areas the server puts the page into the menu below areaPage itself
         const page = await createPage({ type, translations: { [language]: { slug, title: title.trim() } }, template: template || null,
             areaPage: areaPage || null });
+        let menuError = null;
         if (!areaPage && menu !== 'none' && type === PAGE_TYPE.PAGE) {
-            await addToMainMenu(page.id, language, title.trim(), menu === 'main' ? null : Number(menu));
+            menuError = await putIntoMenu(page, language, { draft, mainMenu });
         }
-        return page;
+        return fulfillWithValue(page, { menuError });
     } catch (err) {
         return rejectWithValue(errorInfo(err));
     }
