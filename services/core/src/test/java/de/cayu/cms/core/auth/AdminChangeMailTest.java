@@ -82,6 +82,15 @@ class AdminChangeMailTest {
         this.expectMail("entfernt");
     }
 
+    @Test
+    void anInvitedEditorIsNotMailed() {
+        final String name = "Redaktion " + UUID.randomUUID().toString().substring(0, SUFFIX);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("name", name, "role", "EDITOR"))
+                .when().post(USERS).then().statusCode(201).extract().path("user.id");
+        assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+        given().when().delete(USERS + "/" + id).then().statusCode(204);
+    }
+
     private void expectMail(final String what) {
         final List<Mail> sent = List.copyOf(this.mailbox.getMailsSentTo(TO));
         this.mailbox.clear();

@@ -24,7 +24,6 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 
-import de.cayu.cms.core.auth.control.AdminChange;
 import de.cayu.cms.core.auth.control.AdminChangeMail;
 import de.cayu.cms.core.auth.control.PasskeyService;
 import de.cayu.cms.core.auth.control.SessionService;
@@ -83,7 +82,7 @@ public class UserAdminResource {
         final UUID me = this.me();
         return this.userService.create(dto, me)
                 // after the transaction: the warning address hears only of what is saved
-                .call(invited -> this.mailIf(invited.user().role() == Role.ADMIN, AdminChange.Kind.BECAME_ADMIN, invited.user().name(), me))
+                .call(invited -> this.adminChangeMail.send(invited.change(), me))
                 .map(invited -> Response.status(Response.Status.CREATED)
                         .entity(Map.of("user", invited.user(), INVITE_TOKEN, invited.inviteToken())).build());
     }
@@ -192,13 +191,6 @@ public class UserAdminResource {
                     }
                 })
                 .map(_ -> Response.noContent().build());
-    }
-
-    private Uni<Void> mailIf(final boolean admin, final AdminChange.Kind kind, final String name, final UUID me) {
-        if (!admin) {
-            return Uni.createFrom().voidItem();
-        }
-        return this.adminChangeMail.send(Optional.of(new AdminChange(kind, name)), me);
     }
 
     private UUID me() {

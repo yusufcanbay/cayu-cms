@@ -6,6 +6,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.core.JacksonException;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.annotation.PostConstruct;
@@ -84,19 +86,33 @@ public class AiService {
 
     /** The text the AI answered; fails with {@link AiFailure} if it cannot be reached or gives no answer. */
     public Uni<String> ask(final AiSettingsService.Active settings, final AiRequest request) {
-        final boolean anthropic = AiSettingsService.ANTHROPIC.equals(settings.provider());
-        final String base = TextRules.stripTrailing(settings.url().strip(), '/');
-        final String url = anthropic ? base + "/v1/messages" : base + "/chat/completions";
-        final Uni<String> problem = this.webhookSender.problem(url);
-        return problem.flatMap(found -> {
-            if (found != null) {
-                final String code = AiFailure.addressProblem(found);
-                return Uni.createFrom().failure(new AiFailure(code, null));
-            }
-            final ObjectNode body = anthropic ? this.anthropicBody(settings, request) : this.chatBody(settings, request);
-            return this.post(url, settings, anthropic, body)
-                    .map(answer -> anthropic ? this.anthropicText(answer) : this.chatText(answer));
-        });
+        if (AiSettingsService.ANTHROPIC.equals(settings.provider())) {
+            return this.askAnthropic(settings, request);
+        }
+        return this.askChat(settings, request);
+    }
+
+    private Uni<String> askAnthropic(final AiSettingsService.Active settings, final AiRequest request) {
+        final Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("anthropic-version", ANTHROPIC_VERSION);
+        if (settings.apiKey() != null) {
+            headers.put("x-api-key", settings.apiKey());
+        }
+        final ObjectNode body = this.anthropicBody(settings, request);
+        return this.post(address(settings, "/v1/messages"), headers, body).map(this::anthropicText);
+    }
+
+    private Uni<String> askChat(final AiSettingsService.Active settings, final AiRequest request) {
+        final Map<String, String> headers = new LinkedHashMap<>();
+        if (settings.apiKey() != null) {
+            headers.put("Authorization", "Bearer " + settings.apiKey());
+        }
+        final ObjectNode body = this.chatBody(settings, request);
+        return this.post(address(settings, "/chat/completions"), headers, body).map(this::chatText);
+    }
+
+    private static String address(final AiSettingsService.Active settings, final String path) {
+        return TextRules.stripTrailing(settings.url().strip(), '/') + path;
     }
 
     /** Messages API: the photos first, then the page; the instruction as system. */
@@ -131,8 +147,19 @@ public class AiService {
         return body;
     }
 
-    private Uni<JsonNode> post(final String url, final AiSettingsService.Active settings, final boolean anthropic,
-                               final ObjectNode body) {
+    /** Posts to the service once its address is checked; {@code headers}: those of this kind of service, with the key. */
+    private Uni<JsonNode> post(final String url, final Map<String, String> headers, final ObjectNode body) {
+        final Uni<String> problem = this.webhookSender.problem(url);
+        return problem.flatMap(found -> {
+            if (found != null) {
+                final String code = AiFailure.addressProblem(found);
+                return Uni.createFrom().failure(new AiFailure(code, null));
+            }
+            return this.send(url, headers, body);
+        });
+    }
+
+    private Uni<JsonNode> send(final String url, final Map<String, String> headers, final ObjectNode body) {
         final RequestOptions options = new RequestOptions()
                 .setMethod(HttpMethod.POST)
                 .setAbsoluteURI(url)
@@ -140,15 +167,7 @@ public class AiService {
                 .setIdleTimeout(TIMEOUT_MS)
                 .putHeader("Content-Type", "application/json; charset=utf-8")
                 .putHeader("User-Agent", "CaYu-CMS");
-        final String key = settings.apiKey();
-        if (anthropic) {
-            options.putHeader("anthropic-version", ANTHROPIC_VERSION);
-            if (key != null) {
-                options.putHeader("x-api-key", key);
-            }
-        } else if (key != null) {
-            options.putHeader("Authorization", "Bearer " + key);
-        }
+        headers.forEach(options::putHeader);
         final Uni<HttpClientResponse> response = this.client.request(options)
                 .flatMap(sent -> sent.send(Buffer.buffer(body.toString(), StandardCharsets.UTF_8.name())));
         return response

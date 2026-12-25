@@ -30,6 +30,7 @@ public class OsmClient {
     private static final String SEARCH = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=";
     private static final String TILES = "https://tile.openstreetmap.org/%d/%d/%d.png";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    /** Between two address searches: at most one a second (usage policy of Nominatim). */
     private static final long PAUSE_MILLIS = 1000;
 
     @Inject
@@ -51,7 +52,7 @@ public class OsmClient {
         final HttpRequest request = this.request(this.searchUrl + URLEncoder.encode(address, StandardCharsets.UTF_8))
                 .header("Accept-Language", language)
                 .build();
-        final JsonNode results = this.objectMapper.readTree(this.send(request, true));
+        final JsonNode results = this.objectMapper.readTree(this.search(request));
         if (!results.isArray() || results.isEmpty()) {
             return Optional.empty();
         }
@@ -62,7 +63,7 @@ public class OsmClient {
 
     /** One tile of the standard map: PNG, 256 × 256 pixels. */
     public byte[] tile(final int zoom, final int column, final int row) throws IOException {
-        return this.send(this.request(String.format(this.tilesUrl, zoom, column, row)).build(), false);
+        return this.send(this.request(String.format(this.tilesUrl, zoom, column, row)).build());
     }
 
     private HttpRequest.Builder request(final String url) {
@@ -71,25 +72,43 @@ public class OsmClient {
                 .header("User-Agent", "CaYu-CMS (+" + this.siteConfig.baseUrl().strip() + ")");
     }
 
-    /** One request at a time; address searches at least a second apart (Nominatim policy). */
-    private synchronized byte[] send(final HttpRequest request, final boolean search) throws IOException {
+    /** An address search: at least a second after the one before (Nominatim policy). */
+    private synchronized byte[] search(final HttpRequest request) throws IOException {
         try {
-            final long wait = this.lastSearch + PAUSE_MILLIS - System.currentTimeMillis();
-            if (search && wait > 0) {
-                Thread.sleep(wait);
-            }
+            this.awaitPause();
+            return this.send(request);
+        } finally {
+            this.lastSearch = System.currentTimeMillis();
+        }
+    }
+
+    private void awaitPause() throws IOException {
+        final long wait = this.lastSearch + PAUSE_MILLIS - System.currentTimeMillis();
+        if (wait <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(wait);
+        } catch (final InterruptedException exception) {
+            throw interrupted(exception);
+        }
+    }
+
+    /** One request at a time. */
+    private synchronized byte[] send(final HttpRequest request) throws IOException {
+        try {
             final HttpResponse<byte[]> response = this.http.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + response.statusCode() + " from " + request.uri().getHost());
             }
             return response.body();
         } catch (final InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IOException("interrupted", exception);
-        } finally {
-            if (search) {
-                this.lastSearch = System.currentTimeMillis();
-            }
+            throw interrupted(exception);
         }
+    }
+
+    private static IOException interrupted(final InterruptedException exception) {
+        Thread.currentThread().interrupt();
+        return new IOException("interrupted", exception);
     }
 }

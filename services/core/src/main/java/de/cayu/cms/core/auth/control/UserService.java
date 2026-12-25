@@ -81,8 +81,8 @@ public class UserService {
     @Inject
     UserMailRepository userMailRepository;
 
-    /** Invitation token, raw — returned once. */
-    public record Invited(UserDto user, String inviteToken) {
+    /** A new person with the invitation token, raw — returned once — and whether the warning address hears of it (only for an admin). */
+    public record Invited(UserDto user, String inviteToken, Optional<AdminChange> change) {
     }
 
     /** A new invitation, and whether the warning address hears of it (only for an admin). */
@@ -429,8 +429,10 @@ public class UserService {
         }
         return this.appUserRepository.persist(user)
                 .call(saved -> this.auditService.record(AuditAction.CREATED, AuditEntity.USER, saved.getId(), saved.getName()))
-                .flatMap(saved -> this.inviteService.create(saved)
-                        .map(token -> new Invited(this.toDto(saved, List.of(), false, false, me, null, this.inviteService.untilFromNow()), token)));
+                .flatMap(saved -> this.inviteService.create(saved).map(token -> {
+                    final UserDto invited = this.toDto(saved, List.of(), false, false, me, null, this.inviteService.untilFromNow());
+                    return new Invited(invited, token, adminOnly(saved, AdminChange.Kind.BECAME_ADMIN));
+                }));
     }
 
     /** An admin who becomes an editor: only while another admin is left. */
