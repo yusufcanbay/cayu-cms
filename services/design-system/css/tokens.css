@@ -471,7 +471,8 @@
     --pf-color-white: #ffffff;
 
     /* ── Focus ring ─────────────────────────────────────────────────────────── */
-    --pf-focus-ring: 3px solid var(--md-sys-color-primary);
+    --pf-focus-ring-on-light: 3px solid var(--md-sys-color-primary);
+    --pf-focus-ring: var(--pf-focus-ring-on-light);                           /* what is drawn: a dark or coloured area sets it to another one */
     --pf-focus-ring-inverse: 3px solid var(--md-sys-color-inverse-primary); /* on dark surfaces */
     --pf-focus-ring-on-black: 3px solid var(--pf-color-white);                /* on pure black: white, the most contrast */
     --pf-focus-ring-offset: 2px;

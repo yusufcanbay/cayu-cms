@@ -83,7 +83,10 @@ a {
     color: var(--md-sys-color-primary);
 }
 
+/* One ring for links, buttons and menus: --pf-focus-ring. An area in a strong or dark colour sets it to a colour that can be seen on it (3:1, WCAG
+   1.4.11), a light surface on such an area sets it back — e2e/tests/theme-contrast.spec.js measures it in every style and palette. */
 a:focus-visible,
+button:focus-visible,
 summary:focus-visible {
     outline: var(--pf-focus-ring);
     outline-offset: var(--pf-focus-ring-offset);
@@ -717,6 +720,7 @@ button.cayu-languages__toggle {
  */
 .cayu-header .cayu-panel,
 .cayu-header .cayu-nav__mobile-list.cayu-panel__list {
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
     background: var(--md-sys-color-surface);
 }
 
@@ -977,11 +981,13 @@ button.cayu-languages__toggle {
 
 /* Coloured backgrounds are M3 tiles: a container colour, rounded, a little apart from the edge and each other */
 .cayu-bg-accent {
+    --pf-focus-ring: 3px solid var(--md-sys-color-on-tertiary-container);
     background: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);
 }
 
 .cayu-bg-primary {
+    --pf-focus-ring: 3px solid var(--md-sys-color-on-primary-container);
     background: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
 }
@@ -1013,6 +1019,7 @@ button.cayu-languages__toggle {
 /* cards on a tile: the lightest surface, so they stand out — with the colours of a surface again, not those of the
    tile (a dark tile has light text, which would vanish on the white card) */
 :is(.cayu-bg-accent, .cayu-bg-primary) :is(.cayu-card, .cayu-post, .cayu-faq__item) {
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
     background: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
 }
@@ -1343,11 +1350,6 @@ img.cayu-text-image__image {
     background-image: linear-gradient(var(--pf-state-hover-current) 0 0);
 }
 
-.cayu-button:focus-visible {
-    outline: 3px solid var(--md-sys-color-on-surface);
-    outline-offset: var(--pf-focus-ring-offset);
-}
-
 /* Hero */
 .cayu-hero {
     padding-block: var(--pf-space-12);
@@ -1411,6 +1413,8 @@ img.cayu-text-image__image {
     margin: var(--pf-space-2) auto;
     border-radius: var(--md-sys-shape-corner-extra-large);
     color: var(--md-sys-color-inverse-on-surface);
+    /* white: the photo below the dark veil may be of any colour */
+    --pf-focus-ring: var(--pf-focus-ring-on-black);
 }
 
 /* the whole width and almost the window's height (like many practice websites); the header stays in view above */
@@ -2551,6 +2555,8 @@ img.cayu-text-image__image {
 
 /* the large image: a window over the page, the page behind darkened; the image as large as the screen allows */
 .cayu-zoom {
+    /* a window of its own, also when it belongs to a coloured tile */
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
     max-width: 95vw;
     max-height: 95vh;
     padding: var(--pf-space-3);
@@ -2938,6 +2944,7 @@ img.cayu-text-image__image {
 /* ── Contact bar above the header (design: contact bar, ticket #24) ───────── */
 
 .cayu-contact-bar {
+    --pf-focus-ring: 3px solid var(--md-sys-color-on-primary);
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
     font: var(--md-sys-typescale-body-small);
@@ -2953,8 +2960,9 @@ img.cayu-text-image__image {
     list-style: none;
 }
 
-/* on the main colour: links in its text colour, underlined so they stay links without a colour of their own */
-.cayu-contact-bar a {
+/* on the main colour: links in its text colour, underlined so they stay links without a colour of their own. Two classes: the bar is part of the
+   header, whose links some styles give another colour */
+.cayu-contact-bar .cayu-contact-bar__list a {
     color: inherit;
     text-decoration: underline;
 }

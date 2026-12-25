@@ -10,6 +10,7 @@
 }
 
 .cayu-header {
+    --pf-focus-ring: 3px solid var(--md-sys-color-on-secondary-container);
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
     border-radius: 0 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large);
@@ -110,6 +111,7 @@
 }
 
 .cayu-footer {
+    --pf-focus-ring: 3px solid var(--md-sys-color-on-secondary-container);
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
     border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;

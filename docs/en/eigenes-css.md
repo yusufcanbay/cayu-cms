@@ -175,6 +175,7 @@ Not everything can be checked automatically. This stays your task:
 
 - Contrast of controls and borders at least 3:1 (WCAG 2.1, 1.4.11); the contrast of text (1.4.3) is checked by CaYu.
 - Never remove the focus ring (`outline: none` only with an equally clear replacement).
+  When an area gets a strong or dark colour, set the colour of the ring there too: `--pf-focus-ring: 3px solid …`.
 - Respect "reduce motion": new animations only inside `@media (prefers-reduced-motion: no-preference)`.
 - Text must be enlargeable to 200 % without anything cut off; avoid fixed heights.
 - Tools for the rest: the WebAIM contrast checker, the keyboard (Tab through the page) and the browser's zoom.

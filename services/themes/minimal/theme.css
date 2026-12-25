@@ -47,6 +47,7 @@
 /* tiles: a light grey area instead of colour */
 .cayu-bg-accent,
 .cayu-bg-primary {
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
     background: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
     border-radius: 0;

@@ -178,6 +178,7 @@ Nicht alles lässt sich automatisch prüfen. Das bleibt Ihre Aufgabe:
 
 - Kontrast von Bedienelementen und Rahmen mindestens 3:1 (WCAG 2.1, 1.4.11); den Kontrast der Schrift (1.4.3) prüft CaYu.
 - Den Fokus-Rahmen nie entfernen (`outline: none` nur, wenn ein gleich deutlicher Ersatz da ist).
+  Bekommt eine Fläche eine kräftige oder dunkle Farbe, dort auch die Farbe des Rahmens setzen: `--pf-focus-ring: 3px solid …`.
 - „Bewegung reduzieren“ respektieren: neue Animationen nur in `@media (prefers-reduced-motion: no-preference)`.
 - Text muss sich auf 200 % vergrößern lassen, ohne dass etwas abgeschnitten wird; feste Höhen vermeiden.
 - Hilfsmittel für den Rest: der Kontrast-Rechner von WebAIM, die Tastatur (Tab durch die Seite) und der Zoom des Browsers.

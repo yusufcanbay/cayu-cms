@@ -8,6 +8,7 @@
 
 /* Header and footer: dark, with a bar in the main colour */
 .cayu-header {
+    --pf-focus-ring: var(--pf-focus-ring-inverse);
     background: var(--md-sys-color-inverse-surface);
     color: var(--md-sys-color-inverse-on-surface);
     border-bottom: 4px solid var(--md-sys-color-primary);
@@ -51,6 +52,7 @@
 }
 
 .cayu-footer {
+    --pf-focus-ring: var(--pf-focus-ring-inverse);
     background: var(--md-sys-color-inverse-surface);
     color: var(--md-sys-color-inverse-on-surface);
     border-top: 0;

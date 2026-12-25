@@ -44,6 +44,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   asking: `--yes`).
 - “Update now”: if the server cannot store the request, for example because the disk is full, the admin now says so. Until now it said the
   version was not offered.
+- Website: in the style “Freundlich” phone and e-mail in the contact bar at the top can be read again. They were dark on the main colour.
+- Website: whoever uses the keyboard now sees everywhere where they are, also in the contact bar, in the dark header of “Solide”, in a dark
+  footer, on coloured tiles and on large images. The frame there often had almost the colour of the background. Around buttons it is now in
+  the main colour instead of black, like for links.
 
 ## 0.3.0 — 2026-12-23
 

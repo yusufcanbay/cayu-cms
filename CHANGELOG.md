@@ -45,6 +45,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   alles löschen (ohne Rückfrage: `--yes`).
 - „Jetzt aktualisieren“: Kann der Server die Anfrage nicht speichern, zum Beispiel weil der Speicher voll ist, sagt die Verwaltung das jetzt.
   Bisher stand dort, die Version werde nicht angeboten.
+- Website: Im Stil „Freundlich“ sind Telefon und E-Mail in der Kontaktleiste oben wieder lesbar. Sie standen in Dunkel auf der Hauptfarbe.
+- Website: Wer mit der Tastatur bedient, sieht jetzt überall, wo er gerade ist, auch in der Kontaktleiste, im dunklen Kopf von „Solide“, in
+  einer dunklen Fußzeile, auf farbigen Kacheln und großen Bildern. Der Rahmen hatte dort oft fast dieselbe Farbe wie der Hintergrund. Um
+  Knöpfe ist er jetzt in der Hauptfarbe statt schwarz, wie bei Links.
 
 ## 0.3.0 — 23.12.2026
 
