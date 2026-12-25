@@ -12,6 +12,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Niemand sperrt sich mehr aus: Ist die Anmeldung mit Passwort und Code ausgeschaltet, zählt sie nicht mehr als Weg hinein.
   Der letzte Passkey und die letzte Verbindung mit dem Login der Schule oder Firma lassen sich dann nicht entfernen. Auch die
   letzte Admin-Person, die wirklich hineinkommt, bleibt.
+- Vier-Augen-Prinzip: Das Datum eines veröffentlichten Beitrags und eine Anschrift, die auf der Website steht, gingen bisher ohne
+  Freigabe sofort online. Jetzt ändern sie nur Personen, die freigeben dürfen. Eine neue Anschrift für einen Entwurf kann die
+  Redaktion weiter vorbereiten.
 
 ## 0.3.0 — 23.12.2026
 

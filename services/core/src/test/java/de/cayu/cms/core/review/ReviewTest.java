@@ -19,10 +19,13 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.address.TestAddresses;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
 import de.cayu.cms.core.review.control.ReviewSettings;
@@ -51,6 +54,7 @@ class ReviewTest {
     private static final String PAGES = "/api/admin/pages/";
     private static final String REVIEW = "/api/admin/review/pages/";
     private static final String CODE = "code";
+    private static final String POST_DATE = "postDate";
 
     @Inject
     ReviewSettings reviewSettings;
@@ -161,6 +165,102 @@ class ReviewTest {
         VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
         given().when().post(PAGES + id + "/unpublish").then().statusCode(200);
         given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    /** The date of a post online shows on the website with the next build — so it waits for a reviewer; the date of a draft does not. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void theDateOfAPostOnlineIsLeftToReviewers() throws Throwable {
+        final String slug = "freigabe-datum-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("type", "POST", "translations", Map.of("de", Map.of("slug", slug, "title", slug))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        this.savedWithDate(id, "2026-11-02").statusCode(200).body(POST_DATE, is("2026-11-02"));
+
+        this.publishedByOthers(id);
+        this.savedWithDate(id, "2026-11-03").statusCode(403).body(CODE, is("review.liveReviewersOnly"));
+        // the editor sends the date with every change: the same one is no change
+        this.savedWithDate(id, "2026-11-02").statusCode(200);
+
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+        this.savedWithDate(id, "2026-11-03").statusCode(200).body(POST_DATE, is("2026-11-03"));
+        given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    /** An address is on the website as soon as it is saved: one that shows there waits for a reviewer, one prepared for a draft does not. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void anAddressOnTheWebsiteIsLeftToReviewers() throws Throwable {
+        final TestAddresses kept = TestAddresses.none();
+        try {
+            // the first one is the main address, in the footer of every page at once
+            this.newAddress("Hauptadresse").statusCode(403).body(CODE, is("review.liveReviewersOnly"));
+            VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+            final String main = this.newAddress("Hauptadresse").statusCode(201).extract().path("id");
+            VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+            this.renamedAddress(main, 403);
+            given().when().delete(TestAddresses.ADDRESSES + "/" + main).then().statusCode(403);
+
+            final String branch = this.newAddress("Zweigstelle").statusCode(201).extract().path("id");
+            this.renamedAddress(branch, 200);
+            final String page = this.pageShowing(branch);
+            this.renamedAddress(branch, 200);
+            this.publishedByOthers(page);
+            this.renamedAddress(branch, 403);
+
+            VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+            given().when().delete(PAGES + page).then().statusCode(204);
+            VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+            this.renamedAddress(branch, 200);
+            // chosen in the footer online: on every page
+            final String footer = TestSettings.get(FooterJson.PUBLISHED);
+            TestSettings.put(FooterJson.PUBLISHED, "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-contact\", \"data\": {\"address\": \"" + branch + "\"}}]}");
+            try {
+                this.renamedAddress(branch, 403);
+            } finally {
+                if (footer == null) {
+                    TestSettings.remove(FooterJson.PUBLISHED);
+                } else {
+                    TestSettings.put(FooterJson.PUBLISHED, footer);
+                }
+            }
+            given().when().delete(TestAddresses.ADDRESSES + "/" + branch).then().statusCode(204);
+        } finally {
+            kept.restore();
+        }
+    }
+
+    private ValidatableResponse newAddress(final String name) {
+        return given().contentType(ContentType.JSON).body(Map.of("name", name)).when().post(TestAddresses.ADDRESSES).then();
+    }
+
+    private void renamedAddress(final String id, final int status) {
+        given().contentType(ContentType.JSON).body(Map.of("name", "Neuer Name")).when().put(TestAddresses.ADDRESSES + "/" + id).then().statusCode(status);
+    }
+
+    /** A draft with a contact box that shows this address. */
+    private String pageShowing(final String address) {
+        final String slug = "freigabe-adresse-" + UUID.randomUUID().toString().substring(0, 8);
+        final Map<String, Object> translations = Map.of("de", Map.of("slug", slug, "title", slug));
+        final Map<String, Object> page = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", translations))
+                .when().post(PAGES).then().statusCode(201).extract().as(Map.class);
+        final Map<String, Object> box = Map.of("type", "contact-box", "id", "k1", "data", Map.of("address", address));
+        given().contentType(ContentType.JSON).body(Map.of("translations", translations, "content", Map.of("blocks", List.of(box)), "version", page.get("version")))
+                .when().put(PAGES + page.get("id")).then().statusCode(200);
+        return String.valueOf(page.get("id"));
+    }
+
+    /** Online through someone else: the switch off for a moment, as an admin would. */
+    private void publishedByOthers(final String page) throws Throwable {
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+        given().when().post(PAGES + page + "/publish").then().statusCode(200);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+    }
+
+    /** The page as it is, with this date. */
+    private ValidatableResponse savedWithDate(final String id, final String date) {
+        final Map<String, Object> page = given().when().get(PAGES + id).then().statusCode(200).extract().as(Map.class);
+        return given().contentType(ContentType.JSON).body(Map.of("translations", page.get("translations"), "content", page.get("content"), POST_DATE, date,
+                "version", page.get("version"))).when().put(PAGES + id).then();
     }
 
     @Test

@@ -1181,7 +1181,7 @@ export default {
         review: {
             title:    'Four-eyes principle',
             switch:   'A second person checks before publishing (review)',
-            hint:     'When on, the editorial team hands pages in for review instead of publishing them. Admins and people who “may approve” publish, but not their own change (admins may). What is already online (take offline, delete a published page, change its address) is not left to the editorial team. Mails go to the addresses under Users.',
+            hint:     'When on, the editorial team hands pages in for review instead of publishing them. Admins and people who “may approve” publish, but not their own change (admins may). What is already online (take offline, delete a published page, change its address or the date of a post, change a postal address of the website) is not left to the editorial team. Mails go to the addresses under Users.',
             save:     'Save four-eyes principle',
             savedOn:  'Saved — pages now go online only after review.',
             savedOff: 'Saved — the four-eyes principle is off.',

@@ -1181,7 +1181,7 @@ export default {
         review: {
             title:    'Vier-Augen-Prinzip',
             switch:   'Vor dem Veröffentlichen prüft eine zweite Person (Freigabe)',
-            hint:     'Wenn eingeschaltet, gibt die Redaktion Seiten zur Freigabe, statt sie zu veröffentlichen. Admins und Personen mit „darf freigeben“ veröffentlichen, aber nicht ihre eigene Änderung (Admins schon). Was schon online ist (offline nehmen, eine veröffentlichte Seite löschen, ihre Adresse ändern), bleibt nicht der Redaktion überlassen. Die Mails gehen an die Adressen unter Benutzer.',
+            hint:     'Wenn eingeschaltet, gibt die Redaktion Seiten zur Freigabe, statt sie zu veröffentlichen. Admins und Personen mit „darf freigeben“ veröffentlichen, aber nicht ihre eigene Änderung (Admins schon). Was schon online ist (offline nehmen, eine veröffentlichte Seite löschen, ihre Adresse oder das Datum eines Beitrags ändern, eine Anschrift der Website ändern), bleibt nicht der Redaktion überlassen. Die Mails gehen an die Adressen unter Benutzer.',
             save:     'Vier-Augen-Prinzip speichern',
             savedOn:  'Gespeichert — Seiten gehen jetzt erst nach der Freigabe online.',
             savedOff: 'Gespeichert — das Vier-Augen-Prinzip ist aus.',

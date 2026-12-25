@@ -104,10 +104,10 @@ public class PageAdminResource {
     @InArea
     @Path("/{id}")
     public Uni<PageDto> update(@PathParam("id") final UUID id, @NotNull @Valid final PageUpdateDto dto) {
-        // address and removed language views of a published page are live immediately → rebuild; with the four-eyes principle only reviewers
+        // address, date and removed language views of a published page are live immediately → rebuild; with the four-eyes principle only reviewers
         final Map<String, String> slugs = new HashMap<>();
         dto.translations().forEach((view, translation) -> slugs.put(view, translation.slug()));
-        final Uni<Void> allowed = this.reviewService.requireNoLiveChange(this.identity, id, slugs);
+        final Uni<Void> allowed = this.reviewService.requireNoLiveChange(this.identity, id, slugs, dto.postDate());
         return allowed
                 .flatMap(_ -> this.pageService.update(id, dto))
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
@@ -243,7 +243,7 @@ public class PageAdminResource {
         // a restored revision may remove a language view of a published page → rebuild; with the four-eyes principle only reviewers
         final Uni<RevisionDto> revision = this.pageRevisions.findRevision(id, revisionId);
         return revision
-                .call(found -> this.reviewService.requireNoLiveChange(this.identity, id, slugsOf(found)))
+                .call(found -> this.reviewService.requireNoLiveChange(this.identity, id, slugsOf(found), null))
                 .flatMap(_ -> this.pageService.restore(id, revisionId))
                 .call(page -> page.status() == PageStatus.PUBLISHED ? this.siteGenerator.generate() : Uni.createFrom().voidItem());
     }

@@ -14,6 +14,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Nobody locks themselves out any more: while signing in with password and code is switched off, it no longer counts as a way in.
   The last passkey and the last connection with the login of the school or company can then not be removed. The last admin who can
   really sign in stays as well.
+- Four-eyes principle: the date of a published post and a postal address shown on the website used to go online at once without
+  approval. Now only people who may approve change them. The editorial team can still prepare a new address for a draft.
 
 ## 0.3.0 — 2026-12-23
 

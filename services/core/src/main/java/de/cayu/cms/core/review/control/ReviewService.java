@@ -1,6 +1,7 @@
 package de.cayu.cms.core.review.control;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -29,6 +30,7 @@ import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageStatus;
+import de.cayu.cms.core.content.entity.PageType;
 import de.cayu.cms.core.review.boundary.ReviewDto;
 import de.cayu.cms.core.review.boundary.ReviewOverviewDto;
 import de.cayu.cms.core.review.entity.PageRejection;
@@ -101,7 +103,7 @@ public class ReviewService {
         });
     }
 
-    /** Taking a page off, deleting a published one, a new address of a published one: with the switch on only reviewers. */
+    /** Taking a page off, deleting a published one, a new address of a published one, a postal address the website shows: with the switch on only reviewers. */
     @WithSession
     public Uni<Void> requireMayChangeLive(final SecurityIdentity identity) {
         final Uni<Boolean> enabled = this.reviewSettings.enabled();
@@ -113,17 +115,19 @@ public class ReviewService {
     }
 
     /**
-     * A change to the draft that would be live at once — a published language view removed or given another address (view → slug, as saved):
-     * with the switch on only reviewers.
+     * A change to the draft that would be live at once — a published language view removed or given another address (view → slug, as saved), or another
+     * date of a post online ({@code postDate}, null: it stays): with the switch on only reviewers.
      */
     @WithSession
-    public Uni<Void> requireNoLiveChange(final SecurityIdentity identity, final UUID pageId, final Map<String, String> slugs) {
+    public Uni<Void> requireNoLiveChange(final SecurityIdentity identity, final UUID pageId, final Map<String, String> slugs, final LocalDate postDate) {
         final Uni<Page> page = this.findPage(pageId);
         return page.flatMap(found -> {
-            final boolean live = found.getTranslations().entrySet().stream()
+            final boolean postOnline = found.getType() == PageType.POST && found.getStatus() == PageStatus.PUBLISHED;
+            final boolean dateLive = postOnline && postDate != null && !postDate.equals(found.getPostDate());
+            final boolean addressLive = found.getTranslations().entrySet().stream()
                     .filter(view -> view.getValue().isPublished())
                     .anyMatch(view -> !slugs.containsKey(view.getKey()) || !Objects.equals(slugs.get(view.getKey()), view.getValue().getSlug()));
-            if (!live) {
+            if (!addressLive && !dateLive) {
                 return Uni.createFrom().voidItem();
             }
             return this.requireMayChangeLive(identity);

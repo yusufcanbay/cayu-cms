@@ -17,6 +17,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -31,6 +32,7 @@ import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 
@@ -64,6 +66,52 @@ public class AddressService {
             final Uni<List<Page>> pages = this.pageRepository.listAll();
             return pages.map(found -> this.withPages(book, found));
         });
+    }
+
+    /** Whether a new address would be on the website at once: the first one is the main address, shown in the footer. */
+    @WithSession
+    public Uni<Boolean> newOneIsOnline() {
+        return this.siteSettingRepository.findById(KEY).map(setting -> book(setting).main() == null);
+    }
+
+    /**
+     * Whether the website shows this address, so a change is there at once: the main address (footer, structured data), one chosen in the footer online or
+     * one in a contact box of a page online. One only drafts show is not.
+     */
+    @WithSession
+    public Uni<Boolean> isOnline(final UUID id) {
+        final Uni<SiteSetting> stored = this.siteSettingRepository.findById(KEY);
+        return stored.flatMap(setting -> {
+            final AddressBook book = book(setting);
+            final ObjectNode address = book.find(id.toString());
+            if (address == null) {
+                return Uni.createFrom().item(false);
+            }
+            if (address == book.main()) {
+                return Uni.createFrom().item(true);
+            }
+            return this.siteSettingRepository.findById(FooterJson.PUBLISHED).flatMap(footer -> {
+                if (footer != null && chosenIn(footer.getValue(), FooterJson.TYPE_CONTACT, id)) {
+                    return Uni.createFrom().item(true);
+                }
+                final Uni<List<Page>> pages = this.pageRepository.listAll();
+                return pages.map(found -> found.stream().anyMatch(page -> chosenIn(page.getPublishedContent(), ContactField.BLOCK, id)));
+            });
+        });
+    }
+
+    /** Whether a block of this type in the content (null: not online) names the address. */
+    private static boolean chosenIn(final JsonNode content, final String type, final UUID address) {
+        if (content == null) {
+            return false;
+        }
+        for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
+            final String chosen = block.path(BlockJson.DATA).path(ContactField.ADDRESS).asString("");
+            if (type.equals(block.path(BlockJson.TYPE).asString()) && address.toString().equals(chosen)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A new address at the end of the list — the main one if it is the first. */
