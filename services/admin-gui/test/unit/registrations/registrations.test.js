@@ -53,7 +53,7 @@ describe('RegistrationModel', () => {
 
 describe('RegistrationsSlice', () => {
     it('keepsOnlyTheAnswerForTheDateStillOpen', () => {
-        let state = reducer(undefined, loadRegistrations.fulfilled([COURSE], 'l1'));
+        let state = reducer(reducer(undefined, loadRegistrations.pending('l1')), loadRegistrations.fulfilled([COURSE], 'l1'));
         expect(state).toMatchObject({ loading: false, list: [COURSE] });
         state = reducer(state, registrationsOpened('e1'));
         state = reducer(state, loadRegistrationDetails.pending('d1', 'e1'));
@@ -66,10 +66,12 @@ describe('RegistrationsSlice', () => {
         expect(state.message).toEqual({ key: 'registrations.removed', values: { name: 'Anna' } });
         state = reducer(state, removeRegistration.rejected(null, 'r', {}, { code: 'x' }));
         expect(state.error).toEqual({ code: 'x' });
+        state = reducer(state, loadRegistrationDetails.pending('d2', 'e1'));
         state = reducer(state, loadRegistrationDetails.rejected(null, 'd2', 'e1', { code: 'y' }));
         expect(state).toMatchObject({ loadingDetails: false, error: { code: 'y' } });
         state = reducer(state, registrationsOpened(null));
         expect(state).toMatchObject({ openId: null, details: null });
+        state = reducer(state, loadRegistrations.pending('l2'));
         state = reducer(state, loadRegistrations.rejected(null, 'l2', undefined, { code: 'z' }));
         expect(state).toMatchObject({ loading: false, error: { code: 'z' } });
     });

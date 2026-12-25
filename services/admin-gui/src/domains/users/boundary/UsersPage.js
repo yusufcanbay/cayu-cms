@@ -20,7 +20,7 @@ import { mailCell, reviewerCell } from './UserColumns.js';
 import { ROLE } from '../../../shared/contracts.js';
 import { changeRole, handOverOwner, inviteUser, loadUsers, openAreas, reinviteUser, removeUser, withdrawInvite } from '../control/UsersRequests.js';
 import { formatDateTime } from '../../../shared/utils/dates.js';
-import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCategoryNames, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers } from '../entity/UsersSlice.js';
+import { CHOOSABLE_ROLES, areaNames, canHandOverTo, dateCategoriesOpened, dateCategoryNames, inviteDraftChanged, inviteUrl, linkCopied, loginKinds, ownerOfOthers, selectUsers, usersPageOpened } from '../entity/UsersSlice.js';
 
 /**
  * People who may sign in: invite (link valid 7 days, once), new link for another device, their devices (remove a lost
@@ -33,6 +33,7 @@ class UsersPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
+        store.dispatch(usersPageOpened());
         store.dispatch(loadUsers());
     }
 

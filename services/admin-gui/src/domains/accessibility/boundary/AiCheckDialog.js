@@ -18,11 +18,15 @@ import { viewName } from './HintList.js';
  */
 export function aiCheckDialog({ pageId, views, status, publishing = false }) {
     store.dispatch(aiCheckOpened());
-    return openDialog(({ close, draw }) => {
+    return openDialog(({ host, close, draw }) => {
         const run = async () => {
             await store.dispatch(runAiCheck({ pageId, views }));
+            // closed while the AI was still looking: nothing to show, and the focus stays where the person is now
+            if (!host.isConnected) {
+                return;
+            }
             draw();
-            document.querySelector('.cayu-ai-dialog .pf-dialog__title')?.focus();
+            host.querySelector('.cayu-ai-dialog .pf-dialog__title')?.focus();
         };
         const provider = get(`accessibility.ai.providers.${status.provider}`);
         const view = () => {

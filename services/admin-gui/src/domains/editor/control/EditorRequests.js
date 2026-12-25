@@ -41,6 +41,8 @@ export const openEditor = createAsyncThunk('editor/open', async ({ pageId, asked
         dispatch(siteLoaded(structuredClone(data.site)));
         dispatch(homePageLoaded(data.homePage?.pageId ?? null));
         dispatch(pagesLoaded(structuredClone(data.pages)));
+        // asked for with the page: an answer the list of dates still waits for is older
+        dispatch(loadEvents.pending(requestId));
         dispatch(loadEvents.fulfilled({ events: data.events, categories: data.eventCategories, scope: data.eventScope }, requestId));
         dispatch(loadPageReview.fulfilled(data.review, requestId, pageId));
         // the footer components only come for an admin: only an admin edits the footer (ticket #45)

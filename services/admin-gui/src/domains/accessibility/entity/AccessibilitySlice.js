@@ -4,12 +4,12 @@ import { askAiStatus, checkSite, ignoreWord, makeSignLanguagePage, openSignLangu
 import { draftWithNewWords, wordsDraft } from './AccessibilityModel.js';
 
 /**
- * The accessibility page: the pages with their hints, whether the AI can be asked, the own words per language (as
+ * The accessibility page: the pages with their hints, request: the check asked for last — only its answer counts, whether the AI can be asked, the own words per language (as
  * saved, and as typed: wordDrafts; typedWords: the languages typed in since they were last sent), the page in sign
  * language. message { key, values } of the page and of the words card each; errors: errorInfo, one per card.
  */
 const initialState = {
-    checking: true, pages: [], error: null, message: null, ai: { enabled: false },
+    checking: true, request: null, pages: [], error: null, message: null, ai: { enabled: false },
     words: { loading: true, languages: [], saving: null, message: null, error: null }, wordDrafts: {}, typedWords: {},
     signLanguage: { loading: true, pageId: null, making: false, error: null },
 };
@@ -29,17 +29,18 @@ const accessibilitySlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(checkSite.pending, (state) => {
-                state.checking = true;
-                state.error = null;
+            .addCase(checkSite.pending, (state, { meta }) => {
+                Object.assign(state, { checking: true, request: meta.requestId, message: null, error: null });
             })
-            .addCase(checkSite.fulfilled, (state, { payload: pages }) => {
-                state.checking = false;
-                state.pages = pages;
+            .addCase(checkSite.fulfilled, (state, { payload: pages, meta }) => {
+                if (meta.requestId === state.request) {
+                    Object.assign(state, { checking: false, pages });
+                }
             })
-            .addCase(checkSite.rejected, (state, { payload }) => {
-                state.checking = false;
-                state.error = payload;
+            .addCase(checkSite.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.request) {
+                    Object.assign(state, { checking: false, error: payload });
+                }
             })
             .addCase(askAiStatus.fulfilled, (state, { payload: ai }) => {
                 state.ai = ai;
@@ -55,6 +56,9 @@ const accessibilitySlice = createSlice({
             })
             .addCase(ignoreWord.rejected, (state, { payload }) => {
                 state.error = payload;
+            })
+            .addCase(openWords.pending, (state) => {
+                Object.assign(state.words, { loading: true, message: null, error: null });
             })
             .addCase(openWords.fulfilled, (state, { payload: languages }) => {
                 Object.assign(state.words, { loading: false, languages });
@@ -80,6 +84,9 @@ const accessibilitySlice = createSlice({
             })
             .addCase(saveWordsOf.rejected, (state, { payload }) => {
                 Object.assign(state.words, { saving: null, error: payload });
+            })
+            .addCase(openSignLanguage.pending, (state) => {
+                Object.assign(state.signLanguage, { loading: true, error: null });
             })
             .addCase(openSignLanguage.fulfilled, (state, { payload: pageId }) => {
                 Object.assign(state.signLanguage, { loading: false, pageId });

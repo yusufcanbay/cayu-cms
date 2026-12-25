@@ -8,11 +8,19 @@ import { pagesLoaded } from '../entity/PagesSlice.js';
 export { isNotOnline } from '../entity/PagesSlice.js';
 export { loadHomePage, loadSite } from '../../settings/control/SettingsControl.js';
 
-/** All pages, also into the store (a copy: the store freezes what it holds, the caller may change its own). */
-export const loadPages     = ()         => get('/api/admin/pages').then((response) => {
-    store.dispatch(pagesLoaded(structuredClone(response.data)));
-    return response.data;
-});
+/** How often the pages were asked for: every change does it again, and an older answer may come after a newer one. */
+let pagesAsked = 0;
+
+/** All pages, also into the store unless newer ones were asked for since (a copy: the store freezes what it holds, the caller may change its own). */
+export async function loadPages() {
+    pagesAsked += 1;
+    const turn = pagesAsked;
+    const { data } = await get('/api/admin/pages');
+    if (turn === pagesAsked) {
+        store.dispatch(pagesLoaded(structuredClone(data)));
+    }
+    return data;
+}
 
 /** Something about which pages are online changed: the list in the store (the number at "Seiten") is loaded again. */
 const changed = (result) => {

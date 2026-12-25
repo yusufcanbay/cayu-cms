@@ -71,7 +71,7 @@ describe('EventModel', () => {
 });
 
 describe('EventsSlice', () => {
-    const loaded = reducer(undefined, loadEvents.fulfilled({ events: [FEST], categories: [SPORT, PARENTS], scope: { all: false, categories: ['c2'] } }, 'l1'));
+    const loaded = reducer(reducer(undefined, loadEvents.pending('l1')), loadEvents.fulfilled({ events: [FEST], categories: [SPORT, PARENTS], scope: { all: false, categories: ['c2'] } }, 'l1'));
 
     it('keepsTheDraftInTheStore', () => {
         let state = reducer(loaded, eventDialogOpened({ event: null, views: VIEWS, day: DAY }));
@@ -104,7 +104,7 @@ describe('EventsSlice', () => {
         expect(reducer(loaded, renameCategory.fulfilled({ name: 'Ferien' }, 'n')).message.key).toBe('events.categoryRenamed');
         expect(reducer(loaded, removeCategory.fulfilled({ name: 'Ferien' }, 'd')).message.key).toBe('events.categoryRemoved');
         expect(reducer(loaded, removeCategory.rejected(null, 'd', undefined, { code: 'events.categoryInUse' })).error.code).toBe('events.categoryInUse');
-        expect(reducer(undefined, loadEvents.rejected(null, 'l', undefined, { code: null })).loading).toBe(false);
+        expect(reducer(reducer(undefined, loadEvents.pending('l')), loadEvents.rejected(null, 'l', undefined, { code: null })).loading).toBe(false);
     });
 });
 

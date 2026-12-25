@@ -1445,6 +1445,8 @@ export default {
         saved:       'Das Design ist übernommen — auch auf der Website.',
         preview:     'Vorschau',
         previewTitle:'Vorschau der Startseite',
+        previewFailed: 'Die Vorschau konnte nicht geladen werden.',
+        previewRetry: 'Vorschau neu laden',
         noPreview:   'Legen Sie eine Seite an, um hier eine Vorschau zu sehen.',
     },
     colors: {

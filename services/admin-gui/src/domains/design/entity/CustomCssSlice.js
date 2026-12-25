@@ -4,13 +4,13 @@ import { previewChoice } from './DesignDraft.js';
 
 /**
  * Own CSS for experts (ticket #20): saved = as on the server, draft = as typed, typed = changed since it was last sent,
- * shown = the CSS the preview shows (taken with „Vorschau aktualisieren“, not on every key), preview = page and view of the preview, message: text key, error: errorInfo (details.line: where),
+ * shown = the CSS the preview shows (taken with „Vorschau aktualisieren“, not on every key), preview = page and view of the preview, previewError: errorInfo when it could not be loaded, message: text key, error: errorInfo (details.line: where),
  * check = the accessibility check of the preview with the CSS shown: state (CHECK), problems (entity/cssCheck.js newProblems).
  */
 /** Where the check of the preview is: nothing to check (no CSS shown), running, done, failed (axe-core could not run). */
 export const CHECK = { NONE: 'none', RUNNING: 'running', DONE: 'done', FAILED: 'failed' };
 
-const initialState = { loading: true, saved: null, draft: null, typed: false, shown: '', preview: { pageId: null, view: null }, saving: false, message: null,
+const initialState = { loading: true, saved: null, draft: null, typed: false, shown: '', preview: { pageId: null, view: null }, previewError: null, saving: false, message: null,
     error: null, check: { state: CHECK.NONE, problems: [] } };
 
 /** Something typed or switched that is not saved yet. */
@@ -64,6 +64,13 @@ const customCssSlice = createSlice({
         /** A link of the website clicked in the preview: that page in that view. */
         cssPreviewMoved: (state, { payload: { pageId, view } }) => {
             state.preview = { pageId, view };
+            state.previewError = null;
+        },
+        cssPreviewFailed: (state, { payload: error }) => {
+            state.previewError = error;
+        },
+        cssPreviewRetried: (state) => {
+            state.previewError = null;
         },
     },
     extraReducers: (builder) => {
@@ -79,7 +86,7 @@ const customCssSlice = createSlice({
                 Object.assign(state, { loading: false, error: payload });
             })
             .addCase(saveCustomCss.pending, (state) => {
-                Object.assign(state, { saving: true, typed: false, message: null, error: null });
+                Object.assign(state, { saving: true, typed: false, message: null, error: null, previewError: null });
             })
             .addCase(saveCustomCss.fulfilled, (state, { payload }) => {
                 Object.assign(state, { saving: false, saved: payload, shown: payload.css, message: payload.active ? 'design.css.savedOn' : 'design.css.savedOff' });
@@ -94,6 +101,6 @@ const customCssSlice = createSlice({
     },
 });
 
-export const { cssTyped, cssSwitchToggled, cssPreviewed, cssDiscarded, cssPreviewMoved, cssCheckStarted, cssCheckFinished, cssCheckFailed, cssCheckCleared }
+export const { cssTyped, cssSwitchToggled, cssPreviewed, cssDiscarded, cssPreviewFailed, cssPreviewMoved, cssPreviewRetried, cssCheckStarted, cssCheckFinished, cssCheckFailed, cssCheckCleared }
     = customCssSlice.actions;
 export default customCssSlice.reducer;

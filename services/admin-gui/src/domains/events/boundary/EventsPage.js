@@ -13,7 +13,7 @@ import './EventDialog.js';
 import { openRegistrationSettings } from '../../registrations/control/RegistrationSettingsRequests.js';
 import { createCategory, loadEvents, removeCategory, removeEvent, renameCategory } from '../control/EventsRequests.js';
 import { categoryName, splitByToday, titleOf, todayOf, whenLabel } from '../entity/EventModel.js';
-import { eventDialogOpened } from '../entity/EventsSlice.js';
+import { eventDialogOpened, eventsPageOpened } from '../entity/EventsSlice.js';
 
 /**
  * The dates of the calendar (ticket #32): the coming ones, then those over; new and changed in a dialog. The categories above — changed only by people
@@ -26,6 +26,7 @@ class EventsPage extends BaseElement {
 
     connectedCallback() {
         super.connectedCallback();
+        store.dispatch(eventsPageOpened());
         store.dispatch(loadEvents());
         // the dialog warns at a date with registration when no privacy page is chosen
         store.dispatch(openRegistrationSettings());

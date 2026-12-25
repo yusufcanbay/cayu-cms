@@ -3,9 +3,9 @@ import { loadRegistrationDetails, loadRegistrations, removeRegistration } from '
 
 /**
  * The registrations for dates (ticket #31): the dates with registration (list) and, when one is opened, its people (details: { event, registrations }).
- * message { key, values }, error: errorInfo.
+ * message { key, values }, error: errorInfo; listRequest, detailsRequest: what was asked for last — only its answer counts.
  */
-const initialState = { loading: true, list: [], openId: null, details: null, loadingDetails: false, message: null, error: null };
+const initialState = { loading: true, list: [], openId: null, details: null, loadingDetails: false, message: null, error: null, listRequest: null, detailsRequest: null };
 
 const registrationsSlice = createSlice({
     name: 'registrations',
@@ -13,35 +13,37 @@ const registrationsSlice = createSlice({
     reducers: {
         /** The people of a date shown (its id) — or (null) back to the list of dates. */
         registrationsOpened: (state, { payload: eventId }) => {
-            state.openId = eventId;
-            state.details = null;
-            state.message = null;
+            Object.assign(state, { openId: eventId, details: null, loadingDetails: false, detailsRequest: null, message: null, error: null });
         },
     },
     extraReducers: (builder) => {
         builder
-            .addCase(loadRegistrations.fulfilled, (state, { payload }) => {
-                state.loading = false;
-                state.list = payload;
-                state.error = null;
+            .addCase(loadRegistrations.pending, (state, { meta }) => {
+                state.listRequest = meta.requestId;
             })
-            .addCase(loadRegistrations.rejected, (state, { payload }) => {
-                state.loading = false;
-                state.error = payload;
-            })
-            .addCase(loadRegistrationDetails.pending, (state) => {
-                state.loadingDetails = true;
-            })
-            .addCase(loadRegistrationDetails.fulfilled, (state, { payload }) => {
-                state.loadingDetails = false;
-                // only the answer for the date still open counts
-                if (payload.event.eventId === state.openId) {
-                    state.details = payload;
+            .addCase(loadRegistrations.fulfilled, (state, { payload, meta }) => {
+                if (meta.requestId === state.listRequest) {
+                    Object.assign(state, { loading: false, list: payload });
                 }
             })
-            .addCase(loadRegistrationDetails.rejected, (state, { payload }) => {
-                state.loadingDetails = false;
-                state.error = payload;
+            .addCase(loadRegistrations.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.listRequest) {
+                    Object.assign(state, { loading: false, error: payload });
+                }
+            })
+            .addCase(loadRegistrationDetails.pending, (state, { meta }) => {
+                Object.assign(state, { loadingDetails: true, detailsRequest: meta.requestId });
+            })
+            .addCase(loadRegistrationDetails.fulfilled, (state, { payload, meta }) => {
+                // none for a date closed since: opening another or the list forgets the request
+                if (meta.requestId === state.detailsRequest) {
+                    Object.assign(state, { loadingDetails: false, details: payload });
+                }
+            })
+            .addCase(loadRegistrationDetails.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.detailsRequest) {
+                    Object.assign(state, { loadingDetails: false, error: payload });
+                }
             })
             .addCase(removeRegistration.fulfilled, (state, { payload }) => {
                 state.message = { key: 'registrations.removed', values: payload };

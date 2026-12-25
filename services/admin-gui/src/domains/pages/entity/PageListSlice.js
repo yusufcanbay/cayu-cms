@@ -3,10 +3,11 @@ import { openPageList, runPageAction } from '../control/PagesRequests.js';
 import { applyChosenTemplate, launchWebsite } from '../control/SiteTemplateRequests.js';
 
 /**
- * The page list: loading, only the pages not online (from the address), message { key, values }, error: errorInfo.
+ * The page list: loading, only the pages not online (from the address), message { key, values }, error: errorInfo, request: the list asked
+ * for last — only its answer counts.
  * The pages themselves are in the pages slice, the website and the start page in the site slice.
  */
-const initialState = { loading: true, notOnlineOnly: false, message: null, error: null };
+const initialState = { loading: true, notOnlineOnly: false, message: null, error: null, request: null };
 
 const pageListSlice = createSlice({
     name: 'pageList',
@@ -23,15 +24,18 @@ const pageListSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(openPageList.pending, (state) => {
-                state.error = null;
+            .addCase(openPageList.pending, (state, { meta }) => {
+                Object.assign(state, { error: null, request: meta.requestId });
             })
-            .addCase(openPageList.fulfilled, (state) => {
-                state.loading = false;
+            .addCase(openPageList.fulfilled, (state, { meta }) => {
+                if (meta.requestId === state.request) {
+                    state.loading = false;
+                }
             })
-            .addCase(openPageList.rejected, (state, { payload }) => {
-                state.loading = false;
-                state.error = payload;
+            .addCase(openPageList.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.request) {
+                    Object.assign(state, { loading: false, error: payload });
+                }
             })
             .addCase(runPageAction.pending, (state) => {
                 state.message = null;

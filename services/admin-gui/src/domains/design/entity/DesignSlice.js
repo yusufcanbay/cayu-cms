@@ -4,10 +4,10 @@ import { CUSTOM, LOW_CONTRAST, previewChoice, withColors } from './DesignDraft.j
 
 /**
  * The design page: the draft, the colours and themes, the page and view the preview shows, savedAt: when it was saved
- * last (the preview is drawn again then), message: key, error: errorInfo.
+ * last (the preview is drawn again then), previewError: errorInfo when the preview could not be loaded, message: key, error: errorInfo.
  */
 const initialState = { loading: true, draft: null, colors: [], themes: [], preview: { pageId: null, view: null }, saving: false,
-    savedAt: null, message: null, error: null };
+    savedAt: null, previewError: null, message: null, error: null };
 
 /** A change of the colours: taken, or left out with the message that the contrast would be too weak. */
 function colorsChanged(state, changes) {
@@ -44,6 +44,13 @@ const designSlice = createSlice({
         /** A link of the website clicked in the preview: that page in that view. */
         previewMoved: (state, { payload: { pageId, view } }) => {
             state.preview = { pageId, view };
+            state.previewError = null;
+        },
+        previewFailed: (state, { payload: error }) => {
+            state.previewError = error;
+        },
+        previewRetried: (state) => {
+            state.previewError = null;
         },
     },
     extraReducers: (builder) => {
@@ -56,7 +63,7 @@ const designSlice = createSlice({
                 Object.assign(state, { loading: false, error: payload });
             })
             .addCase(saveDesignDraft.pending, (state) => {
-                Object.assign(state, { saving: true, message: null, error: null });
+                Object.assign(state, { saving: true, message: null, error: null, previewError: null });
             })
             .addCase(saveDesignDraft.fulfilled, (state, { payload: design, meta }) => {
                 Object.assign(state, { saving: false, draft: design, message: 'design.saved', savedAt: meta.requestId });
@@ -67,5 +74,5 @@ const designSlice = createSlice({
     },
 });
 
-export const { designChanged, customColorChosen, accentChosen, previewMoved } = designSlice.actions;
+export const { designChanged, customColorChosen, accentChosen, previewFailed, previewMoved, previewRetried } = designSlice.actions;
 export default designSlice.reducer;

@@ -81,6 +81,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   meanwhile, the page still goes below the entry you chose.
 - Users: if a new role or “may review” is not saved, for example because you cancel the confirmation with the passkey, the list shows the
   saved state again.
+- Design and own CSS: if the preview cannot be loaded, CaYu says so and offers “Load the preview again”. Until now it stayed empty.
+- Admin: if the server answers slowly, an older answer no longer overwrites the newer one. This concerns preview, dates, registrations,
+  users, the list of pages and the accessibility check. In the check with AI, even the result of another page could appear. Old messages
+  and errors are also gone the next time you open a page.
 
 ## 0.3.0 — 2026-12-23
 

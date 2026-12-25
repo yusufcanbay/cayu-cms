@@ -4,9 +4,10 @@ import { draftOf, emptyDraft, toggled } from './EventModel.js';
 
 /**
  * The page of the dates (ticket #32): the list as the server sends it, the categories, scope = which the person may use ({ all, categories }), message { key, values }, error: errorInfo;
- * dialog: the open dialog of a date ({ draft, saving }) or null — the draft lives here, the fields hold none.
+ * dialog: the open dialog of a date ({ draft, saving }) or null — the draft lives here, the fields hold none;
+ * request: the list asked for last — every change loads it again, only the newest answer counts.
  */
-const initialState = { loading: true, list: [], categories: [], scope: { all: false, categories: [] }, dialog: null, message: null, error: null };
+const initialState = { loading: true, list: [], categories: [], scope: { all: false, categories: [] }, dialog: null, message: null, error: null, request: null };
 
 function said(state, key, values) {
     state.message = { key, values };
@@ -21,6 +22,10 @@ const eventsSlice = createSlice({
     name: 'events',
     initialState,
     reducers: {
+        /** The page opened (again): nothing left of the last time. */
+        eventsPageOpened: (state) => {
+            Object.assign(state, { dialog: null, message: null, error: null });
+        },
         /** "Neuer Termin" ({ views, day }) or a date of the list ({ event, views }). */
         eventDialogOpened: (state, { payload: { event, views, day } }) => {
             const draft = event ? draftOf(event, views) : emptyDraft(views, day);
@@ -48,13 +53,22 @@ const eventsSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(loadEvents.fulfilled, (state, { payload }) => {
+            .addCase(loadEvents.pending, (state, { meta }) => {
+                state.request = meta.requestId;
+            })
+            .addCase(loadEvents.fulfilled, (state, { payload, meta }) => {
+                if (meta.requestId !== state.request) {
+                    return;
+                }
                 state.loading = false;
                 state.list = payload.events;
                 state.categories = payload.categories;
                 state.scope = payload.scope;
             })
             .addCase(loadEvents.rejected, (state, action) => {
+                if (action.meta.requestId !== state.request) {
+                    return;
+                }
                 state.loading = false;
                 failed(state, action);
             })
@@ -84,5 +98,5 @@ const eventsSlice = createSlice({
 /** The categories the person may put a date into: all, or their own. */
 export const choosableCategories = (categories, scope) => (scope.all ? categories : categories.filter(category => scope.categories.includes(category.id)));
 
-export const { eventDialogOpened, draftChanged, draftTextChanged, draftCategoryToggled, eventDialogClosed } = eventsSlice.actions;
+export const { eventsPageOpened, eventDialogOpened, draftChanged, draftTextChanged, draftCategoryToggled, eventDialogClosed } = eventsSlice.actions;
 export default eventsSlice.reducer;

@@ -18,7 +18,7 @@ const UNTIL = '2026-12-20T10:00:00Z';
 const BEN = { id: 'u2', name: 'Ben', role: 'EDITOR', passkeys: 0, password: false };
 
 describe('UsersSlice', () => {
-    const loaded = reducer(undefined, loadUsers.fulfilled([ADA, BEN], 'l1'));
+    const loaded = reducer(reducer(undefined, loadUsers.pending('l1')), loadUsers.fulfilled([ADA, BEN], 'l1'));
 
     it('keepsThePeopleByIdInTheirOrder', () => {
         expect(selectUsers(loaded).map(user => user.name)).toEqual(['Ada', 'Ben']);

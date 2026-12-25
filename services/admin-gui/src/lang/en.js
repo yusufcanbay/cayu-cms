@@ -1445,6 +1445,8 @@ export default {
         saved:       'The design is applied — on the website too.',
         preview:     'Preview',
         previewTitle:'Preview of the home page',
+        previewFailed: 'The preview could not be loaded.',
+        previewRetry: 'Load the preview again',
         noPreview:   'Create a page to see a preview here.',
     },
     colors: {

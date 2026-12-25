@@ -8,12 +8,12 @@ import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
-import { loadWebsitePreview } from '../../pages/control/PageControl.js';
 import { openCustomCss, saveCustomCss } from '../control/CustomCssRequests.js';
 import { checkPreview } from '../../../shared/services/AxeCheck.js';
-import { cssCheckCleared, cssCheckFailed, cssCheckFinished, cssCheckStarted, cssDiscarded, cssPreviewed, cssPreviewMoved, cssSwitchToggled, cssTyped, errorLine,
-    isDirty } from '../entity/CustomCssSlice.js';
+import { cssCheckCleared, cssCheckFailed, cssCheckFinished, cssCheckStarted, cssDiscarded, cssPreviewed, cssPreviewFailed, cssPreviewMoved, cssPreviewRetried,
+    cssSwitchToggled, cssTyped, errorLine, isDirty } from '../entity/CustomCssSlice.js';
 import { newProblems } from '../../../shared/utils/axeProblems.js';
+import { WebsitePreview, previewSection } from './WebsitePreview.js';
 import { cssCheckView } from './CssCheckResult.js';
 import { pageOfLink } from '../entity/PreviewLinks.js';
 
@@ -33,6 +33,7 @@ const GUIDE = {
 class CustomCssPage extends BaseElement {
     constructor() {
         super();
+        this._preview = new WebsitePreview({ loaded: (doc) => this._previewLoaded(doc), failed: (error) => store.dispatch(cssPreviewFailed(error)) });
         this._guard = new UnsavedGuard(() => isDirty(store.getState().customCss));
     }
 
@@ -61,21 +62,14 @@ class CustomCssPage extends BaseElement {
         this._goToError();
     }
 
-    async _refreshPreview() {
-        const { preview } = this.state;
-        const frame = this.querySelector('.cayu-design__frame');
-        const key = `${preview.pageId}|${preview.view}|${this.state.saved?.css}|${this.state.saved?.active}`;
-        // the same page shown, unless the frame is a new one: the router may use this element again, its frame drawn anew while loading
-        if (!frame || !preview.pageId || (key === this._previewKey && frame === this._previewFrame)) {
-            return;
-        }
-        this._previewKey = key;
-        this._previewFrame = frame;
-        if (!frame.dataset.wired) {
-            frame.dataset.wired = 'true';
-            frame.addEventListener('load', () => this._previewLoaded(frame.contentDocument));
-        }
-        frame.srcdoc = await loadWebsitePreview(preview.pageId, preview.view);
+    _refreshPreview() {
+        const { preview, saved } = this.state;
+        this._preview.show(this.querySelector('.cayu-design__frame'), preview, saved);
+    }
+
+    _retryPreview() {
+        this._preview.forget();
+        store.dispatch(cssPreviewRetried());
     }
 
     async _previewLoaded(doc) {
@@ -166,7 +160,7 @@ class CustomCssPage extends BaseElement {
     }
 
     view() {
-        const { loading, draft, preview, saving, message, error, dirty } = this.state;
+        const { loading, draft, preview, saving, message, error, dirty, previewError } = this.state;
         if (loading) {
             return spinner();
         }
@@ -201,11 +195,7 @@ class CustomCssPage extends BaseElement {
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving || !dirty}">${get('design.css.save')}</button>
                     </div>
                 </form>
-                <section class="cayu-design__preview" aria-label="${get('design.preview')}">
-                    ${preview.pageId
-                        ? html`<iframe class="cayu-design__frame" title="${get('design.previewTitle')}"></iframe>`
-                        : html`<div class="pf-empty">${get('design.noPreview')}</div>`}
-                </section>
+                ${previewSection(preview, previewError, () => this._retryPreview())}
             </div>
         `;
     }

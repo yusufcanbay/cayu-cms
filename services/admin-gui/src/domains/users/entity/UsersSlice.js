@@ -11,13 +11,13 @@ const emptyDraft = () => ({ name: '', role: ROLE.EDITOR });
 
 /**
  * The page of the people: the list, the draft of an invitation, the link just made ({ name, token }; the page builds the
- * address), message { key, values }, error: errorInfo;
+ * address), message { key, values }, error: errorInfo, request: the list asked for last (every change loads it again, only the newest answer counts);
  * areas: the open dialog of the areas of a person ({ user, menu, pages = the chosen tops, saving }) or null; menu: the main menu, for the
  * names of the areas in the list (null: not loaded); mail: the open dialog of the mail address of a person ({ user, address, saving }) or null;
  * categories: the categories of dates (ticket #32; null: not loaded), dateCategories: their open dialog for a person ({ user, chosen, saving }) or null.
  */
 const initialState = usersAdapter.getInitialState({ loading: true, draft: emptyDraft(), link: null, message: null, error: null, areas: null, menu: null, mail: null,
-    categories: null, dateCategories: null });
+    categories: null, dateCategories: null, request: null });
 
 /** What changing "darf freigeben" says. */
 export const reviewerMessage = (reviewer) => (reviewer ? 'users.reviewerOn' : 'users.reviewerOff');
@@ -44,6 +44,10 @@ const usersSlice = createSlice({
     name: 'users',
     initialState,
     reducers: {
+        /** The page opened (again): no message left of the last time. */
+        usersPageOpened: (state) => {
+            Object.assign(state, { message: null, error: null });
+        },
         /** Name or role of the invitation typed or chosen. */
         inviteDraftChanged: (state, { payload }) => {
             Object.assign(state.draft, payload);
@@ -85,9 +89,14 @@ const usersSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(loadUsers.fulfilled, (state, { payload: users }) => {
-                state.loading = false;
-                usersAdapter.setAll(state, users);
+            .addCase(loadUsers.pending, (state, { meta }) => {
+                state.request = meta.requestId;
+            })
+            .addCase(loadUsers.fulfilled, (state, { payload: users, meta }) => {
+                if (meta.requestId === state.request) {
+                    state.loading = false;
+                    usersAdapter.setAll(state, users);
+                }
             })
             .addCase(loadAreaMenu.fulfilled, (state, { payload: menu }) => {
                 state.menu = menu;
@@ -96,9 +105,10 @@ const usersSlice = createSlice({
             .addCase(loadAreaMenu.rejected, (state) => {
                 state.menu = null;
             })
-            .addCase(loadUsers.rejected, (state, { payload }) => {
-                state.loading = false;
-                state.error = payload;
+            .addCase(loadUsers.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.request) {
+                    Object.assign(state, { loading: false, error: payload });
+                }
             })
             .addCase(inviteUser.fulfilled, (state, action) => {
                 linkMade(state, action);
@@ -195,7 +205,7 @@ export function loginKinds(user) {
     };
 }
 
-export const { areaToggled, areasClosed, dateCategoriesClosed, dateCategoriesOpened, dateCategoryToggled, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened } = usersSlice.actions;
+export const { areaToggled, areasClosed, dateCategoriesClosed, dateCategoriesOpened, dateCategoryToggled, inviteDraftChanged, linkCopied, mailAddressTyped, mailDialogClosed, mailDialogOpened, usersPageOpened } = usersSlice.actions;
 export default usersSlice.reducer;
 
 /** The roles one chooses for a person — the owner is not chosen, it is handed over. */

@@ -84,6 +84,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   geändert, kommt die Seite trotzdem unter den gewählten Menüpunkt.
 - Benutzer: Wird eine neue Rolle oder „darf freigeben“ nicht gespeichert, zum Beispiel weil Sie die Bestätigung mit dem Passkey abbrechen,
   zeigt die Liste wieder den gespeicherten Stand.
+- Design und eigenes CSS: Lässt sich die Vorschau nicht laden, sagt CaYu das und bietet „Vorschau neu laden“ an. Bisher blieb sie leer.
+- Verwaltung: Antwortet der Server einmal langsam, überschreibt eine ältere Antwort nicht mehr die neuere. Das betrifft Vorschau, Termine,
+  Anmeldungen, Benutzer, Seitenliste und die Prüfung der Barrierefreiheit. Bei der Prüfung mit KI konnte sogar das Ergebnis einer
+  anderen Seite erscheinen. Alte Meldungen und Fehler stehen beim nächsten Öffnen auch nicht mehr da.
 
 ## 0.3.0 — 23.12.2026
 
