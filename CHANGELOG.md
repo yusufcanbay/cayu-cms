@@ -60,6 +60,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Stile „Elegant“, „Sanft“ und „Freundlich“: Auch Zwischenüberschriften in Texten, Titel von Terminen und Formular-Schritten und die
   Überschriften der Fußzeile haben jetzt die Schrift der übrigen Überschriften.
 - Ein Bild über die ganze Breite geht jetzt wirklich bis zum Rand und hat in keinem Stil mehr runde Ecken oder einen Rahmen.
+- Website ausdrucken: Alles ist auf Papier gut lesbar, auch Titelbilder, farbige Kacheln und dunkle Fußzeilen. Antworten unter Fragen und
+  Textfassungen von Videos kommen mit aufs Papier, Menü und Suche nicht.
+- Im Kontrastmodus von Windows haben Knöpfe, Karten und Fragen einen Rand. Vorleseprogramme ordnen den Titel eines Videos richtig zu.
 
 ## 0.3.0 — 23.12.2026
 

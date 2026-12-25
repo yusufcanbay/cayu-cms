@@ -2873,8 +2873,8 @@ img.cayu-text-image__image {
 }
 
 /* Video: own file, never autoplay, subtitles and a written version for accessibility */
-.cayu-video {
-    margin-block: 0;
+.cayu-video__figure {
+    margin: 0;
 }
 
 .cayu-video--normal {
@@ -3326,3 +3326,68 @@ img.cayu-text-image__image {
     padding-left: var(--pf-space-6);
 }
 
+/* ── Contrast mode of Windows (forced colours) ─────────────────────────────── */
+
+/* the system leaves out the colours of surfaces: a border shows where a button or card is */
+@media (forced-colors: active) {
+    .cayu-body :is(.cayu-button, .cayu-card, .cayu-post, .cayu-faq__item) {
+        border: 1px solid;
+    }
+}
+
+/* ── On paper ──────────────────────────────────────────────────────────────── */
+
+/* Browsers print no backgrounds: dark text everywhere, whatever the style does with its header, tiles and footer (therefore !important). What only
+   works with a click is left out, what is closed is printed open. */
+@media print {
+    .cayu-body {
+        display: block;
+        background: none;
+    }
+
+    .cayu-body :is(.cayu-header, .cayu-contact-bar, .cayu-footer, .cayu-bg-accent, .cayu-bg-primary, .cayu-hero, .cayu-card, .cayu-post, .cayu-button),
+    .cayu-body :is(.cayu-header, .cayu-contact-bar, .cayu-footer, .cayu-bg-accent, .cayu-bg-primary, .cayu-hero) :is(a, p, li, h1, h2, h3, h4, span) {
+        background: none !important;
+        color: var(--pf-color-black) !important;
+    }
+
+    .cayu-body .cayu-header {
+        position: static;
+        height: auto;
+    }
+
+    .cayu-body :is(.cayu-skip-link, .cayu-nav, .cayu-header__tools, .cayu-subnav, .cayu-breadcrumbs, .cayu-video__player, .cayu-hero__pause, .cayu-contact__card,
+        .cayu-contact__card-intro, .cayu-search__form) {
+        display: none;
+    }
+
+    /* the photo behind a large hero would swallow the text without its dark veil */
+    .cayu-body .cayu-hero--cover {
+        min-height: 0;
+        padding-block: var(--pf-space-4);
+    }
+
+    .cayu-hero--cover::before,
+    .cayu-body .cayu-hero--cover .cayu-hero__backdrop {
+        display: none;
+    }
+
+    /* the answers of the FAQ and the transcripts of videos */
+    .cayu-main details::details-content {
+        display: block;
+        content-visibility: visible;
+    }
+
+    /* the plus sign that opens an answer */
+    .cayu-faq__question::after {
+        display: none;
+    }
+
+    .cayu-body :is(.cayu-card, .cayu-post, .cayu-faq__item, figure, tr) {
+        break-inside: avoid;
+    }
+
+    .cayu-body :is(h1, h2, h3, h4) {
+        break-after: avoid;
+    }
+}

@@ -611,6 +611,9 @@ class ThemeKlarTest {
         assertThat(html).contains("<track kind=\"captions\" src=\"/media/" + german + "/de.vtt\" srclang=\"de\" label=\"Untertitel\" default>");
         assertThat(html).contains("<figcaption class=\"cayu-video__title\">So läuft die Sprechstunde</figcaption>");
         assertThat(html).contains("<summary>Textfassung des Videos</summary>");
+        // HTML: a caption is the first or the last part of its figure — the transcript follows after it
+        final String figure = html.substring(html.indexOf("<figure class=\"cayu-video__figure"), html.indexOf("</figure>"));
+        assertThat(figure.stripTrailing()).endsWith("</figcaption>");
         assertThat(html).doesNotContain("autoplay");
         assertThat(this.count(html, "<video")).isEqualTo(1);
         assertThat(this.read("en/klar-video-en/index.html"))

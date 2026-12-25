@@ -1,7 +1,8 @@
 {#if data.video || edit.active}
 {#let title=data.title.or('').tr(view) transcript=data.transcript.or('').tr(view)}
 <div class="cayu-block">
-  <figure class="cayu-video cayu-video--{options.width} cayu-container">
+  <div class="cayu-video cayu-video--{options.width} cayu-container">
+    <figure class="cayu-video__figure">
 {#if data.video}
     <video class="cayu-video__player" controls playsinline preload="{#if data.poster}none{#else}metadata{/if}"{#if data.poster} poster="{data.poster.src}"{/if}>
       <source src="{data.video.src}" type="{data.video.type}">
@@ -16,13 +17,14 @@
 {#if title || edit.active}
     <figcaption class="cayu-video__title"{edit.field('title')}>{title}</figcaption>
 {/if}
+    </figure>
 {#if transcript || edit.active}
     <details class="cayu-video__transcript"{#if edit.active} open{/if}>
       <summary>{site:transcript}</summary>
       <p class="cayu-video__transcript-text"{edit.field('transcript')}>{transcript}</p>
     </details>
 {/if}
-  </figure>
+  </div>
 </div>
 {/let}
 {/if}
