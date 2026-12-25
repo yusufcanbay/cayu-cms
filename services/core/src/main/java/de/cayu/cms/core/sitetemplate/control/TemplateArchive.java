@@ -265,6 +265,22 @@ public class TemplateArchive {
 
     /** Everything else as when it is typed in: name, pages and their blocks, forms, menus, design. */
     private void checked(final ObjectNode template) {
+        this.checkTexts(template);
+        final List<String> views = List.of(this.templateContent.language(template));
+        final Map<String, String> ids = this.standIns(template, views);
+        final JsonNode filled = this.templateContent.filledIn(template, this.templateContent.example(template));
+        this.checkAddresses(filled);
+        final Set<String> pageKeys = this.checkedPages(filled, ids, views);
+        if (!pageKeys.contains(template.path(TemplateJson.HOME).asString())) {
+            throw ApiErrors.badRequest(BAD_ZIP);
+        }
+        this.checkFormLinks(template, pageKeys);
+        this.checkMenus(template, pageKeys);
+        this.siteSettingsService.checkedDesign(this.templateContent.design(template.path(TemplateJson.DESIGN)));
+    }
+
+    /** Name, description, language and example — and that there are pages at all. */
+    private void checkTexts(final ObjectNode template) {
         final String name = template.path(TemplateJson.NAME).asString("").strip();
         if (!NAME.matcher(name).matches() || template.path(TemplateJson.DESCRIPTION).asString("").length() > TemplateSaveDto.MAX_DESCRIPTION) {
             throw ApiErrors.badRequest(BAD_ZIP);
@@ -274,25 +290,28 @@ public class TemplateArchive {
             throw ApiErrors.badRequest(BAD_ZIP);
         }
         // the example goes into texts and the website's name when the template is opened to work on it
-        for (final Map.Entry<String, String> value : this.templateContent.example(template).entrySet()) {
-            if (!EXAMPLE.matcher(value.getValue()).matches()) {
+        for (final String value : this.templateContent.example(template).values()) {
+            if (!EXAMPLE.matcher(value).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
         }
-        final String language = this.templateContent.language(template);
-        final List<String> views = List.of(language);
-        // photos and forms stand in as ids, as when the template is applied
+    }
+
+    /** Photos, forms and addresses stand in as ids, as when the template is applied — the forms and the keys are checked on the way. */
+    private Map<String, String> standIns(final ObjectNode template, final List<String> views) {
         final Map<String, String> ids = new HashMap<>();
-        template.path(TemplateJson.MEDIA)
-                .forEach(photo -> ids.put(TemplateJson.MEDIA_REF + photo.path(TemplateJson.KEY).asString(), this.idOf(photo.path(TemplateJson.KEY).asString())));
+        for (final JsonNode photo : template.path(TemplateJson.MEDIA)) {
+            final String key = photo.path(TemplateJson.KEY).asString();
+            ids.put(TemplateJson.MEDIA_REF + key, this.idOf(key));
+        }
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
-            if (!KEY.matcher(form.path(TemplateJson.KEY).asString()).matches() || !NAME.matcher(form.path(TemplateJson.NAME).asString()).matches()) {
+            final String key = form.path(TemplateJson.KEY).asString();
+            if (!KEY.matcher(key).matches() || !NAME.matcher(form.path(TemplateJson.NAME).asString()).matches()) {
                 throw ApiErrors.badRequest(BAD_ZIP);
             }
-            ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asString(), this.idOf(form.path(TemplateJson.KEY).asString()));
+            ids.put(TemplateJson.FORM_REF + key, this.idOf(key));
             FormDefinition.validate(form.path(TemplateJson.DEFINITION), views);
         }
-        // its addresses as well: with the example in their [[…]], each value like one of the example
         for (final JsonNode address : template.path(TemplateJson.ADDRESSES)) {
             final String key = address.path(TemplateJson.KEY).asString();
             if (!address.isObject() || !KEY.matcher(key).matches()) {
@@ -300,7 +319,11 @@ public class TemplateArchive {
             }
             ids.put(TemplateJson.ADDRESS_REF + key, this.idOf(key));
         }
-        final JsonNode filled = this.templateContent.filledIn(template, this.templateContent.example(template));
+        return ids;
+    }
+
+    /** The addresses with the example in their [[…]]: each value like one of the example. */
+    private void checkAddresses(final JsonNode filled) {
         for (final JsonNode address : filled.path(TemplateJson.ADDRESSES)) {
             for (final ContactField field : ContactField.values()) {
                 final String value = address.path(field.key()).asString("");
@@ -309,6 +332,10 @@ public class TemplateArchive {
                 }
             }
         }
+    }
+
+    /** The pages and their blocks; the keys of the pages. */
+    private Set<String> checkedPages(final JsonNode filled, final Map<String, String> ids, final List<String> views) {
         final Set<String> keys = new HashSet<>();
         for (final JsonNode page : filled.path(TemplateJson.PAGES)) {
             final String key = page.path(TemplateJson.KEY).asString();
@@ -323,30 +350,34 @@ public class TemplateArchive {
                 this.checkedBlock(block, ids, views);
             }
         }
-        if (!keys.contains(template.path(TemplateJson.HOME).asString())) {
-            throw ApiErrors.badRequest(BAD_ZIP);
-        }
-        // the page a checkbox links: a page of this template, on a checkbox of that form
+        return keys;
+    }
+
+    /** The page a checkbox links: a page of this template, on a checkbox of that form. */
+    private void checkFormLinks(final ObjectNode template, final Set<String> pageKeys) {
         for (final JsonNode form : template.path(TemplateJson.FORMS)) {
             for (final JsonNode link : form.path(TemplateJson.LINKS)) {
                 final ObjectNode field = FormDefinition.field(form.path(TemplateJson.DEFINITION), link.path(TemplateJson.FIELD).asString());
                 final String label = link.path(TemplateJson.LABEL).asString("");
-                if (field == null || !FormJson.TYPE_CHECKBOX.equals(field.path(FormJson.TYPE).asString()) || !keys.contains(link.path(TemplateJson.PAGE).asString())
+                if (field == null || !FormJson.TYPE_CHECKBOX.equals(field.path(FormJson.TYPE).asString()) || !pageKeys.contains(link.path(TemplateJson.PAGE).asString())
                         || !label.isEmpty() && !NAME.matcher(label).matches()) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
             }
         }
+    }
+
+    /** Every entry of a menu has a label and leads to a page of this template or a safe address. */
+    private void checkMenus(final ObjectNode template, final Set<String> pageKeys) {
         for (final Menu menu : Menu.values()) {
             for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
-                final boolean page = keys.contains(entry.path(TemplateJson.PAGE).asString(""));
+                final boolean page = pageKeys.contains(entry.path(TemplateJson.PAGE).asString(""));
                 final String url = entry.path(TemplateJson.URL).asString(null);
                 if (entry.path(TemplateJson.LABEL).asString("").isBlank() || !page && !Urls.isSafe(url)) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
             }
         }
-        this.siteSettingsService.checkedDesign(this.templateContent.design(template.path(TemplateJson.DESIGN)));
     }
 
     private void checkedBlock(final JsonNode given, final Map<String, String> ids, final List<String> views) {
