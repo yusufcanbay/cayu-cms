@@ -39,6 +39,7 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   obwohl sie schon freigegeben war. Jetzt ist die Freigabe dann erledigt. Die Mail „ist online“ kommt nur, wenn die Seite es wirklich ist.
 - Import und „Neue Fassung“: Die Termin-Anmeldung und der Rahmen für andere Programme verweisen danach nicht mehr auf Seiten, die es nicht
   mehr gibt. Eine neue Fassung beginnt jetzt auch ohne die alte Fußzeile. Gehen Sie zurück, ist sie wieder da.
+- Protokoll: Die Suche nimmt `%` und `_` jetzt wörtlich. Bisher fand `_` fast alle Einträge.
 - Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
   Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.
 - Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.

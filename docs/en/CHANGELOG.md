@@ -39,6 +39,7 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   approved. Now the approval is done. The "is online" mail is only sent when the page really is online.
 - Import and "new version": afterwards, the registration for dates and the frame for other programs no longer refer to pages that do not
   exist any more. A new version now also starts without the old footer. If you go back, it is there again.
+- Log: the search now takes `%` and `_` literally. Until now `_` found almost every entry.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.
 - Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.

@@ -74,6 +74,18 @@ class AuditAdminResourceTest {
                 .body("size()", lessThanOrEqualTo(AuditAdminResource.MAX_SIZE));
     }
 
+    /** "%", "_" and the sign that marks them are typed as themselves: they find what holds them, not everything. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void searchTakesEverySignAsItIs() {
+        this.createAndDelete("suche-zeichen", "Rabatt 50% auf A_B!");
+        this.createAndDelete("suche-ohne", "Rabatt 50 auf AxB");
+        for (final String typed : List.of("50%", "a_b", "b!", "50% auf a_b!")) {
+            final JsonPath found = given().queryParam("q", typed).when().get(AUDIT).then().statusCode(200).extract().jsonPath();
+            assertThat(found.getList("label")).as(typed).containsOnly("Rabatt 50% auf A_B!").hasSize(2);
+        }
+    }
+
     @Test
     @TestSecurity(user = "test-editor", roles = "EDITOR")
     void editorsDoNotSeeTheLog() {

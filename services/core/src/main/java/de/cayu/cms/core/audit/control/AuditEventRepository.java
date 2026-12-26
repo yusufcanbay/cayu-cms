@@ -21,6 +21,9 @@ public class AuditEventRepository implements PanacheRepositoryBase<AuditEvent, U
     /** The log with the person of each entry beside it (none for the admin token or a removed person). */
     private static final String WITH_PERSON = "from AuditEvent e left join AppUser u on u.id = e.userId";
 
+    /** Before a sign that is meant as itself in a search with "like". */
+    private static final String ESCAPE = "!";
+
     /** Newest first. */
     public Uni<List<AuditEvent>> findByEntity(final AuditEntity entityType, final String entityId) {
         return this.find("entityType = ?1 and entityId = ?2 order by occurredAt desc, id desc", entityType, entityId).list();
@@ -56,10 +59,15 @@ public class AuditEventRepository implements PanacheRepositoryBase<AuditEvent, U
         }
         if (!query.text().isBlank()) {
             // the name the entry was given then, or the person: "kont" finds the page „Kontakt“
-            conditions.add("(lower(e.label) like :text or lower(u.name) like :text)");
-            parameters.and("text", "%" + query.text().strip().toLowerCase(Locale.ROOT) + "%");
+            conditions.add("(lower(e.label) like :text escape '" + ESCAPE + "' or lower(u.name) like :text escape '" + ESCAPE + "')");
+            parameters.and("text", "%" + asTyped(query.text().strip().toLowerCase(Locale.ROOT)) + "%");
         }
         return conditions.isEmpty() ? "" : " where " + String.join(" and ", conditions);
+    }
+
+    /** "%" and "_" stand for any text in a search with "like" — typed by a person they mean themselves: "50%" → "50!%". */
+    private static String asTyped(final String text) {
+        return text.replace(ESCAPE, ESCAPE + ESCAPE).replace("%", ESCAPE + "%").replace("_", ESCAPE + "_");
     }
 
     /** Deletes entries from before {@code cutoff}; returns how many. */
