@@ -20,6 +20,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
+import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
@@ -31,10 +32,13 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.media.entity.Media;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
+import de.cayu.cms.core.setting.entity.SiteSetting;
 
 /**
  * Upload (check, prepare, store), alt texts, delete. Image work and file I/O run on a worker thread; the database
@@ -160,6 +164,32 @@ public class MediaService {
         } catch (final IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    /**
+     * Whether the website shows this medium, so another description or file name is there at once: in a page online, as the logo or in the footer online.
+     * One only drafts show is not.
+     */
+    @WithSession
+    public Uni<Boolean> isOnline(final UUID id) {
+        final Uni<Boolean> inPages = this.pageRepository.isMentionedOnline(id);
+        return inPages.flatMap(shown -> {
+            if (shown) {
+                return Uni.createFrom().item(true);
+            }
+            return this.isOnEveryPage(id);
+        });
+    }
+
+    private Uni<Boolean> isOnEveryPage(final UUID id) {
+        final Uni<DesignDto> design = this.siteSettingsService.getDesign();
+        return design.flatMap(found -> {
+            if (id.equals(found.logoId())) {
+                return Uni.createFrom().item(true);
+            }
+            final Uni<SiteSetting> footer = this.siteSettingsService.find(FooterJson.PUBLISHED);
+            return footer.map(online -> online != null && online.getValue().toString().contains(id.toString()));
+        });
     }
 
     /**

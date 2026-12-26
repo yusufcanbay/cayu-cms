@@ -1,5 +1,6 @@
 package de.cayu.cms.core.review;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import de.cayu.cms.core.address.TestAddresses;
 import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
 import de.cayu.cms.core.review.control.ReviewSettings;
@@ -55,6 +57,10 @@ class ReviewTest {
     private static final String REVIEW = "/api/admin/review/pages/";
     private static final String CODE = "code";
     private static final String POST_DATE = "postDate";
+    private static final String MEDIA = "/api/admin/media/";
+    private static final Map<String, Object> PICTURE_TEXTS = Map.of("fileName", "bild", "altTexts", Map.of("de", "Der Schulhof"));
+    /** Side of the test picture in pixels: small, only its description matters. */
+    private static final int PICTURE_SIDE = 20;
 
     @Inject
     ReviewSettings reviewSettings;
@@ -212,20 +218,69 @@ class ReviewTest {
             VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
             this.renamedAddress(branch, 200);
             // chosen in the footer online: on every page
-            final String footer = TestSettings.get(FooterJson.PUBLISHED);
-            TestSettings.put(FooterJson.PUBLISHED, "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-contact\", \"data\": {\"address\": \"" + branch + "\"}}]}");
-            try {
-                this.renamedAddress(branch, 403);
-            } finally {
-                if (footer == null) {
-                    TestSettings.remove(FooterJson.PUBLISHED);
-                } else {
-                    TestSettings.put(FooterJson.PUBLISHED, footer);
-                }
-            }
+            final String footer = "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-contact\", \"data\": {\"address\": \"" + branch + "\"}}]}";
+            this.whileSetting(FooterJson.PUBLISHED, footer, () -> this.renamedAddress(branch, 403));
             given().when().delete(TestAddresses.ADDRESSES + "/" + branch).then().statusCode(204);
         } finally {
             kept.restore();
+        }
+    }
+
+    /** Description and file name of a picture are on the website as soon as they are saved: one that shows there waits for a reviewer, any other does not. */
+    @Test
+    @TestSecurity(user = EDITOR, roles = Role.EDITOR_NAME)
+    void aPictureOnTheWebsiteIsLeftToReviewers() throws Throwable {
+        final String picture = this.newPicture();
+        this.describedPicture(picture, 200);
+        final String page = this.pageWith(Map.of("type", "image", "id", "i1", "data", Map.of("image", picture)));
+        // only a draft shows it
+        this.describedPicture(picture, 200);
+        this.publishedByOthers(page);
+        given().contentType(ContentType.JSON).body(PICTURE_TEXTS).when().put(MEDIA + picture).then().statusCode(403).body(CODE, is("review.liveReviewersOnly"));
+        // the switch off: everybody of the editorial team
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(false));
+        this.describedPicture(picture, 200);
+        given().when().delete(PAGES + page).then().statusCode(204);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewSettings.save(true));
+        this.describedPicture(picture, 200);
+
+        // no page shows it, but every page has it: the logo, or a picture in the footer online — one in the footer's draft is not there yet
+        this.whileSetting("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 403));
+        final String footer = "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-image\", \"data\": {\"image\": \"" + picture + "\"}}]}";
+        this.whileSetting(FooterJson.PUBLISHED, footer, () -> this.describedPicture(picture, 403));
+        this.whileSetting(FooterJson.DRAFT, footer, () -> this.describedPicture(picture, 200));
+        given().when().delete(MEDIA + picture).then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = REVIEWER, roles = {Role.EDITOR_NAME, Role.REVIEWER_NAME})
+    void aReviewerDescribesAPictureOnTheWebsite() throws Throwable {
+        final String picture = this.newPicture();
+        this.whileSetting("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 200));
+        given().when().delete(MEDIA + picture).then().statusCode(204);
+    }
+
+    private String newPicture() throws IOException {
+        return given().multiPart("file", "bild.jpg", TestImages.jpeg(TestImages.redBlue(PICTURE_SIDE, PICTURE_SIDE)))
+                .when().post(MEDIA).then().statusCode(201).extract().path("id");
+    }
+
+    private void describedPicture(final String id, final int status) {
+        given().contentType(ContentType.JSON).body(PICTURE_TEXTS).when().put(MEDIA + id).then().statusCode(status);
+    }
+
+    /** The setting with this value while the check runs, then as it was. */
+    private void whileSetting(final String key, final String json, final Runnable check) {
+        final String before = TestSettings.get(key);
+        TestSettings.put(key, json);
+        try {
+            check.run();
+        } finally {
+            if (before == null) {
+                TestSettings.remove(key);
+            } else {
+                TestSettings.put(key, before);
+            }
         }
     }
 
@@ -239,12 +294,16 @@ class ReviewTest {
 
     /** A draft with a contact box that shows this address. */
     private String pageShowing(final String address) {
-        final String slug = "freigabe-adresse-" + UUID.randomUUID().toString().substring(0, 8);
+        return this.pageWith(Map.of("type", "contact-box", "id", "k1", "data", Map.of("address", address)));
+    }
+
+    /** A draft with this block. */
+    private String pageWith(final Map<String, Object> block) {
+        final String slug = "freigabe-block-" + UUID.randomUUID().toString().substring(0, 8);
         final Map<String, Object> translations = Map.of("de", Map.of("slug", slug, "title", slug));
         final Map<String, Object> page = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", translations))
                 .when().post(PAGES).then().statusCode(201).extract().as(Map.class);
-        final Map<String, Object> box = Map.of("type", "contact-box", "id", "k1", "data", Map.of("address", address));
-        given().contentType(ContentType.JSON).body(Map.of("translations", translations, "content", Map.of("blocks", List.of(box)), "version", page.get("version")))
+        given().contentType(ContentType.JSON).body(Map.of("translations", translations, "content", Map.of("blocks", List.of(block)), "version", page.get("version")))
                 .when().put(PAGES + page.get("id")).then().statusCode(200);
         return String.valueOf(page.get("id"));
     }

@@ -34,6 +34,8 @@ import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.media.control.FileKind;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
+import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.review.control.ReviewService;
 
 /**
  * Media library. Upload as multipart field {@code file}. Access control follows with the login (phase 3).
@@ -51,6 +53,12 @@ public class MediaAdminResource {
 
     @Inject
     AreaService areaService;
+
+    @Inject
+    ReviewService reviewService;
+
+    @Inject
+    SiteGenerator siteGenerator;
 
     @Inject
     SecurityIdentity identity;
@@ -87,12 +95,23 @@ public class MediaAdminResource {
                 .map(created -> Response.status(Response.Status.CREATED).entity(created).build());
     }
 
+    /** Description and file name: on the website at once if it shows the medium — then with the four-eyes principle only for reviewers. */
     @PUT
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     public Uni<MediaDto> update(@PathParam("id") final UUID id, @NotNull @Valid final MediaUpdateDto dto) {
         final Uni<Void> own = this.areaService.requireOwnMedia(this.identity, id);
-        return own.flatMap(_ -> this.mediaService.update(id, dto));
+        return own.flatMap(_ -> this.mediaService.isOnline(id)).flatMap(online -> {
+            if (!online) {
+                return this.mediaService.update(id, dto);
+            }
+            return this.updateOnline(id, dto);
+        });
+    }
+
+    private Uni<MediaDto> updateOnline(final UUID id, final MediaUpdateDto dto) {
+        final Uni<Void> allowed = this.reviewService.requireMayChangeLive(this.identity);
+        return allowed.flatMap(_ -> this.mediaService.update(id, dto)).call(this.siteGenerator::generate);
     }
 
     @DELETE

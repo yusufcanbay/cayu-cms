@@ -204,6 +204,33 @@ class MediaAdminResourceTest {
         given().when().delete(MEDIA + "/" + id).then().statusCode(204);
     }
 
+    /** The page takes the description from the library where its block has none of its own: a new one is there at once, without publishing the page again. */
+    @Test
+    void newAltTextAndFileNameAreOnTheWebsiteAtOnce() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(100, 50)), "Schulhof.jpg").then().statusCode(201).extract().path("id");
+        this.described(id, "Schulhof", "Der alte Schulhof");
+        final String slug = "schulhof-" + id.substring(0, 8);
+        final String pageId = given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", "Schulhof")),
+                        "content", Map.of("blocks", List.of(Map.of("type", "image", "id", "i1", "data", Map.of("image", id))))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+        final java.nio.file.Path page = this.siteConfig.dir().toAbsolutePath().resolve("current/" + slug + "/index.html");
+        assertThat(Files.readString(page)).contains("alt=\"Der alte Schulhof\"");
+
+        this.described(id, "Pausenhof", "Der neue Schulhof");
+
+        assertThat(Files.readString(page)).contains("alt=\"Der neue Schulhof\"").contains("/media/" + id + "/pausenhof.jpg").doesNotContain("Der alte Schulhof");
+        assertThat(this.siteConfig.dir().toAbsolutePath().resolve("current/media/" + id + "/pausenhof.jpg")).exists();
+        given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
+        given().when().delete(MEDIA + "/" + id).then().statusCode(204);
+    }
+
+    private void described(final String id, final String fileName, final String altText) {
+        given().contentType(ContentType.JSON).body(Map.of("fileName", fileName, "altTexts", Map.of("de", altText)))
+                .when().put(MEDIA + "/" + id).then().statusCode(200);
+    }
+
     private io.restassured.response.Response upload(final byte[] bytes, final String fileName) {
         return given().multiPart("file", fileName, bytes).when().post(MEDIA);
     }

@@ -55,9 +55,18 @@ public class PageRepository implements RowDelete<Page> {
         }).replaceWithVoid();
     }
 
+    /** Whether a page online contains the id of a medium — a draft that does is not on the website. Anywhere in the content, see {@link #refuseWhileMentioned}. */
+    public Uni<Boolean> isMentionedOnline(final UUID id) {
+        final String needle = id.toString();
+        return this.listAll().map(pages -> pages.stream().anyMatch(page -> mentionsOnline(page, needle)));
+    }
+
     private static boolean mentions(final Page page, final String needle) {
-        return page.getContent().toString().contains(needle)
-                || page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle);
+        return page.getContent().toString().contains(needle) || mentionsOnline(page, needle);
+    }
+
+    private static boolean mentionsOnline(final Page page, final String needle) {
+        return page.getPublishedContent() != null && page.getPublishedContent().toString().contains(needle);
     }
 
     /** All pages with their translations, oldest first. */

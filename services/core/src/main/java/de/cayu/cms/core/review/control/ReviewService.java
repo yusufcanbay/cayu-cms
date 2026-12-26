@@ -103,7 +103,7 @@ public class ReviewService {
         });
     }
 
-    /** Taking a page off, deleting a published one, a new address of a published one, a postal address the website shows: with the switch on only reviewers. */
+    /** Taking a page off, deleting a published one, a new address of a published one, a postal address or a medium the website shows: with the switch on only reviewers. */
     @WithSession
     public Uni<Void> requireMayChangeLive(final SecurityIdentity identity) {
         final Uni<Boolean> enabled = this.reviewSettings.enabled();
