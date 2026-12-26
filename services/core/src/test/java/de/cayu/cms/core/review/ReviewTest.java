@@ -10,17 +10,20 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.arc.ClientProxy;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.address.TestAddresses;
@@ -28,6 +31,8 @@ import de.cayu.cms.core.auth.control.UserService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.TestImages;
+import de.cayu.cms.core.publish.control.SiteGenerationException;
+import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
 import de.cayu.cms.core.review.control.ReviewSettings;
@@ -73,6 +78,9 @@ class ReviewTest {
 
     @Inject
     UserService userService;
+
+    @Inject
+    SiteGenerator siteGenerator;
 
     @Inject
     MockMailbox mailbox;
@@ -326,6 +334,37 @@ class ReviewTest {
         given().when().post(REVIEW + unknown + "/submit").then().statusCode(409).body(CODE, is("review.personOnly"));
         given().contentType(ContentType.JSON).body(Map.of("reason", "x")).when().post(REVIEW + unknown + "/reject").then().statusCode(409);
         given().when().get("/api/admin/review").then().statusCode(200).body("reviewer", is(true));
+    }
+
+    /** The page is published, only the website could not be made: the review is over all the same — but nobody is told yet that the page is online. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = Role.ADMIN_NAME)
+    void aWebsiteThatCannotBeMadeLeavesNoReviewWaiting() throws Throwable {
+        final String slug = "freigabe-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", slug))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        final SecurityIdentity editor = identity(EDITOR, Role.EDITOR_NAME);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewService.submit(editor, UUID.fromString(id)));
+        final SiteGenerator working = ClientProxy.unwrap(this.siteGenerator);
+        try {
+            QuarkusMock.installMockForType(new BrokenGenerator(), SiteGenerator.class);
+            given().when().post(PAGES + id + "/publish").then().statusCode(500).body(CODE, is("site.generationFailed"));
+        } finally {
+            QuarkusMock.installMockForType(working, SiteGenerator.class);
+        }
+        given().when().get(PAGES + id).then().statusCode(200).body("status", is("PUBLISHED"));
+        given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue());
+        assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).isEmpty();
+        given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    /** A disk that is full: the website cannot be written. */
+    static class BrokenGenerator extends SiteGenerator {
+
+        @Override
+        public Uni<Void> generate() {
+            return Uni.createFrom().failure(new SiteGenerationException(new IOException("no space left")));
+        }
     }
 
     @Test

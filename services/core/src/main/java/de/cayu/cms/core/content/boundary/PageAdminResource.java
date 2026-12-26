@@ -150,8 +150,15 @@ public class PageAdminResource {
         final Uni<Void> allowed = this.reviewService.requireMayPublish(this.identity, id);
         return allowed
                 .flatMap(_ -> this.pageService.publish(id))
-                .call(this.siteGenerator::generate)
-                .call(() -> this.reviewService.published(this.identity, id).flatMap(this.reviewMail::published));
+                .call(_ -> this.reviewService.published(this.identity, id).flatMap(this::generatedAndTold));
+    }
+
+    /**
+     * The website made anew, then the mail to who had handed the page in ({@code event}, null: nobody had). The review is over before: the page is
+     * published, also when the website cannot be made just now — it would wait for ever otherwise. The mail says "online", so it goes last.
+     */
+    private Uni<Void> generatedAndTold(final ReviewService.Event event) {
+        return this.siteGenerator.generate().chain(() -> this.reviewMail.published(event));
     }
 
     /** The changes since publishing dropped — the website stays as it is, so nothing is generated. */

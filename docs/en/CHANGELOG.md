@@ -35,6 +35,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Short faults: when the database does not answer for a moment, CaYu now says so. Until now it looked in some places as if a page or a form
   no longer existed, and a second version of the accessibility statement could come into being. When putting the website online for the
   first time, pages stayed drafts without a word. When the disk is full, the video is no longer said to be broken.
+- Four-eyes principle: when the website could not be generated after publishing, the page kept "waiting for approval" although it had been
+  approved. Now the approval is done. The "is online" mail is only sent when the page really is online.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.
 - Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.
