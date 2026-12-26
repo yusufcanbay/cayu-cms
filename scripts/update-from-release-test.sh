@@ -86,6 +86,15 @@ post() {
         "$URL/api/admin/site-templates/$1" || { cat "$work/answer.json" >&2; return 1; }
 }
 
+# The first form gets a webhook, which no template has: its address and key must survive the update too. An address on the internet nothing is sent to
+form_with_webhook() {
+    local form
+    form=$(curl -sf -H "Authorization: Bearer $(throwaway_token)" "$URL/api/admin/forms" | node -e "console.log(JSON.parse(require('fs').readFileSync(0, 'utf8'))[0].id)")
+    curl -sS --fail-with-body -o "$work/answer.json" -X PUT -H "Authorization: Bearer $(throwaway_token)" -H 'Content-Type: application/json' \
+        -d '{"webhookUrl": "https://93.184.215.14/update-test", "auth": {"kind": "token", "secret": "update-test"}}' "$URL/api/admin/forms/$form/delivery" \
+        || { cat "$work/answer.json" >&2; return 1; }
+}
+
 # which commit the installation finds as the newest one when it updates
 offer() {
     git -C "$origin" update-ref "refs/heads/main" "$1"
@@ -112,6 +121,7 @@ old_version_with() {
     throwaway_docker up
     post "$1/apply" "$BASICS"
     post launch '{}'
+    form_with_webhook
     take_stock "$work/$1.json"
 }
 

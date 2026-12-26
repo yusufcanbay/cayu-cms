@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process';
 const CONTAINER = process.env.E2E_CORE_CONTAINER ?? 'cayu-core-1';
 /** Only the recent part of the log: the mail of this test was just sent. */
 const RECENT = '10m';
+/** The most the log of that time may take up, 64 MB: with the test login on (DEBUG for OIDC) it is more than the 1 MB Node allows by default (ENOBUFS). */
+const MAX_LOG_BYTES = 64 * 1024 * 1024;
 /** Tries while the mail is on its way into the log, and the pause between them. */
 const TRIES = 20;
 const PAUSE_MS = 250;
@@ -15,7 +17,8 @@ const PAUSE_MS = 250;
 /** The path (with its secret) of the newest link to {@code path} in a mail to {@code address} — e.g. "/api/registration/confirm/…". */
 export async function linkInMail(address, path) {
     for (let tried = 0; tried < TRIES; tried++) {
-        const log = execFileSync('docker', ['logs', '--since', RECENT, CONTAINER], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        const log = execFileSync('docker', ['logs', '--since', RECENT, CONTAINER],
+            { encoding: 'utf8', maxBuffer: MAX_LOG_BYTES, stdio: ['ignore', 'pipe', 'pipe'] });
         const found = newestLink(log, address, path);
         if (found) {
             return found;
