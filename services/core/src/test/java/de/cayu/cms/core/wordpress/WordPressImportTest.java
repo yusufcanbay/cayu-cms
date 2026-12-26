@@ -14,6 +14,8 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.social.control.SocialService;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +30,9 @@ import static org.hamcrest.Matchers.is;
 @QuarkusTest
 class WordPressImportTest {
 
+    private static final String FOOTER = "/api/admin/footer";
+    /** The profile in the social menu of the export. */
+    private static final String IMPORTED_PROFILE = "https://www.instagram.com/verein";
     private static final String IMPORT = "/api/admin/import/wordpress";
 
     @BeforeEach
@@ -202,7 +207,7 @@ class WordPressImportTest {
             final List<Map<String, Object>> footerBefore = given().when().get("/api/admin/menus/FOOTER").then().extract().path("$");
             given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/MAIN").then().statusCode(200);
             given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/menus/FOOTER").then().statusCode(200);
-            given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+            TestSettings.remove(SocialService.KEY);
             final String export = """
                     <?xml version="1.0" encoding="UTF-8" ?>
                     <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="https://wordpress.org/export/1.2/">
@@ -259,8 +264,8 @@ class WordPressImportTest {
                         .body("[0].labels.de", is("Mitmachen Menü-Test")).body("[0].pageId", is(page.get("id")))
                         .body("[1].labels.de", is("Neues")).body("[1].level", is(1)).body("[1].pageId", is(post.get("id")));
                 given().when().get("/api/admin/menus/FOOTER").then().statusCode(200).body("[0].url", is("https://example.org/verband"));
-                given().when().get("/api/admin/social").then().statusCode(200).body("platform", is(List.of("instagram")))
-                        .body("url", is(List.of("https://www.instagram.com/verein")));
+                given().when().get(FOOTER).then().statusCode(200).body("footer.social.platform", is(List.of("instagram")))
+                        .body("footer.social.url", is(List.of(IMPORTED_PROFILE)));
 
                 // a second time: the menus have entries now and stay as they are
                 final JsonPath again = given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
@@ -271,12 +276,62 @@ class WordPressImportTest {
             } finally {
                 given().contentType(ContentType.JSON).body(mainBefore).when().put("/api/admin/menus/MAIN").then().statusCode(200);
                 given().contentType(ContentType.JSON).body(footerBefore).when().put("/api/admin/menus/FOOTER").then().statusCode(200);
-                given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+                TestSettings.remove(SocialService.KEY);
             }
     
         } finally {
             this.putAside();
         }
+    }
+
+    /**
+     * A footer draft without profiles (saved before the import) must not take the imported ones offline again when it is published — and profiles
+     * waiting in the draft are the website's already.
+     */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void theSocialMediaLinksReachTheDraftOfTheFooterToo() {
+        this.started();
+        try {
+            TestSettings.remove(SocialService.KEY);
+            TestSettings.put(FooterJson.DRAFT, """
+                    {"blocks": [], "legal": {}, "social": []}""");
+            assertThat(this.importedProfile().getInt("menus")).isEqualTo(1);
+            given().when().get(FOOTER).then().statusCode(200).body("footer.social.url", is(List.of(IMPORTED_PROFILE)));
+            assertThat(TestSettings.get(SocialService.KEY)).contains(IMPORTED_PROFILE);
+
+            // typed in the editor, not online yet: the website has profiles, the import leaves them alone
+            TestSettings.remove(SocialService.KEY);
+            TestSettings.put(FooterJson.DRAFT, """
+                    {"blocks": [], "legal": {}, "social": [{"platform": "instagram", "url": "https://www.instagram.com/entwurf"}]}""");
+            final JsonPath report = this.importedProfile();
+            assertThat(report.getInt("menus")).isZero();
+            assertThat(report.getList("warnings", Map.class)).contains(this.warning("socialHasEntries", Map.of()));
+            given().when().get(FOOTER).then().statusCode(200).body("footer.social.url", is(List.of("https://www.instagram.com/entwurf")));
+            assertThat(TestSettings.get(SocialService.KEY)).isNull();
+        } finally {
+            TestSettings.remove(FooterJson.DRAFT);
+            TestSettings.remove(SocialService.KEY);
+            this.putAside();
+        }
+    }
+
+    /** The report of an export with nothing but a social menu of one profile. */
+    private JsonPath importedProfile() {
+        final String export = """
+                <?xml version="1.0" encoding="UTF-8" ?>
+                <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:wp="https://wordpress.org/export/1.2/">
+                <channel>
+                  <link>https://verein-alt.example</link>
+                  <wp:base_blog_url>https://verein-alt.example</wp:base_blog_url>
+                  <item><title>Instagram</title><wp:post_id>44</wp:post_id><wp:menu_order>1</wp:menu_order><wp:status>publish</wp:status><wp:post_type>nav_menu_item</wp:post_type>
+                    <category domain="nav_menu" nicename="social"><![CDATA[Social]]></category>
+                    <wp:postmeta><wp:meta_key>_menu_item_type</wp:meta_key><wp:meta_value>custom</wp:meta_value></wp:postmeta>
+                    <wp:postmeta><wp:meta_key>_menu_item_url</wp:meta_key><wp:meta_value>%s</wp:meta_value></wp:postmeta></item>
+                </channel>
+                </rss>""".formatted(IMPORTED_PROFILE);
+        return given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
+                .when().post(IMPORT).then().statusCode(200).extract().jsonPath();
     }
 
     /** Outside a new version a WordPress website becomes an own template: the website stays as it is, its media too. */

@@ -476,7 +476,9 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   übernimmt `social` aus dem Entwurf in die Einstellung `social`. Eine nie gespeicherte Fußzeile entsteht beim Lesen aus
   dem Alten (`FooterBlocks.fromBefore`: frühere Design-Wahl, Fußzeilen-Menü, `footerText`, Social Media) — die Website
   sieht nach dem Update gleich aus. Die Design-Wahl `design.footer` und das Fußzeilen-Menü sind weg. Für Tests:
-  `GET/PUT /api/admin/footer/stored` liest und setzt Entwurf und Online-Stand unverändert zurück.
+  `GET/PUT /api/admin/footer/stored` liest und setzt Entwurf, Online-Stand und die Profile unverändert zurück. Die
+  Social-Media-Profile ändert nur die Fußzeile (kein eigener Endpunkt); ein WordPress-Import bringt sie nur, wenn weder
+  online noch im Entwurf welche stehen, und der Entwurf übernimmt sie.
 
 ### Medien (`media`)
 

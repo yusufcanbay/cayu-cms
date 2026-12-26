@@ -28,6 +28,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Nach einem Import richten Sie ihn neu ein. Ältere Export-Dateien lassen sich weiter einspielen. **Haben Sie einen Export weitergegeben?**
   Dann sehen Sie nach, ob in einer Webhook-Adresse ein Schlüssel stand, und tauschen Sie ihn aus.
 - Protokoll: Meldet die Verwaltung jemanden von einem Termin ab, steht das jetzt im Protokoll, mit dem Termin und ohne den Namen der Person.
+- Social Media: Bringt ein WordPress-Import Profile mit, übernimmt sie jetzt auch ein schon gespeicherter Entwurf der Fußzeile. Bisher
+  verschwanden sie wieder, sobald die Fußzeile veröffentlicht wurde. Stehen im Entwurf schon Profile, bleiben diese.
 - Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
   Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.
 - Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.

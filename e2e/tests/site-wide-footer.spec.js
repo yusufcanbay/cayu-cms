@@ -1,11 +1,11 @@
 /*
  * The footer of every page (ticket #45), edited in the editor beside any page: blocks added, typed in, arranged in columns or full rows, moved and
  * deleted; a draft until an admin publishes it — the social media links too; the legal pages always linked. It belongs to the whole website, so
- * these tests run alone (project site-wide) and put the footer back exactly as it was (draft and online), and the social media links.
+ * these tests run alone (project site-wide) and put the footer back exactly as it was (draft and online), with the social media links.
  */
 import { test, expect } from '@playwright/test';
-import { createPage, createUser, deletePage, deleteUser, hasAdminWhoCanSignIn, loadFooter, loadSocial, loadStoredFooter, restoreFooter, saveFooter,
-    saveSocial, uniqueSlug } from '../support/api.js';
+import { createPage, createUser, deletePage, deleteUser, hasAdminWhoCanSignIn, loadFooter, loadStoredFooter, restoreFooter, saveFooter,
+    uniqueSlug } from '../support/api.js';
 import { violations } from '../support/axe.js';
 import { signUpWithPassword } from '../support/signup.js';
 import { SITE } from '../support/test-site.js';
@@ -16,17 +16,14 @@ const PROFILE = 'https://www.instagram.com/e2e-praxis';
 const THREE_COLUMNS = '3';
 
 let stored;
-let social;
 let page;
 
 test.beforeEach(async () => {
     stored = await loadStoredFooter();
-    social = await loadSocial();
     page = await createPage(uniqueSlug('e2e-fusszeile'), 'E2E Fußzeile');
 });
 
 test.afterEach(async () => {
-    await saveSocial(social);
     await restoreFooter(stored);
     await deletePage(page.id);
 });
@@ -127,7 +124,7 @@ test('theFooterAndItsSocialMediaLinksGoOnlineOnlyWhenPublished', async ({ page: 
     const before = await footerOf(request, SITE.contact);
     expect(before).not.toContain('E2E Ärzteverband');
     expect(before).not.toContain(PROFILE);
-    expect(JSON.stringify(await loadSocial())).not.toContain(PROFILE);
+    expect(JSON.stringify((await loadStoredFooter()).social)).not.toContain(PROFILE);
 
     await browserPage.getByRole('button', { name: /Fußzeile veröffentlichen/ }).click();
     await expect(browserPage.getByText('Die Fußzeile ist jetzt auf allen Seiten online.')).toBeVisible();

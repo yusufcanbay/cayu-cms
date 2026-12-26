@@ -38,6 +38,7 @@ import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
+import de.cayu.cms.core.social.control.SocialService;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +79,9 @@ class SiteTemplateTest {
     private static final String PRACTICE_FONT = "source";
     /** A profile of the website on a social media platform (ticket #28) — any address of a known platform. */
     private static final String SOCIAL_PROFILE = "https://www.instagram.com/praxis-sonne";
+    /** The setting of the website with only that profile. */
+    private static final String SOCIAL_LINKS = """
+            {"list": [{"platform": "instagram", "url": "%s"}]}""".formatted(SOCIAL_PROFILE);
     /** A small photo for the footer — any size a picture can have. */
     private static final int FOOTER_PHOTO_WIDTH = 40;
     private static final int FOOTER_PHOTO_HEIGHT = 20;
@@ -463,8 +467,7 @@ class SiteTemplateTest {
         final String team = this.pageIdBySlug("team");
         final String photo = given().multiPart("file", "fuss-bild.png", TestImages.png(TestImages.redBlue(FOOTER_PHOTO_WIDTH, FOOTER_PHOTO_HEIGHT)))
                 .when().post("/api/admin/media").then().statusCode(201).extract().path("id");
-        given().contentType(ContentType.JSON).body(List.of(Map.of("platform", "instagram", "url", SOCIAL_PROFILE)))
-                .when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.put(SocialService.KEY, SOCIAL_LINKS);
         // the footer online: a text across, a link to a page, one to a page that is gone, one elsewhere, a photo — three columns
         TestSettings.put(FooterJson.PUBLISHED, """
                 {"blocks":[{"id":"t","type":"footer-text","data":{"text":{"de":"Für alle da"}},"options":{"span":"row","showName":false}},
@@ -496,10 +499,10 @@ class SiteTemplateTest {
         final String image = footer.getString("blocks[2].data.image");
         assertThat(image).isNotEqualTo(photo);
         given().when().get("/api/admin/media").then().body("id", hasItem(image));
-        given().when().get("/api/admin/social").then().body("url", hasItem(SOCIAL_PROFILE));
+        assertThat(TestSettings.get(SocialService.KEY)).contains(SOCIAL_PROFILE);
 
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
-        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.remove(SocialService.KEY);
         TestSettings.remove(FooterJson.DRAFT);
         TestSettings.remove(FooterJson.PUBLISHED);
         this.emptied();
@@ -703,8 +706,7 @@ class SiteTemplateTest {
         this.page("PAGE", "zweigpraxis", "Zweigpraxis", List.of(Map.of("type", "contact-box", "id", "z1", "data", Map.of("address", branch))));
         given().when().get("/api/admin/addresses").then().body("find { it.id == '" + branch + "' }.pages.size()", is(1));
         // the social media links go along with an own template (ticket #28) — not when it is passed on as a ZIP
-        given().contentType(ContentType.JSON).body(List.of(Map.of("platform", "instagram", "url", SOCIAL_PROFILE)))
-                .when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.put(SocialService.KEY, SOCIAL_LINKS);
 
         final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Zwei Standorte"))
                 .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
@@ -735,9 +737,9 @@ class SiteTemplateTest {
         this.emptied();
         final Map<String, String> other = Map.of("name", "Praxis Mond", "street", "Am Hang 9", "postalCode", "54321",
                 "city", "Anderswo", "phone", "040 987654", "email", "mond@example.org");
-        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.remove(SocialService.KEY);
         given().contentType(ContentType.JSON).body(other).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
-        given().when().get("/api/admin/social").then().statusCode(200).body("url", is(List.of(SOCIAL_PROFILE)));
+        assertThat(new JsonPath(TestSettings.get(SocialService.KEY)).getList("list.url")).isEqualTo(List.of(SOCIAL_PROFILE));
         final JsonPath addresses = new JsonPath(given().when().get("/api/admin/addresses").then().statusCode(200).extract().asString());
         assertThat(addresses.getList("name", String.class)).containsExactly("Praxis Mond", "Zweigpraxis Nord");
         assertThat(addresses.getString("[1].city")).isEqualTo("Anderswo");
@@ -746,7 +748,7 @@ class SiteTemplateTest {
         final String page = given().when().get("/api/admin/pages/" + addresses.getList("[1].pages", String.class).getFirst()).then().extract().asString();
         assertThat(page).contains(made);
 
-        given().contentType(ContentType.JSON).body(List.of()).when().put("/api/admin/social").then().statusCode(200);
+        TestSettings.remove(SocialService.KEY);
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         this.emptied();
     }

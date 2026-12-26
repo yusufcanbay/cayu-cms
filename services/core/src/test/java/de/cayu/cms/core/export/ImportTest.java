@@ -234,7 +234,7 @@ class ImportTest {
         given().when().get("/api/admin/page-templates").then().statusCode(200).body("name", hasItem("Leere Vorlage"));
         given().when().get("/api/admin/menus/MAIN").then().statusCode(200).body("[1].level", is(1)).body("[1].url", is("https://example.org"));
         given().when().get("/api/admin/pages/" + pageId + "/revisions").then().statusCode(200).body("size()", is(0));
-        given().when().get("/api/admin/social").then().statusCode(200).body("platform", contains("instagram", "mastodon"));
+        given().when().get("/api/admin/footer/stored").then().statusCode(200).body("social.platform", contains("instagram", "mastodon"));
     }
 
     @Test

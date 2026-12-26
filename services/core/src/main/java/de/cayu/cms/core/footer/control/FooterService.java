@@ -82,9 +82,12 @@ public class FooterService {
     /** Both footers as stored — null where there is none yet — and the social media links online (setting "social"). */
     private record Stored(JsonNode draft, JsonNode published, ArrayNode social) {
 
-        /** A draft saved that differs from the footer online — its social media links too. */
+        /**
+         * A draft saved that differs from the footer online — its social media links too: compared with the setting, which the website shows, not with
+         * the copy the published footer keeps of its draft.
+         */
         boolean changed() {
-            return this.draft != null && !withSocial(this.draft, this.social).equals(withSocial(this.published, this.social));
+            return this.draft != null && !withSocial(this.draft, this.social).equals(withSocial(withoutSocial(this.published), this.social));
         }
     }
 
@@ -130,23 +133,26 @@ public class FooterService {
                 .flatMap(blocks -> this.legalOf(legal).map(pages -> footerOf(blocks, pages, columns, tone, social)));
     }
 
-    /** Draft and online footer exactly as stored — null where none was saved (the website then shows the one made from its footer menu). */
+    /** Draft and online footer exactly as stored — null where none was saved (the website then shows the one made from its footer menu) — and the links online. */
     @WithSession
     public Uni<FooterStoredDto> storedAsIs() {
-        return this.stored().map(found -> new FooterStoredDto(found.draft(), found.published()));
+        return this.stored().map(found -> new FooterStoredDto(found.draft(), found.published(), found.social()));
     }
 
     /**
      * Puts draft and online footer back as {@link #storedAsIs()} gave them — e.g. after tests that change the footer of the whole website. Each is
-     * checked like a saved draft; null forgets it, so a website that never saved a footer shows the one made from its footer menu again.
+     * checked like a saved draft; null forgets it, so a website that never saved a footer shows the one made from its footer menu again. The social media
+     * links online are put back where they are given.
      */
     @WithTransaction
     public Uni<Void> restore(final FooterStoredDto stored) {
         if (stored == null) {
             throw ApiErrors.badRequest(INVALID);
         }
+        final ArrayNode social = socialOf(stored.social());
         final Uni<Void> published = this.putBack(FooterJson.PUBLISHED, stored.published());
         return published.chain(() -> this.putBack(FooterJson.DRAFT, stored.draft()))
+                .chain(() -> this.socialOnline(social))
                 .invoke(() -> Log.infof("footer put back: draft %s, online %s", stored.draft() != null, stored.published() != null));
     }
 
@@ -172,7 +178,7 @@ public class FooterService {
             final JsonNode draft = found.draft();
             return this.refuseWithoutLegal(draft.path(FooterJson.LEGAL))
                     .flatMap(_ -> this.upsert(FooterJson.PUBLISHED, draft))
-                    .call(_ -> this.publishSocial(draft))
+                    .call(_ -> this.socialOnline(draft.get(FooterJson.SOCIAL)))
                     .call(_ -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, FooterJson.PUBLISHED))
                     .invoke(() -> Log.infof("footer published: %d blocks", draft.path(BlockJson.BLOCKS).size()))
                     .map(_ -> new FooterDto(withSocial(draft, found.social()), false));
@@ -256,12 +262,37 @@ public class FooterService {
         return this.stored().map(Stored::changed);
     }
 
-    /** The social media links of the draft go online with it: the setting "social" is what the website shows. A draft without any keeps those. */
-    private Uni<List<SocialLinkDto>> publishSocial(final JsonNode draft) {
-        if (!draft.has(FooterJson.SOCIAL)) {
-            return Uni.createFrom().item(List.of());
+    /** These social media links are what the website shows (setting "social"); null — a draft without any of its own — keeps those online. */
+    private Uni<Void> socialOnline(final JsonNode social) {
+        if (social == null) {
+            return Uni.createFrom().voidItem();
         }
-        return this.socialService.replace(SocialLinks.read(draft.get(FooterJson.SOCIAL)));
+        return this.socialService.replace(SocialLinks.read(social)).replaceWithVoid();
+    }
+
+    /**
+     * Social media links from elsewhere (a WordPress import, like its menus), online at once — only where the website has none yet, neither online nor
+     * waiting in the draft: false then, nothing changed. A saved draft follows them, else publishing it would take them offline again.
+     */
+    @WithTransaction
+    public Uni<Boolean> takeSocialIfNone(final List<SocialLinkDto> links) {
+        final Uni<Stored> stored = this.stored();
+        return stored.flatMap(found -> {
+            final JsonNode shown = withSocial(found.draft(), found.social());
+            final boolean waiting = shown != null && !shown.path(FooterJson.SOCIAL).isEmpty();
+            if (waiting || !found.social().isEmpty()) {
+                return Uni.createFrom().item(false);
+            }
+            return this.socialService.replace(links).flatMap(_ -> this.draftFollows(found.draft())).replaceWith(true);
+        });
+    }
+
+    /** The draft without social media links of its own: it shows, and keeps when published, those online. */
+    private Uni<Void> draftFollows(final JsonNode draft) {
+        if (draft == null || !draft.has(FooterJson.SOCIAL)) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.upsert(FooterJson.DRAFT, withoutSocial(draft)).replaceWithVoid();
     }
 
     private Uni<Stored> stored() {
@@ -273,11 +304,11 @@ public class FooterService {
     }
 
     /**
-     * The social media links of a saved draft as they are stored — checked as in the settings (a known platform, a web address, at most
+     * The social media links of a saved draft as they are stored — checked (a known platform, a web address, at most
      * {@link SocialLinks#MAX_LINKS}); null when the draft brings none: it then keeps those online.
      */
     private static ArrayNode socialOf(final JsonNode given) {
-        if (given.isMissingNode() || given.isNull()) {
+        if (given == null || given.isMissingNode() || given.isNull()) {
             return null;
         }
         if (!given.isArray()) {
@@ -301,6 +332,16 @@ public class FooterService {
         final ObjectNode with = ((ObjectNode) footer).deepCopy();
         with.set(FooterJson.SOCIAL, online);
         return with;
+    }
+
+    /** The footer without social media links of its own (null stays null). */
+    private static JsonNode withoutSocial(final JsonNode footer) {
+        if (footer == null || !footer.has(FooterJson.SOCIAL)) {
+            return footer;
+        }
+        final ObjectNode without = ((ObjectNode) footer).deepCopy();
+        without.remove(FooterJson.SOCIAL);
+        return without;
     }
 
     /** The footer online — the one shown now put online as it is, if none was saved yet. */

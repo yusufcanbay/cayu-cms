@@ -144,6 +144,7 @@ class FooterAdminResourceTest {
     void theProfilesOfTheDraftTakeAtMostTwentyKnownWebAddresses() {
         this.saveSocial(Collections.nCopies(SocialLinks.MAX_LINKS, this.profile(PROFILE))).statusCode(200);
         this.saveSocial(Collections.nCopies(SocialLinks.MAX_LINKS + 1, this.profile(PROFILE))).statusCode(400).body("code", equalTo("social.tooMany"));
+        this.saveSocial(List.of(Map.of("platform", "myspace", "url", PROFILE))).statusCode(400).body("code", equalTo("social.unknownPlatform"));
         this.saveSocial(List.of(this.profile("javascript:alert(1)"))).statusCode(400).body("code", equalTo("social.badUrl"));
         this.saveSocial(List.of(Map.of("platform", "instagram", "url", PROFILE, "other", "x"))).statusCode(400).body("code", equalTo("footer.invalid"));
     }
@@ -169,6 +170,28 @@ class FooterAdminResourceTest {
         assertThat(TestSettings.get(SocialService.KEY)).contains(PROFILE);
         final String html = Files.readString(this.siteConfig.dir().toAbsolutePath().resolve("current/fuss-profil-impressum/index.html"));
         assertThat(html).contains("href=\"" + PROFILE + "\"");
+    }
+
+    @Test
+    void theDraftIsComparedWithTheProfilesTheWebsiteShows() {
+        final Map<String, Object> without = Map.of("blocks", List.of(), "legal", Map.of());
+        // a published footer keeps a copy of its draft's profiles; the website shows those of the setting, here none
+        TestSettings.put(FooterJson.PUBLISHED, """
+                {"blocks": [], "legal": {}, "social": [{"platform": "instagram", "url": "%s"}]}""".formatted(PROFILE));
+        given().contentType(ContentType.JSON).body(without).when().put(FOOTER).then().statusCode(200).body("changed", equalTo(false));
+        this.saveSocial(List.of(this.profile(PROFILE))).statusCode(200).body("changed", equalTo(true));
+    }
+
+    @Test
+    void theProfilesOnlineArePutBackWithTheFooterOnlyWhereTheyAreGiven() {
+        final String stored = FOOTER + "/stored";
+        given().contentType(ContentType.JSON).body(Map.of("social", List.of(this.profile(PROFILE)))).when().put(stored).then().statusCode(200)
+                .body("social[0].url", equalTo(PROFILE));
+        // not given: they stay
+        given().contentType(ContentType.JSON).body(Map.of()).when().put(stored).then().statusCode(200).body("social[0].url", equalTo(PROFILE));
+        given().contentType(ContentType.JSON).body(Map.of("social", List.of(this.profile("javascript:alert(1)")))).when().put(stored).then()
+                .statusCode(400).body("code", equalTo("social.badUrl"));
+        given().contentType(ContentType.JSON).body(Map.of("social", List.of())).when().put(stored).then().statusCode(200).body("social", hasSize(0));
     }
 
     @Test

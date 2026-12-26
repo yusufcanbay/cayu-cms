@@ -80,8 +80,6 @@ export const deleteAddress = (id) => call('DELETE', `/api/admin/addresses/${id}`
 
 export const saveAddress = (id, address) => call('PUT', `/api/admin/addresses/${id}`, address);
 
-export const loadSocial = () => call('GET', '/api/admin/social');
-
 /** The footer being edited (ticket #45): {footer, changed}. */
 export const loadFooter = () => call('GET', '/api/admin/footer');
 
@@ -91,13 +89,11 @@ export const saveFooter = (footer) => call('PUT', '/api/admin/footer', footer);
 /** Puts the footer draft online and rebuilds the website. */
 export const publishFooter = () => call('POST', '/api/admin/footer/publish');
 
-/** Draft and online footer exactly as stored ({draft, published}, null where never saved) — to put back after a test. */
+/** Draft and online footer exactly as stored ({draft, published, social}: null where never saved, social the profiles online) — to put back after a test. */
 export const loadStoredFooter = () => call('GET', '/api/admin/footer/stored');
 
 /** Puts back what loadStoredFooter gave, then the website is rebuilt. */
 export const restoreFooter = (stored) => call('PUT', '/api/admin/footer/stored', stored);
-
-export const saveSocial = (links) => call('PUT', '/api/admin/social', links);
 
 export const saveSite = (site) => call('PUT', '/api/admin/settings/site', site);
 

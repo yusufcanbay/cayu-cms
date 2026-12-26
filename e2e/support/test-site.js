@@ -7,7 +7,7 @@
  * design-state.js. Leftovers of a run that was cut off are removed before a new one is made.
  */
 import { createAddress, createForm, createPageWith, deleteAddress, deleteForm, deleteMedia, deletePage, loadAddresses, loadForms,
-    loadMediaList, loadPages, publishFooter, publishPage, saveAddress, saveFooter, saveHomePage, saveMenu, saveSocial, uploadMedia } from './api.js';
+    loadMediaList, loadPages, publishFooter, publishPage, saveAddress, saveFooter, saveHomePage, saveMenu, uploadMedia } from './api.js';
 import { png } from './images.js';
 import { phoneMp4, vtt } from './videos.js';
 
@@ -132,7 +132,6 @@ export async function createTestSite() {
     ]);
     await saveMenu('FOOTER', []);
     // the footer with columns (ticket #45): name and short text, contact and opening hours of the website, the legal pages — in every theme
-    await saveSocial([]);
     await saveFooter({ blocks: TEST_FOOTER(imprint, privacy), legal: { imprint, privacy }, social: [] });
     await publishFooter();
 }

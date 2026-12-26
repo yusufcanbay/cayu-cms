@@ -49,6 +49,7 @@ import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageTranslation;
 import de.cayu.cms.core.content.entity.PageType;
+import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
@@ -58,7 +59,6 @@ import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.publish.control.SiteTexts;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.social.boundary.SocialLinkDto;
-import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.wordpress.boundary.ImportReportDto;
 import de.cayu.cms.core.wordpress.boundary.ImportWarningDto;
 
@@ -111,7 +111,7 @@ public class WordPressImportService {
     MenuService menuService;
 
     @Inject
-    SocialService socialService;
+    FooterService footerService;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -419,7 +419,7 @@ public class WordPressImportService {
             if (links.isEmpty()) {
                 return Uni.createFrom().voidItem();
             }
-            final Uni<Boolean> taken = WordPressImportService.this.socialService.takeIfNone(links);
+            final Uni<Boolean> taken = WordPressImportService.this.footerService.takeSocialIfNone(links);
             return taken.invoke(done -> {
                 if (done) {
                     this.menus++;

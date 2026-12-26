@@ -28,6 +28,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   dates used to be in it. Of a webhook it only says that there was one: its address can hold a key. After an import you set it up again.
   Older export files can still be brought in. **Did you pass on an export?** Then check whether a webhook address held a key, and replace it.
 - Log: when the admin signs somebody off from a date, the log now says so, with the date and without the name of the person.
+- Social media: when a WordPress import brings profiles, a draft of the footer saved before now takes them over, too. Until now they
+  disappeared again as soon as the footer was published. If the draft has profiles already, those stay.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.
 - Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.

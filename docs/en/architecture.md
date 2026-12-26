@@ -476,7 +476,9 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
   `social` from the draft into the `social` setting. A footer never saved is built on reading from the old settings
   (`FooterBlocks.fromBefore`: former design choice, footer menu, `footerText`, social media) — the website looks the same
   after the update. The design choice `design.footer` and the footer menu are gone. For tests:
-  `GET/PUT /api/admin/footer/stored` reads and puts back draft and online state unchanged.
+  `GET/PUT /api/admin/footer/stored` reads and puts back draft, online state and the profiles unchanged. Only the footer
+  changes the social media profiles (no endpoint of their own); a WordPress import brings them only where there are none
+  yet, neither online nor in the draft, and the draft takes them over.
 
 ### Media (`media`)
 

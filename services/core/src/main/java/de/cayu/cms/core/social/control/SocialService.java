@@ -5,8 +5,6 @@ import java.util.List;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import io.quarkus.hibernate.reactive.panache.common.WithSession;
-import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
@@ -29,31 +27,10 @@ public class SocialService {
     @Inject
     AuditService auditService;
 
-    @WithSession
-    public Uni<List<SocialLinkDto>> findAll() {
-        final Uni<SiteSetting> stored = this.siteSettingRepository.findById(KEY);
-        return stored.map(SocialService::links);
-    }
-
-    /** The whole list replaced (its order is the footer's). */
-    @WithTransaction
-    public Uni<List<SocialLinkDto>> save(final List<SocialLinkDto> links) {
-        return this.replace(links);
-    }
-
-    /** The links saved only where the website has none yet (a WordPress import, like its menus) — false: it has some, nothing changed. */
-    @WithTransaction
-    public Uni<Boolean> takeIfNone(final List<SocialLinkDto> links) {
-        final Uni<SiteSetting> stored = this.siteSettingRepository.findById(KEY);
-        return stored.flatMap(setting -> {
-            if (!links(setting).isEmpty()) {
-                return Uni.createFrom().item(false);
-            }
-            return this.replace(links).replaceWith(true);
-        });
-    }
-
-    /** Like {@link #save}, in the caller's transaction — when a website is made from a template. */
+    /**
+     * The whole list replaced (its order is the footer's), in the caller's transaction: when the footer is published — admins edit the links only there —
+     * or a website is made from a template.
+     */
     public Uni<List<SocialLinkDto>> replace(final List<SocialLinkDto> links) {
         final List<SocialLinkDto> checked = SocialLinks.checked(links);
         return this.siteSettingRepository.upsert(KEY, SocialLinks.stored(checked))

@@ -24,8 +24,6 @@ public final class SocialLinks {
     public static final int MAX_LINKS = 20;
     /** Longest address of a profile. */
     public static final int MAX_URL = 500;
-    /** As long as a key of contracts/social.json may be. */
-    public static final int MAX_PLATFORM = 30;
 
     static final String LIST = "list";
     public static final String PLATFORM = "platform";
