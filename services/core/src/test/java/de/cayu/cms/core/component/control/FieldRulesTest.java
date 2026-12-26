@@ -46,6 +46,20 @@ class FieldRulesTest {
                 .isInstanceOf(BadRequestException.class);
     }
 
+    /** A width in steps of 5 from 20 to 70, as text beside an image has it. */
+    @Test
+    void numbersInStepsAreTakenTextIsRefused() throws Exception {
+        final ComponentSchema schema = this.schema("{\"width\": {\"kind\": \"number\", \"min\": 20, \"max\": 70, \"step\": 5}}");
+        for (final String allowed : List.of("20", "25", "70")) {
+            assertThat(this.validator.validateData("b1", schema, JSON.readTree("{\"width\": " + allowed + "}"), VIEWS))
+                    .hasToString("{\"width\":" + allowed + "}");
+        }
+        for (final String refused : List.of("15", "26", "75", "\"breit\"", "\"25\"", "true", "[25]", "{}")) {
+            assertThatThrownBy(() -> this.validator.validateData("b1", schema, JSON.readTree("{\"width\": " + refused + "}"), VIEWS))
+                    .as(refused).isInstanceOf(BadRequestException.class);
+        }
+    }
+
     @Test
     void requiredOnlyWhileItsFieldHasTheValue() throws Exception {
         final ComponentSchema schema = this.schema(FIELDS);

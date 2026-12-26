@@ -42,6 +42,8 @@ public final class SvgCleaner {
     public static final int MAX_BYTES = 1024 * 1024;
     /** Deepest nesting of elements: drawings have a handful of groups; thousands only serve to exhaust the parser. */
     static final int MAX_DEPTH = 50;
+    /** Largest width or height taken (units of the drawing): far beyond any real one, and well within a whole number of the database. */
+    static final int MAX_SIDE = 1_000_000;
 
     public static final String TOO_LARGE = "media.svg.tooLarge";
     static final String DOCTYPE = "media.svg.doctype";
@@ -82,10 +84,16 @@ public final class SvgCleaner {
     private static final Pattern LOCAL_REFERENCE = Pattern.compile("#[A-Za-z0-9_.:-]+");
     /** Every {@code url(…)} in a value, with what is inside. "url(#grad)" ✓ (group 1 = "#grad"), "url( 'https://x' )" ✓ (group 1 = "https://x") */
     private static final Pattern URL = Pattern.compile("url\\(\\s*['\"]?([^'\")]*)['\"]?\\s*\\)", Pattern.CASE_INSENSITIVE);
+    /**
+     * A number without a sign, with one point at most: "64" ✓, "64.5" ✓, ".5" ✓, "1.2.3" ✗, "." ✗. Read without going back (++, *+): a million
+     * digits take no longer than reading them once.
+     */
+    private static final String NUMBER = "(?:[0-9]++(?:\\.[0-9]*+)?+|\\.[0-9]++)";
     /** A size in the units of the drawing or pixels. "120" ✓, "64.5px" ✓, "50%" ✗, "10em" ✗ */
-    private static final Pattern PLAIN_SIZE = Pattern.compile("\\s*([0-9]*\\.?[0-9]+)\\s*(px)?\\s*");
-    /** The parts of a viewBox: four numbers apart by spaces or commas. "0 0 64 32" ✓, "0,0,64,32" ✓, "0 0 64" ✗ */
-    private static final Pattern VIEW_BOX_PARTS = Pattern.compile("\\s*(-?[0-9.]+)[\\s,]+(-?[0-9.]+)[\\s,]+([0-9.]+)[\\s,]+([0-9.]+)\\s*");
+    private static final Pattern PLAIN_SIZE = Pattern.compile("\\s*+(" + NUMBER + ")\\s*+(px)?+\\s*+");
+    /** The parts of a viewBox: four numbers apart by spaces or commas. "0 0 64 32" ✓, "0,0,64,32" ✓, "0 0 64" ✗, "0 0 1.2.3 4" ✗ */
+    private static final Pattern VIEW_BOX_PARTS = Pattern.compile("\\s*+(-?" + NUMBER + ")[\\s,]++(-?" + NUMBER + ")[\\s,]++(" + NUMBER + ")[\\s,]++("
+            + NUMBER + ")\\s*+");
 
     /** What in CSS could load or run something, or hide it behind escapes — such a style goes as a whole. */
     private static final List<String> UNSAFE_CSS = List.of("@import", "expression", "\\", "javascript:", "behavior", "-moz-binding", "</");
@@ -147,7 +155,7 @@ public final class SvgCleaner {
             final int boxHeight = 4;
             final double width = Double.parseDouble(box.group(boxWidth));
             final double height = Double.parseDouble(box.group(boxHeight));
-            if (width > 0 && height > 0) {
+            if (usable(width) && usable(height)) {
                 return new int[] {pixels(width), pixels(height)};
             }
         }
@@ -158,11 +166,16 @@ public final class SvgCleaner {
             final int number = 1;
             final double widthValue = Double.parseDouble(width.group(number));
             final double heightValue = Double.parseDouble(height.group(number));
-            if (widthValue > 0 && heightValue > 0) {
+            if (usable(widthValue) && usable(heightValue)) {
                 return new int[] {pixels(widthValue), pixels(heightValue)};
             }
         }
         throw ApiErrors.badRequest(NO_SIZE);
+    }
+
+    /** A side of a drawing: more than nothing, and not beyond the largest taken. */
+    private static boolean usable(final double side) {
+        return side > 0 && side <= MAX_SIDE;
     }
 
     private static int pixels(final double value) {

@@ -116,6 +116,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Warteliste: Kommt nach dem Nachrücken keine Mail an, weil der Mail-Server ausfällt, funktioniert der bisherige Link zum Abmelden weiter.
 - Formulare: Sehr lange Antworten (über 7.000 Zeichen) in Schriften wie Chinesisch oder Hindi kommen jetzt auch an. Bisher scheiterten sie, obwohl das Formular die
   Länge erlaubte.
+- WordPress-Import: Ein Prozentzeichen in der Adresse einer Seite („100%-bio“) oder ein leeres Datum bricht den Import nicht mehr ab.
+- Fehlerhafte Dateien und Eingaben werden mit einer verständlichen Meldung abgelehnt statt mit „Fehler auf dem Server“: Logos (SVG), Videos,
+  Website-Vorlagen und die Karte, wenn OpenStreetMap gerade keine brauchbare Antwort gibt.
 
 ## 0.3.0 — 23.12.2026
 

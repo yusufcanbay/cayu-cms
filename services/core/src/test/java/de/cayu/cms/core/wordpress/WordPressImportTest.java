@@ -155,6 +155,29 @@ class WordPressImportTest {
         }
     }
 
+    /** WordPress writes its addresses encoded ("%c3%bc"); a "%" that begins no sign is taken as it is — it ended the whole import. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void anAddressWithALonePercentSignDoesNotEndTheImport() {
+        this.started();
+        try {
+            final String export = """
+                    <?xml version="1.0" encoding="UTF-8" ?>
+                    <rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+                      <wp:base_site_url>http://localhost:8091</wp:base_site_url>
+                      <item><title>Alles Bio</title><wp:post_name>100%-bio</wp:post_name>
+                        <wp:post_id>31</wp:post_id><wp:status>publish</wp:status><wp:post_type>page</wp:post_type></item>
+                    </channel></rss>""";
+
+            given().multiPart("file", "export.xml", export.getBytes(StandardCharsets.UTF_8), "text/xml")
+                    .when().post(IMPORT).then().statusCode(200).body("pages", is(1));
+
+            assertThat(this.pageTitled("Alles Bio").toString()).contains("100-bio");
+        } finally {
+            this.putAside();
+        }
+    }
+
     @Test
     @TestSecurity(user = "test-admin", roles = "ADMIN")
     void otherFilesAreRefused() {

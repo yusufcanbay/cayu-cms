@@ -254,6 +254,18 @@ class ImportTest {
                 .body("definition.steps[0].fields[1].required", is(true));
     }
 
+    /** A setting that is null in the file (written by hand) is one not chosen. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void settingsThatAreNullAreNotChosen() throws IOException {
+        final byte[] export = this.changed(this.exported(""), content -> content.withObjectProperty("settings").putNull("homePage").putNull("signLanguage")
+                .putNull("customCss"));
+
+        this.imported(export).statusCode(200);
+
+        given().when().get("/api/admin/settings/home-page").then().statusCode(200).body("pageId", is((Object) null));
+    }
+
     @Test
     @TestSecurity(user = "test-admin", roles = "ADMIN")
     void somethingWrongChangesNothing() throws IOException {

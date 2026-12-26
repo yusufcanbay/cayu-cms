@@ -60,6 +60,14 @@ class AccessibilityAdminResourceTest {
     }
 
     @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void choosingTheSignLanguagePageNeedsABody() {
+        given().contentType(ContentType.JSON).when().put(CHECK + "/sign-language").then().statusCode(400);
+        // none chosen is a choice too
+        given().contentType(ContentType.JSON).body("{\"pageId\": null}").when().put(CHECK + "/sign-language").then().statusCode(200);
+    }
+
+    @Test
     @TestSecurity
     void onlyForPeopleSignedIn() {
         given().when().get(CHECK).then().statusCode(401);

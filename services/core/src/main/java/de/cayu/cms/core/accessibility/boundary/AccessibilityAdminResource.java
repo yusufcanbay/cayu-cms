@@ -115,7 +115,7 @@ public class AccessibilityAdminResource {
     @PUT
     @Path("/sign-language")
     @RolesAllowed(Role.ADMIN_NAME)
-    public Uni<SignLanguageDto> chooseSignLanguage(final SignLanguageDto chosen) {
+    public Uni<SignLanguageDto> chooseSignLanguage(@NotNull final SignLanguageDto chosen) {
         return this.signLanguageService.choose(chosen.pageId()).map(SignLanguageDto::new);
     }
 

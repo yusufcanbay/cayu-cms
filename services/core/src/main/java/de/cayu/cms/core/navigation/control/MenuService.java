@@ -109,6 +109,10 @@ public class MenuService {
         if (items.size() > maxItems) {
             throw ApiErrors.badRequest("menu.tooManyItems", Map.of(MAX, String.valueOf(maxItems)));
         }
+        // also for a menu that comes from a file: only a request of the admin is checked by the annotations of the DTO
+        if (items.stream().anyMatch(item -> item.level() < 0 || item.level() > MenuItemDto.DEEPEST)) {
+            throw ApiErrors.badRequest("menu.unknownLevel");
+        }
         final long mainEntries = items.stream().filter(item -> item.level() == 0).count();
         if (menu == Menu.MAIN && mainEntries > MAX_MAIN_ENTRIES) {
             throw ApiErrors.badRequest("menu.tooManyMainEntries", Map.of(MAX, String.valueOf(MAX_MAIN_ENTRIES)));

@@ -83,4 +83,16 @@ class Mp4MetadataTest {
 
         assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class).hasMessageContaining("truncated");
     }
+
+    /** The size of a box near the largest number there is: its end would lie before its start — refused, not an error of the server. */
+    @Test
+    void a64BitSizeBeyondTheFileIsRefused() throws IOException {
+        final byte[] largest = {0x7F, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF};
+        final byte[] broken = TestVideos.concat(TestVideos.box("ftyp", TestVideos.ascii("isom")),
+                new byte[]{0, 0, 0, 1}, TestVideos.ascii("moov"), largest, new byte[16]);
+        final Path file = this.dir.resolve("huge");
+        Files.write(file, broken);
+
+        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class).hasMessageContaining("invalid size");
+    }
 }

@@ -2211,6 +2211,7 @@ export default {
             languageNotEnabled: 'A label is in a language that is not switched on.',
             pageNotFound:       'A chosen page no longer exists.',
             subWithoutMain:     'A sub entry needs a main entry before it (main menu only).',
+            unknownLevel:       'A menu has three levels at most.',
             buttonOnlyMain:     'Only a main entry of the main menu can be a button.',
             unknownIcon:        'This icon does not exist.',
             tooManyItems:       'At most {{max}} entries in this menu.',

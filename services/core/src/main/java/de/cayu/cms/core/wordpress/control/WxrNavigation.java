@@ -54,10 +54,11 @@ final class WxrNavigation {
         final Set<String> names = new HashSet<>();
         for (final WxrExport.Item item : items) {
             if (NAVIGATION.equals(item.type()) && PUBLISHED.equals(item.status())) {
-                String name = item.title().isBlank() ? NAVIGATION : item.title();
+                final String title = item.title().isBlank() ? NAVIGATION : item.title();
+                String name = title;
                 // block themes often have several called "Navigation": each stays a menu of its own
                 for (int number = 2; !names.add(name); number++) {
-                    name = item.title() + " (" + number + ")";
+                    name = title + " (" + number + ")";
                 }
                 entries.addAll(navigation.of(name, item.content(), pages));
             }

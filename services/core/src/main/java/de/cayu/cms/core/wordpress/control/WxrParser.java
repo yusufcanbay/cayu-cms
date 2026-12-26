@@ -42,6 +42,9 @@ public final class WxrParser {
     private static final String CONTENT = "content";
     private static final String EXCERPT = "excerpt";
 
+    /** The day at the start of a date and time: "2024-03-01" (characters). */
+    private static final int DAY_LENGTH = 10;
+
     private WxrParser() {
     }
 
@@ -178,11 +181,12 @@ public final class WxrParser {
 
     /** {@code 2024-03-01 09:30:00} → the day; "0000-00-00 …" (never published) → null. */
     private static LocalDate date(final String text) {
-        if (text == null || text.length() < 10) {
+        final String written = text == null ? "" : text.strip();
+        if (written.length() < DAY_LENGTH) {
             return null;
         }
         try {
-            return LocalDate.parse(text.strip().substring(0, 10));
+            return LocalDate.parse(written.substring(0, DAY_LENGTH));
         } catch (final DateTimeParseException _) {
             // a broken date in the export: the post gets no date, like one never published
             return null;

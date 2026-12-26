@@ -58,7 +58,8 @@ public final class Mp4Metadata {
             } else if (size == 0) {
                 size = end - position;
             }
-            if (size < headerSize || position + size > end) {
+            // compared with what is left: a size near the largest number would turn "position + size" negative
+            if (size < headerSize || size > end - position) {
                 throw new IOException("box " + type + " has an invalid size");
             }
             if (METADATA.contains(type) || isXmp(channel, type, position + headerSize, position + size)) {

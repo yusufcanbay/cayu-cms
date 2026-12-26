@@ -65,6 +65,19 @@ class MenuShapeTest {
         assertThat(validator.validate(entry(MenuItemDto.DEEPEST + 1))).isNotEmpty();
     }
 
+    /** From a template the levels come unchecked by the annotations: one below the deepest, or above the first, is refused here too. */
+    @Test
+    void levelsOutsideTheMenuAreRefusedWhenSaving() {
+        final List<MenuItemDto> items = new ArrayList<>();
+        for (int level = 0; level <= MenuItemDto.DEEPEST; level++) {
+            items.add(entry(level));
+        }
+        MenuService.checkShape(Menu.MAIN, items);
+        items.add(entry(MenuItemDto.DEEPEST + 1));
+        assertThat(refusal(Menu.MAIN, items)).isEqualTo("menu.unknownLevel");
+        assertThat(refusal(Menu.MAIN, List.of(entry(-1)))).isEqualTo("menu.unknownLevel");
+    }
+
     private static String refusal(final Menu menu, final List<MenuItemDto> items) {
         final BadRequestException refused = catchThrowableOfType(BadRequestException.class, () -> MenuService.checkShape(menu, items));
         return ((ErrorDto) refused.getResponse().getEntity()).code();

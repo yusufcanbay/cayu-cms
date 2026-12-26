@@ -112,6 +112,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   persons read “fully booked” although everything was free, or waited on the waiting list for ever.
 - Waiting list: if no mail goes out after moving up because the mail server fails, the link to sign off you already have still works.
 - Forms: very long answers (over 7,000 characters) in scripts such as Chinese or Hindi now arrive, too. Until now they failed although the form allowed the length.
+- WordPress import: a percent sign in the address of a page ("100%-bio") or an empty date no longer ends the import.
+- Faulty files and input are refused with a message that explains it instead of "error on the server": logos (SVG), videos, website
+  templates, and the map when OpenStreetMap gives no usable answer.
 
 ## 0.3.0 — 2026-12-23
 

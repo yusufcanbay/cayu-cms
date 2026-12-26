@@ -34,6 +34,7 @@ import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.media.control.MediaConfig;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.publish.control.SiteClock;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.sitetemplate.control.TemplateFormat;
@@ -868,6 +869,13 @@ class SiteTemplateTest {
         final Map<String, byte[]> evil = new java.util.HashMap<>(entries);
         evil.put("site.json", evilMenu.getBytes(StandardCharsets.UTF_8));
         this.uploaded(this.zipped(evil)).statusCode(400).body("code", is("siteTemplate.badZip"));
+        // the menu: a level it does not have, a label longer than an entry may have — at the limit both are taken
+        final int deepest = MenuItemDto.DEEPEST;
+        this.uploaded(this.withMenuEntry(entries, deepest + 1, "Tief")).statusCode(400).body("code", is("siteTemplate.badZip"));
+        this.uploaded(this.withMenuEntry(entries, -1, "Hoch")).statusCode(400).body("code", is("siteTemplate.badZip"));
+        this.uploaded(this.withMenuEntry(entries, 0, "x".repeat(MenuItemDto.MAX_LABEL + 1))).statusCode(400).body("code", is("siteTemplate.badZip"));
+        final String longest = this.uploaded(this.withMenuEntry(entries, deepest, "x".repeat(MenuItemDto.MAX_LABEL))).statusCode(200).extract().path("key");
+        given().when().delete("/api/admin/site-templates/" + longest).then().statusCode(204);
         final Map<String, byte[]> notAPhoto = new java.util.HashMap<>(entries);
         notAPhoto.put("hero-sprechstunde.jpg", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
         this.uploaded(this.zipped(notAPhoto)).statusCode(400);
@@ -875,6 +883,16 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
         this.emptied();
+    }
+
+    /** The template with this level and label for the last entry of its main menu. */
+    private byte[] withMenuEntry(final Map<String, byte[]> entries, final int level, final String label) throws IOException {
+        final ObjectNode site = (ObjectNode) JSON.readTree(entries.get("site.json"));
+        final ArrayNode menu = (ArrayNode) site.path("menus").path("MAIN");
+        ((ObjectNode) menu.get(menu.size() - 1)).put("level", level).put("label", label);
+        final Map<String, byte[]> changed = new java.util.HashMap<>(entries);
+        changed.put("site.json", JSON.writeValueAsBytes(site));
+        return this.zipped(changed);
     }
 
     private io.restassured.response.ValidatableResponse uploaded(final byte[] zip) {

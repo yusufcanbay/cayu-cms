@@ -451,7 +451,8 @@ public class ImportPlan {
         final Map<String, JsonNode> kept = new LinkedHashMap<>();
         for (final String key : List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE)) {
             final JsonNode value = settings.path(key);
-            if (value.isMissingNode()) {
+            // left out, or null in a file written by hand: none chosen
+            if (value.isMissingNode() || value.isNull()) {
                 continue;
             }
             final HomePageDto page = this.read(value, HomePageDto.class);
@@ -495,9 +496,8 @@ public class ImportPlan {
             }
         }
         // own CSS for experts (ticket #20): checked like one saved in the admin — a file from CaYu always passes, a hand-made one may not
-        final JsonNode customCss = settings.path(CustomCss.KEY);
-        if (!customCss.isMissingNode()) {
-            kept.put(CustomCss.KEY, this.customCss(customCss));
+        if (settings.hasNonNull(CustomCss.KEY)) {
+            kept.put(CustomCss.KEY, this.customCss(settings.get(CustomCss.KEY)));
         } else if (formatVersion > ExportService.WITHOUT_CUSTOM_CSS) {
             // the website of the export had none: the own CSS of this one would change how the imported one looks — kept empty and off
             kept.put(CustomCss.KEY, this.customCssRules.stored(new CustomCssDto("", false)));

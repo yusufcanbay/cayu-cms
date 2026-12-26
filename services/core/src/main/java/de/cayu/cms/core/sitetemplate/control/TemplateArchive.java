@@ -47,6 +47,7 @@ import de.cayu.cms.core.content.control.BlockJson;
 import de.cayu.cms.core.form.control.FormDefinition;
 import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.media.control.MediaProcessor;
+import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.publish.control.SiteMessages;
 import de.cayu.cms.core.publish.control.SiteTexts;
@@ -373,13 +374,18 @@ public class TemplateArchive {
         }
     }
 
-    /** Every entry of a menu has a label and leads to a page of this template or a safe address. */
+    /** Every entry of a menu has a label that fits, a level there is, and leads to a page of this template or a safe address. */
     private void checkMenus(final ObjectNode template, final Set<String> pageKeys) {
         for (final Menu menu : Menu.values()) {
             for (final JsonNode entry : template.path(TemplateJson.MENUS).path(menu.name())) {
                 final boolean page = pageKeys.contains(entry.path(TemplateJson.PAGE).asString(""));
                 final String url = entry.path(TemplateJson.URL).asString(null);
-                if (entry.path(TemplateJson.LABEL).asString("").isBlank() || !page && !Urls.isSafe(url)) {
+                final String label = entry.path(TemplateJson.LABEL).asString("");
+                if (label.isBlank() || label.length() > MenuItemDto.MAX_LABEL || !page && !Urls.isSafe(url)) {
+                    throw ApiErrors.badRequest(BAD_ZIP);
+                }
+                final int level = entry.path(TemplateJson.LEVEL).asInt(0);
+                if (level < 0 || level > MenuItemDto.DEEPEST) {
                     throw ApiErrors.badRequest(BAD_ZIP);
                 }
             }

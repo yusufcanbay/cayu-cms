@@ -1,6 +1,7 @@
 package de.cayu.cms.core.media.control;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import jakarta.ws.rs.BadRequestException;
 
@@ -98,6 +99,28 @@ class SvgCleanerTest {
         assertThat(this.refused("<svg viewBox=\"0 0 9 9\"></svg>")).isEqualTo(SvgCleaner.NOT_SVG);
         assertThat(this.refused("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50%\" height=\"20\"></svg>")).isEqualTo(SvgCleaner.NO_SIZE);
         assertThat(this.refused("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>")).isEqualTo(SvgCleaner.NO_SIZE);
+    }
+
+    /** A viewBox that is none does not count — like one of no size: then width and height, else the file is refused (never an error of the server). */
+    @Test
+    void aViewBoxWithBrokenNumbersDoesNotCount() {
+        for (final String broken : List.of("0 0 1.2.3 4", "0 0 . 4", "0.0.0 0 9 9")) {
+            final String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"" + broken + "\"";
+            assertThat(this.refused(start + ">" + CLOSE)).isEqualTo(SvgCleaner.NO_SIZE);
+            assertThat(SvgCleaner.clean(this.bytes(start + " width=\"8\" height=\"4\">" + CLOSE)).width()).isEqualTo(FALLBACK_WIDTH);
+        }
+    }
+
+    @Test
+    void sidesUpToTheLimitAreTakenLargerOnesRefused() {
+        assertThat(SvgCleaner.clean(this.bytes(this.wide(String.valueOf(SvgCleaner.MAX_SIDE)))).width()).isEqualTo(SvgCleaner.MAX_SIDE);
+        assertThat(this.refused(this.wide(String.valueOf(SvgCleaner.MAX_SIDE + 1)))).isEqualTo(SvgCleaner.NO_SIZE);
+        // more digits than a whole number of the database holds: became 1 pixel before
+        assertThat(this.refused(this.wide("99999999999999999999"))).isEqualTo(SvgCleaner.NO_SIZE);
+    }
+
+    private String wide(final String width) {
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + width + " 4\">" + CLOSE;
     }
 
     @Test

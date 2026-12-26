@@ -1,5 +1,6 @@
 package de.cayu.cms.core.map.control;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -47,18 +48,32 @@ public class OsmClient {
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private long lastSearch;
 
-    /** Coordinates of the best match, empty if the address is unknown. */
+    /** Coordinates of the best match, empty if the address is unknown; an answer that is none (a page of a proxy) is an {@link IOException}. */
     public Optional<Coordinates> geocode(final String address, final String language) throws IOException {
         final HttpRequest request = this.request(this.searchUrl + URLEncoder.encode(address, StandardCharsets.UTF_8))
                 .header("Accept-Language", language)
                 .build();
-        final JsonNode results = this.objectMapper.readTree(this.search(request));
-        if (!results.isArray() || results.isEmpty()) {
-            return Optional.empty();
+        final byte[] answer = this.search(request);
+        try {
+            final JsonNode results = this.objectMapper.readTree(answer);
+            if (!results.isArray() || results.isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(place(results.get(0)));
+        } catch (final JacksonException | NumberFormatException exception) {
+            // without its message, which quotes the answer
+            throw new IOException("unreadable answer of the address search (" + exception.getClass().getSimpleName() + ")", exception);
         }
-        final JsonNode best = results.get(0);
-        return Optional.of(new Coordinates(Double.parseDouble(best.path("lat").asString()),
-                Double.parseDouble(best.path("lon").asString())));
+    }
+
+    private static Coordinates place(final JsonNode match) throws IOException {
+        final double lat = Double.parseDouble(match.path("lat").asString(""));
+        final double lon = Double.parseDouble(match.path("lon").asString(""));
+        final Coordinates place = new Coordinates(lat, lon);
+        if (!place.onEarth()) {
+            throw new IOException("the address search named a place that is not on earth");
+        }
+        return place;
     }
 
     /** One tile of the standard map: PNG, 256 × 256 pixels. */

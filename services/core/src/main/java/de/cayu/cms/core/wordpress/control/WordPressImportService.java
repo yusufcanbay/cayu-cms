@@ -456,7 +456,7 @@ public class WordPressImportService {
 
         /** WordPress' address (decoded, made safe), else from the title; a taken one gets -2, -3 … */
         private String freeSlug(final PageType type, final WxrExport.Item item) {
-            String base = slugify(URLDecoder.decode(item.slug().replace("+", "%2B"), StandardCharsets.UTF_8));
+            String base = slugify(decoded(item.slug()));
             if (base.isEmpty()) {
                 base = slugify(item.title());
             }
@@ -480,6 +480,17 @@ public class WordPressImportService {
             final Map<String, String> values = new LinkedHashMap<>(warning.values());
             values.put(ImportWarning.PAGE, title);
             this.warnings.add(new ImportWarningDto(warning.kind(), values));
+        }
+    }
+
+    /** WordPress' address as text: "%c3%bcber-uns" → "über-uns"; one with a "%" that begins no sign ("100%-bio") is taken as it is written. */
+    private static String decoded(final String slug) {
+        try {
+            // a "+" stands for itself here, not for a space
+            return URLDecoder.decode(slug.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (final IllegalArgumentException _) {
+            // not encoded: the address is made of the text itself
+            return slug;
         }
     }
 

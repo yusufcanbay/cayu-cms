@@ -167,12 +167,8 @@ public class ComponentValidator {
                 yield clean.isEmpty() ? null : StringNode.valueOf(clean);
             }
             case NUMBER -> {
-                final boolean offStep = field.step() != null
-                        && (value.asDouble() - (field.min() != null ? field.min() : 0)) % field.step() != 0;
-                if (!value.isNumber()
-                        || (field.min() != null && value.asDouble() < field.min())
-                        || (field.max() != null && value.asDouble() > field.max())
-                        || offStep) {
+                // first whether it is a number: text has no value to compare with
+                if (!value.isNumber() || !allowedNumber(field, value.asDouble())) {
                     throw this.invalid(blockId, path);
                 }
                 yield value;
@@ -200,6 +196,18 @@ public class ComponentValidator {
             case POSTS -> this.ids(blockId, path, value, MAX_POSTS);
             case CATEGORIES -> this.ids(blockId, path, value, EventDto.MAX_CATEGORIES);
         };
+    }
+
+    /** Within the limits of the field, and on one of its steps counted from the smallest value. */
+    private static boolean allowedNumber(final FieldSchema field, final double number) {
+        if (field.min() != null && number < field.min()) {
+            return false;
+        }
+        if (field.max() != null && number > field.max()) {
+            return false;
+        }
+        final int start = field.min() != null ? field.min() : 0;
+        return field.step() == null || (number - start) % field.step() == 0;
     }
 
     /** Ids chosen (posts, categories of dates), each once, at most {@code max} — which of them still exist is decided when rendering. */

@@ -2211,6 +2211,7 @@ export default {
             languageNotEnabled: 'Eine Beschriftung ist in einer Sprache, die nicht eingeschaltet ist.',
             pageNotFound:       'Eine gewählte Seite gibt es nicht mehr.',
             subWithoutMain:     'Ein Unterpunkt braucht einen Hauptpunkt davor (nur im Hauptmenü).',
+            unknownLevel:       'Ein Menü hat höchstens drei Ebenen.',
             buttonOnlyMain:     'Als Knopf geht nur ein Hauptpunkt des Hauptmenüs.',
             unknownIcon:        'Dieses Symbol gibt es nicht.',
             tooManyItems:       'Höchstens {{max}} Einträge in diesem Menü.',

@@ -81,4 +81,20 @@ class WxrParserTest {
         assertThatThrownBy(() -> WxrParser.parse(new ByteArrayInputStream("kein xml".getBytes(StandardCharsets.UTF_8))))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    /** A date of spaces, or one too short once they are gone, is no date — the import goes on. */
+    @Test
+    void aDateOfSpacesIsNoDate() {
+        assertThat(this.dateOf("                   ")).isNull();
+        assertThat(this.dateOf("   2024-03   ")).isNull();
+        assertThat(this.dateOf("  2024-03-01 09:30:00")).isEqualTo(LocalDate.of(2024, 3, 1));
+        assertThat(this.dateOf("2024-03-01")).isEqualTo(LocalDate.of(2024, 3, 1));
+    }
+
+    private LocalDate dateOf(final String written) {
+        final String export = "<rss xmlns:wp=\"http://wordpress.org/export/1.2/\"><channel><wp:base_site_url>https://example.org</wp:base_site_url>"
+                + "<item><title>T</title><wp:post_date>" + written
+                + "</wp:post_date></item></channel></rss>";
+        return WxrParser.parse(new ByteArrayInputStream(export.getBytes(StandardCharsets.UTF_8))).items().getFirst().date();
+    }
 }

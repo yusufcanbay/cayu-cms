@@ -30,6 +30,8 @@ class OsmClientTest {
     private final List<Map<String, String>> requests = new CopyOnWriteArrayList<>();
     private HttpServer server;
     private OsmClient client;
+    /** What the server answers for an address in Berlin. */
+    private String found = "[{\"lat\": \"52.5163\", \"lon\": \"13.3777\"}]";
 
     @BeforeEach
     void start() throws IOException {
@@ -89,12 +91,28 @@ class OsmClientTest {
         assertThatThrownBy(() -> this.client.tile(16, 1, 2)).isInstanceOf(IOException.class).hasMessageContaining("HTTP 503");
     }
 
+    /** An answer that is no place (a page of a proxy, a changed service): the server is not usable — an IOException, answered with "try later". */
+    @Test
+    void anAnswerThatIsNoPlaceIsAnError() {
+        for (final String unusable : List.of("<html>Wartung</html>", "[{\"lat\": \"breit\", \"lon\": \"13.4\"}]", "[{}]",
+                "[{\"lat\": \"NaN\", \"lon\": \"13.4\"}]", "[{\"lat\": \"90.1\", \"lon\": \"13.4\"}]", "[{\"lat\": \"52.5\", \"lon\": \"180.1\"}]")) {
+            this.found = unusable;
+            assertThatThrownBy(() -> this.client.geocode("Berlin", "de")).as(unusable).isInstanceOf(IOException.class);
+        }
+    }
+
+    @Test
+    void placesUpToTheEdgeOfTheEarthAreTaken() throws IOException {
+        this.found = "[{\"lat\": \"-90\", \"lon\": \"180\"}]";
+        assertThat(this.client.geocode("Berlin", "de")).contains(new Coordinates(-90, 180));
+    }
+
     private void search(final HttpExchange exchange) throws IOException {
         final String query = exchange.getRequestURI().getRawQuery();
         this.requests.add(Map.of("query", query,
                 "agent", String.valueOf(exchange.getRequestHeaders().getFirst("User-Agent")),
                 "language", String.valueOf(exchange.getRequestHeaders().getFirst("Accept-Language"))));
-        final String body = query.contains("Berlin") ? "[{\"lat\": \"52.5163\", \"lon\": \"13.3777\"}]" : "[]";
+        final String body = query.contains("Berlin") ? this.found : "[]";
         this.answer(exchange, 200, body.getBytes(StandardCharsets.UTF_8));
     }
 

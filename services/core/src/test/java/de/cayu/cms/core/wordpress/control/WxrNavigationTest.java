@@ -61,4 +61,12 @@ class WxrNavigationTest {
         assertThat(menus.menus().get(Menu.MAIN)).extracting(item -> item.labels().get("de") + " " + item.level())
                 .containsExactly("Vorlagen 0", "Weekly & Flexi 1");
     }
+
+    @Test
+    void menusWithoutATitleGetANameEach() {
+        final String link = "<!-- wp:navigation-link {\"label\":\"Verband\",\"url\":\"https://example.org\",\"kind\":\"custom\"} /-->";
+        final List<WxrExport.Item> items = List.of(item(100, "wp_navigation", "publish", "", link), item(101, "wp_navigation", "publish", "", link));
+
+        assertThat(WxrNavigation.entries(items)).extracting(entry -> entry.menuEntry().menu()).containsExactly("wp_navigation", "wp_navigation (2)");
+    }
 }
