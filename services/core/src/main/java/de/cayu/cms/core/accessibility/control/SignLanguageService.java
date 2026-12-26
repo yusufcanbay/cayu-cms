@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
 
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
@@ -62,7 +63,7 @@ public class SignLanguageService {
             if (id == null) {
                 return Uni.createFrom().nullItem();
             }
-            final Uni<PageDto> page = this.pageService.findById(id).onFailure().recoverWithNull();
+            final Uni<PageDto> page = this.pageService.findById(id).onFailure(NotFoundException.class).recoverWithNull();
             return page.map(existing -> existing == null ? null : existing.id());
         });
     }

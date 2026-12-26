@@ -275,6 +275,24 @@ class ArchitectureTest {
     }
 
     /**
+     * A failure in a {@code Uni} chain is not swallowed in silence either: replaced by a value only by its kind ({@code onFailure(NotFoundException.class)}), else it
+     * is logged, handed on or explained in a comment. A database that fails for a moment would otherwise look like "is not there".
+     */
+    @Test
+    void everyFailureOfAChainIsNamedLoggedOrExplained() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().toList();
+            for (int i = 0; i < lines.size(); i++) {
+                if (RECOVERED_FROM_ANYTHING.matcher(lines.get(i)).find() && !recoveryHandled(lines, i)) {
+                    found.add(SOURCES.relativize(file) + ":" + (i + 1));
+                }
+            }
+        }
+        assertThat(found).as("onFailure().recoverWith… without a kind, a log or a comment why").isEmpty();
+    }
+
+    /**
      * A ternary ({@code a ? b : c}) only with one plain condition — nested or with {@code &&}/{@code ||} it becomes if/else or a switch, it reads badly
      * otherwise. {@code x == null ? "" : x} ✓, {@code a ? b : c ? d : e} ✗, {@code a != null && a.ok() ? a : null} ✗.
      */
@@ -451,6 +469,31 @@ class ArchitectureTest {
             depth += count(line, '{') - count(line, '}');
             if (line.contains("Log.") || line.contains("throw ") || line.strip().startsWith("//")) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /** Every failure replaced: {@code .onFailure().recoverWithNull()} ✓, {@code .onFailure(NotFoundException.class).recoverWithNull()} ✗. */
+    private static final java.util.regex.Pattern RECOVERED_FROM_ANYTHING = java.util.regex.Pattern.compile("\\.onFailure\\(\\)\\.recoverWith");
+    /** The failure logged, explained, or given to a method that deals with it: {@code this::failed} ✓, {@code reason(failure)} ✓, {@code _ -> null} ✗. */
+    private static final java.util.regex.Pattern FAILURE_USED = java.util.regex.Pattern.compile("Log\\.|^\\s*//|this::|\\b(failure|error)\\)");
+
+    /** The recovery in line {@code start} (up to its closing bracket), or the line before it ({@code .onFailure().invoke(… Log …)}), deals with the failure. */
+    private static boolean recoveryHandled(final List<String> lines, final int start) {
+        if (start > 0 && FAILURE_USED.matcher(lines.get(start - 1)).find()) {
+            return true;
+        }
+        int depth = 0;
+        for (int i = start; i < lines.size(); i++) {
+            // the first line may close a step before: "}).onFailure().recoverWithItem(failure -> {" opens one block
+            final String line = i == start ? lines.get(i).substring(lines.get(i).indexOf(".onFailure()")) : lines.get(i);
+            if (FAILURE_USED.matcher(line).find()) {
+                return true;
+            }
+            depth += count(line, '{') - count(line, '}');
+            if (depth <= 0) {
+                return false;
             }
         }
         return false;

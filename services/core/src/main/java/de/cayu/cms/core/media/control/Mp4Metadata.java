@@ -16,7 +16,7 @@ import java.util.Set;
  * zeroed content. Nothing moves, so all offsets inside the file stay valid and the video plays as before.
  *
  * <p>Looks at the top level, inside {@code moov} and inside each {@code trak}. A broken box structure is rejected
- * ({@link IOException}).</p>
+ * ({@link BrokenVideo}).</p>
  */
 public final class Mp4Metadata {
 
@@ -28,6 +28,13 @@ public final class Mp4Metadata {
     private static final String UUID_BOX = "uuid";
     /** The kind of an XMP box (Adobe XMP Specification Part 3): device, software, often the place too. */
     private static final byte[] XMP = HexFormat.of().parseHex("be7acfcb97a942e89c71999491e3afac");
+
+    /** The boxes of the file make no sense — unlike an {@link IOException} of the disk, that is the fault of the file. */
+    public static final class BrokenVideo extends IOException {
+        BrokenVideo(final String box, final String problem) {
+            super("box " + box + " " + problem);
+        }
+    }
 
     private Mp4Metadata() {
     }
@@ -51,7 +58,7 @@ public final class Mp4Metadata {
             int headerSize = 8;
             if (size == 1) {
                 if (header.limit() < 16) {
-                    throw new IOException("box " + type + " truncated");
+                    throw new BrokenVideo(type, "truncated");
                 }
                 size = header.getLong(8);
                 headerSize = 16;
@@ -60,7 +67,7 @@ public final class Mp4Metadata {
             }
             // compared with what is left: a size near the largest number would turn "position + size" negative
             if (size < headerSize || size > end - position) {
-                throw new IOException("box " + type + " has an invalid size");
+                throw new BrokenVideo(type, "has an invalid size");
             }
             if (METADATA.contains(type) || isXmp(channel, type, position + headerSize, position + size)) {
                 channel.write(ByteBuffer.wrap(FREE), position + 4);

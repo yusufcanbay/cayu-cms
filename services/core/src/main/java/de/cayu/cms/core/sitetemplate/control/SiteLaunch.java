@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.NotFoundException;
 
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -97,11 +99,14 @@ public class SiteLaunch {
         });
     }
 
-    /** Puts every complete page online; one that still misses something stays a draft. */
+    /**
+     * Puts every complete page online; one that still misses something stays a draft. The reminder goes last: fails the launch before (the database does
+     * not answer), it is still there and going online can be tried again.
+     */
     public Uni<Integer> launch() {
-        return this.launched()
-                .chain(this::pageIds)
+        return this.pageIds()
                 .flatMap(this::publishComplete)
+                .call(this::launched)
                 .invoke(published -> Log.infof("website launched: %d pages online", published));
     }
 
@@ -140,7 +145,7 @@ public class SiteLaunch {
     private Uni<LegalPage> legalPage(final UUID id, final String language) {
         final Uni<PageDto> page = this.pageService.findById(id);
         return page.map(found -> new LegalPage(id, this.title(found, language), found.complete(language)))
-                .onFailure().recoverWithItem(new LegalPage(null, "", false));
+                .onFailure(NotFoundException.class).recoverWithItem(new LegalPage(null, "", false));
     }
 
     /** The title in the language, empty without a text in it. */
@@ -149,11 +154,14 @@ public class SiteLaunch {
         return translation == null ? "" : translation.title();
     }
 
-    /** One after another; a page that still misses something stays a draft. */
+    /** One after another; a page that still misses something (publishing it is refused) stays a draft. Any other failure ends the launch. */
     private Uni<Integer> publishComplete(final List<UUID> pages) {
         return Multi.createFrom().iterable(pages)
                 .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id).map(_ -> 1)
-                        .onFailure().recoverWithItem(0))
+                        .onFailure(ClientErrorException.class).recoverWithItem(() -> {
+                            Log.infof("website launched: page %s stays a draft", id);
+                            return 0;
+                        }))
                 .collect().with(Collectors.summingInt(Integer::intValue));
     }
 

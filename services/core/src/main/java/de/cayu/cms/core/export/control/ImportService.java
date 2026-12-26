@@ -194,7 +194,11 @@ public class ImportService {
     /** The media made for an import that failed later — the website stays as it was. */
     private Uni<Void> mediaRemoved(final List<UUID> made) {
         return Multi.createFrom().iterable(made)
-                .onItem().transformToUniAndConcatenate(id -> this.mediaService.delete(id).onFailure().recoverWithNull())
+                .onItem().transformToUniAndConcatenate(id -> this.mediaService.delete(id).onFailure().recoverWithItem(failure -> {
+                    // the import failed already, for a reason the admin is told: this one must not take its place
+                    Log.warnf(failure, "medium %s of the failed import stays in the media", id);
+                    return null;
+                }))
                 .collect().last().replaceWithVoid();
     }
 

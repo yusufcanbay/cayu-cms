@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Small MP4/WebM files built in memory — just the box structure, enough for type detection and metadata removal.
  */
-final class TestVideos {
+public final class TestVideos {
 
     /** Place of recording as phones store it (ISO 6709). */
     static final String LOCATION = "+52.5200+013.4050/";
@@ -16,7 +16,7 @@ final class TestVideos {
     }
 
     /** ftyp + moov (mvhd, udta with location, trak with udta) + top-level meta + mdat. */
-    static byte[] phoneMp4(final String brand) {
+    public static byte[] phoneMp4(final String brand) {
         final byte[] udta = box("udta", box("©xyz", ascii(LOCATION)));
         final byte[] trak = box("trak", box("tkhd", new byte[20]), box("udta", box("name", ascii("iPhone 17 Pro"))));
         return concat(

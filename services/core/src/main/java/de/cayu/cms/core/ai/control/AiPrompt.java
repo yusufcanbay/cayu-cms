@@ -54,7 +54,8 @@ public final class AiPrompt {
         final JsonNode found;
         try {
             found = objectMapper.readTree(answer.substring(start, end + 1));
-        } catch (final JacksonException exception) {
+        } catch (final JacksonException _) {
+            // without its message: that quotes the answer, and with it the page
             throw new Unreadable("answer is no valid JSON");
         }
         if (!found.path(HINTS).isArray()) {

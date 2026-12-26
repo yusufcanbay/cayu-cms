@@ -55,7 +55,7 @@ class Mp4MetadataTest {
         final Path file = this.dir.resolve("broken");
         Files.write(file, broken);
 
-        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(Mp4Metadata.BrokenVideo.class);
     }
 
     @Test
@@ -81,7 +81,7 @@ class Mp4MetadataTest {
         final Path file = this.dir.resolve("cut");
         Files.write(file, broken);
 
-        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class).hasMessageContaining("truncated");
+        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(Mp4Metadata.BrokenVideo.class).hasMessageContaining("truncated");
     }
 
     /** The size of a box near the largest number there is: its end would lie before its start — refused, not an error of the server. */
@@ -93,6 +93,6 @@ class Mp4MetadataTest {
         final Path file = this.dir.resolve("huge");
         Files.write(file, broken);
 
-        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(IOException.class).hasMessageContaining("invalid size");
+        assertThatThrownBy(() -> Mp4Metadata.scrub(file)).isInstanceOf(Mp4Metadata.BrokenVideo.class).hasMessageContaining("invalid size");
     }
 }

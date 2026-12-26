@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.WebApplicationException;
 
 import org.jsoup.Jsoup;
@@ -344,7 +345,11 @@ public class WordPressImportService {
                                     this.made.add(created.id());
                                     this.media.put(url, created.id().toString());
                                 })
-                                .onFailure().recoverWithItem(_ -> {
+                                .onFailure().recoverWithItem(failure -> {
+                                    // refused (no picture CaYu takes): common, the report says so. Anything else is a fault here, not of the old website.
+                                    if (!(failure instanceof ClientErrorException)) {
+                                        Log.warnf(failure, "WordPress import: an image could not be stored");
+                                    }
                                     this.media.put(url, null);
                                     return null;
                                 })

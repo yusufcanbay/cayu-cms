@@ -144,7 +144,9 @@ CaYuCms/
   Log- und Exception-Meldungen. Prüft `ArchitectureTest`
 - Keine Exception still schlucken: der `catch` loggt, wirft weiter oder sagt in einem Kommentar, warum keins von
   beiden nötig ist („kein Datum: die Antwort ist ungültig“). Nie Geheimnisse loggen — auch nicht über die Meldung
-  einer Exception, die den gelesenen Wert zitieren kann. Prüft `ArchitectureTest`
+  einer Exception, die den gelesenen Wert zitieren kann. Ebenso in einer `Uni`-Kette: durch einen Wert ersetzt nur mit
+  der Art des Fehlers (`.onFailure(NotFoundException.class).recoverWithNull()`), sonst mit Log oder Kommentar — eine kurz
+  gestörte Datenbank ist kein „gibt es nicht“. Prüft `ArchitectureTest`
 - Jackson 3 (seit Quarkus 4), ohne Kompatibilitätsmodus (kein `builderWithJackson2Defaults`, kein
   `fail-on-null-for-primitives=false`): ein Record, der aus JSON gelesen wird (Request, Datei, Vorlage), hat `Boolean`/`Integer`
   statt `boolean`/`int`, im kompakten Konstruktor auf `false`/`0` gesetzt, wenn es fehlt. Anleitung mit allen Fehlerbildern:

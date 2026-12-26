@@ -84,7 +84,10 @@ public class AiCheckService {
         return photos
                 .flatMap(sent -> this.aiService.ask(settings, new AiRequest(system, content.text(), sent)))
                 .map(answer -> AiPrompt.hints(answer, content.blockIds(), this.objectMapper))
-                .onFailure(AiPrompt.Unreadable.class).transform(_ -> new AiFailure("ai.answerInvalid", null))
+                .onFailure(AiPrompt.Unreadable.class).transform(unreadable -> {
+                    Log.warnf("ai check of page %s (%s) by %s: %s", pageId, view, settings.provider(), unreadable.getMessage());
+                    return new AiFailure("ai.answerInvalid", null);
+                })
                 .invoke(hints -> Log.infof("ai check of page %s (%s) by %s: %d hints", pageId, view, settings.provider(), hints.size()))
                 .map(hints -> new AiCheckDto(hints, settings.provider(), settings.model()));
     }

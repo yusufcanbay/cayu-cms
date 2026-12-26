@@ -10,6 +10,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import jakarta.ws.rs.BadRequestException;
+
+import io.quarkus.logging.Log;
+
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Resources;
 import de.cayu.cms.core.common.TextRules;
@@ -133,11 +137,15 @@ public final class CustomPalette {
 
     /** Whether stored palettes are still fine (else the design falls back to a preset colour). */
     public static boolean isValid(final JsonNode palettes) {
+        // no own colour: nothing is wrong
+        if (palettes == null || palettes.isNull()) {
+            return false;
+        }
         try {
             validate(palettes);
             return true;
-        } catch (final RuntimeException _) {
-            // what validate refuses (with its reason for the admin when saving) — here only: not usable, the design takes a preset colour
+        } catch (final BadRequestException _) {
+            Log.warnf("the own colour of the website is not usable (stored palettes incomplete or with too little contrast): a preset colour is shown");
             return false;
         }
     }

@@ -155,8 +155,11 @@ public class MediaService {
         try {
             final int emptied = Mp4Metadata.scrub(stored);
             Log.debugf("medium %s: %d metadata boxes emptied", id, emptied);
-        } catch (final IOException _) {
+        } catch (final Mp4Metadata.BrokenVideo _) {
             throw ApiErrors.badRequest(MediaProcessor.UNREADABLE);
+        } catch (final IOException exception) {
+            // the disk (full, gone): nothing is wrong with the video
+            throw new UncheckedIOException(exception);
         }
     }
 

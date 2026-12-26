@@ -32,6 +32,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   verschwanden sie wieder, sobald die Fußzeile veröffentlicht wurde. Stehen im Entwurf schon Profile, bleiben diese.
 - Formulare: Haben zwei Personen dasselbe Formular offen, überschreibt die zweite nicht mehr unbemerkt die Änderungen der ersten. Beim
   Speichern sagt CaYu, dass das Formular inzwischen geändert wurde. Bei Seiten war das schon so.
+- Kurze Störungen: Antwortet die Datenbank einen Moment nicht, sagt CaYu das jetzt. Bisher sah es an einigen Stellen so aus, als gäbe es
+  eine Seite oder ein Formular nicht mehr, und bei der Erklärung zur Barrierefreiheit konnte eine zweite Fassung entstehen. Beim ersten
+  „Website online stellen“ blieben Seiten dann ohne Hinweis Entwurf. Ist der Speicherplatz voll, heißt es nicht mehr, das Video sei kaputt.
 - Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
   Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.
 - Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.

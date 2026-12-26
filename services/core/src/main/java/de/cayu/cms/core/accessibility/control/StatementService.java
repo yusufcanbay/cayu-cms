@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
 
 import org.jsoup.nodes.Entities;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
@@ -400,7 +401,7 @@ public class StatementService {
             return Uni.createFrom().item(storedForm);
         }
         final Uni<FormDto> existing = storedForm == null ? Uni.createFrom().nullItem()
-                : this.formService.findById(storedForm).onFailure().recoverWithNull();
+                : this.formService.findById(storedForm).onFailure(NotFoundException.class).recoverWithNull();
         return existing.flatMap(form -> {
             if (form != null) {
                 final FormSaveDto same = new FormSaveDto(form.name(), email.strip(), form.definition(), form.version());
@@ -430,7 +431,7 @@ public class StatementService {
         if (pageId == null) {
             return Uni.createFrom().nullItem();
         }
-        return this.pageService.findById(pageId).onFailure().recoverWithNull();
+        return this.pageService.findById(pageId).onFailure(NotFoundException.class).recoverWithNull();
     }
 
     /** A new draft page, or the one made before with its new content (its former state stays as a version). */

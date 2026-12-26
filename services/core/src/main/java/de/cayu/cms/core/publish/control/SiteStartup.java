@@ -78,6 +78,7 @@ public class SiteStartup {
                     this.builtFor = before;
                     Log.warnf("website could not be generated for the new day, tried again in a minute: %s", exception.getMessage());
                 })
+                // logged above; the next minute tries again
                 .onFailure().recoverWithNull();
     }
 }
