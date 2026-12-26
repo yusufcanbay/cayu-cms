@@ -34,8 +34,12 @@ final class AtomFeed {
     private AtomFeed() {
     }
 
-    /** The feed of {@code posts} (newest first, as the website lists them); null without a post — no empty feed. */
-    static String of(final List<SiteModel.PostLink> posts, final Feed feed, final String author) {
+    /**
+     * The feed of {@code listed} (newest first, as the website lists them); null without a post — no empty feed. A post without a day (only from a
+     * file made by hand) stays out: an entry needs its time (RFC 4287 section 4.1.2).
+     */
+    static String of(final List<SiteModel.PostLink> listed, final Feed feed, final String author) {
+        final List<SiteModel.PostLink> posts = listed.stream().filter(post -> post.date() != null).toList();
         if (posts.isEmpty()) {
             return null;
         }

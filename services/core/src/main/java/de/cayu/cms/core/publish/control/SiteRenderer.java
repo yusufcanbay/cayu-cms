@@ -282,12 +282,6 @@ public class SiteRenderer {
         final List<RawString> rendered = new ArrayList<>();
         boolean first = true;
         int number = 0;
-        // counted as ArchivePages counts them: the same block leads to the same page of past dates
-        int archives = 0;
-        // counted as MonthPages counts them: the same block leads to the same months
-        int months = 0;
-        // counted as IcalFiles counts them: the same block leads to the same file
-        int calendars = 0;
         for (final JsonNode block : page.blocks()) {
             final String type = block.path(BlockJson.TYPE).asString();
             if (type.startsWith(ExtensionBlocks.TYPE_PREFIX)) {
@@ -318,18 +312,7 @@ public class SiteRenderer {
                 this.blockFields.resolve(schema.get().fields(), data, new BlockFields.Shown(page.view(), model, usedMedia, mode));
                 this.contactCards.addTo(data, block, model, page, mode);
                 final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model, page.view(), model.country().locale(page.htmlLang()), mode);
-                if (ArchivePages.wanted(type, block.get(BlockJson.DATA))) {
-                    archives++;
-                    values.put(BlockTemplates.ARCHIVE_HREF, SiteViews.paths(model).archive(page.pageId(), archives, page.view()));
-                }
-                if (MonthPages.wanted(type, block.get(BlockJson.DATA))) {
-                    months++;
-                    this.monthPages.link(values, model, page, months);
-                }
-                if (IcalFiles.wanted(type, block.get(BlockJson.DATA))) {
-                    calendars++;
-                    this.icalFiles.link(values, model, page.pageId(), calendars, page.view());
-                }
+                this.linkOwnPages(values, model, page, block);
                 final String html = this.blockTemplates.blockInstance(template, model, page.view(), page.htmlLang(), mode, values,
                         this.objectMapper.convertValue(this.componentValidator.prepareOptions(schema.get(), block.get(BlockJson.OPTIONS)), BlockTemplates.MAP),
                         first, false, number).render();
@@ -342,6 +325,22 @@ public class SiteRenderer {
             }
         }
         return rendered;
+    }
+
+    /** The links from an events block to its page of past dates, its months and its calendar file, each where the block has one. */
+    private void linkOwnPages(final Map<String, Object> values, final SiteModel model, final PageView page, final JsonNode block) {
+        final int archive = NumberedBlocks.numberOf(page.blocks(), block, ArchivePages::wanted);
+        if (archive != NumberedBlocks.NONE) {
+            values.put(BlockTemplates.ARCHIVE_HREF, SiteViews.paths(model).archive(page.pageId(), archive, page.view()));
+        }
+        final int months = NumberedBlocks.numberOf(page.blocks(), block, MonthPages::wanted);
+        if (months != NumberedBlocks.NONE) {
+            this.monthPages.link(values, model, page, months);
+        }
+        final int calendar = NumberedBlocks.numberOf(page.blocks(), block, IcalFiles::wanted);
+        if (calendar != NumberedBlocks.NONE) {
+            this.icalFiles.link(values, model, page.pageId(), calendar, page.view());
+        }
     }
 
     /**

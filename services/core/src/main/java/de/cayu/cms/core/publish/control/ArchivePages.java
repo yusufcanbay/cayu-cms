@@ -67,14 +67,9 @@ public class ArchivePages {
         }
         final SitePaths paths = SiteViews.paths(model);
         for (final SiteModel.PageView page : model.pages()) {
-            int number = 0;
-            for (final JsonNode block : page.blocks()) {
-                final String type = block.path(BlockJson.TYPE).asString();
-                if (!wanted(type, block.get(BlockJson.DATA))) {
-                    continue;
-                }
-                number++;
-                final String path = paths.archive(page.pageId(), number, page.view());
+            for (final NumberedBlocks.Numbered numbered : NumberedBlocks.of(page.blocks(), ArchivePages::wanted)) {
+                final JsonNode block = numbered.block();
+                final String path = paths.archive(page.pageId(), numbered.number(), page.view());
                 try {
                     final String html = this.page(model, layout, template, schema.get(), page, block, path);
                     files.put(path.substring(1) + SiteRenderer.INDEX_HTML, html.getBytes(StandardCharsets.UTF_8));

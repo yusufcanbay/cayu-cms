@@ -241,6 +241,9 @@ public class ImportPlan {
             page.setContent(this.blocks("page", id, node.path(ExportJson.CONTENT), contentVersion, views));
             if (node.hasNonNull(ExportJson.PUBLISHED_CONTENT)) {
                 page.setPublishedContent(this.blocks("published page", id, node.path(ExportJson.PUBLISHED_CONTENT), contentVersion, views));
+            } else if (status == PageStatus.PUBLISHED) {
+                // online without anything online: the website could not be built
+                throw this.bad();
             }
             page.setPublishedAt(this.instant(node.path(ExportJson.PUBLISHED_AT)));
             if (type == PageType.POST) {

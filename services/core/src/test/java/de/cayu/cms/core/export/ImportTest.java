@@ -254,6 +254,37 @@ class ImportTest {
                 .body("definition.steps[0].fields[1].required", is(true));
     }
 
+    /** Written by hand: a post online without its day. It comes in and is online, and the website is built. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void aPostOnlineWithoutADayDoesNotStopTheWebsite() throws IOException {
+        final String id = "01a1b780-0000-7000-8000-00000000000b";
+        final byte[] export = this.changed(this.exported(""), content -> {
+            final ObjectNode post = this.postOnline(content, id);
+            post.putObject("publishedContent").putArray("blocks");
+        });
+
+        this.imported(export).statusCode(200);
+
+        given().when().get("/api/admin/pages/" + id).then().statusCode(200).body("status", is("PUBLISHED"));
+        given().when().post("/api/admin/site/generate").then().statusCode(204);
+    }
+
+    /** Online, but without what is online: there is nothing to show, the file is refused as a whole. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void aPageOnlineWithoutItsContentIsRefused() throws IOException {
+        this.refused(this.exported(""), content -> this.postOnline(content, "01a1b780-0000-7000-8000-00000000000c"));
+    }
+
+    private ObjectNode postOnline(final ObjectNode content, final String id) {
+        final ObjectNode post = content.withArray("pages").addObject().put("id", id).put("type", "POST").put("status", "PUBLISHED")
+                .put("publishedAt", "2026-01-01T10:00:00Z");
+        post.putObject("translations").putObject("de").put("slug", "ohne-tag").put("title", "Ohne Tag").put("publishedTitle", "Ohne Tag");
+        post.putObject("content").putArray("blocks");
+        return post;
+    }
+
     /** A setting that is null in the file (written by hand) is one not chosen. */
     @Test
     @TestSecurity(user = "test-admin", roles = "ADMIN")

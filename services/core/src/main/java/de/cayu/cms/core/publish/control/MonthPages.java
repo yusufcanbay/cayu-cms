@@ -124,15 +124,11 @@ public class MonthPages {
             return;
         }
         for (final SiteModel.PageView page : model.pages()) {
-            int number = 0;
-            for (final JsonNode block : page.blocks()) {
-                if (!wanted(block.path(BlockJson.TYPE).asString(), block.get(BlockJson.DATA))) {
-                    continue;
-                }
-                number++;
+            for (final NumberedBlocks.Numbered numbered : NumberedBlocks.of(page.blocks(), MonthPages::wanted)) {
+                final JsonNode block = numbered.block();
                 try {
                     final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
-                    this.renderMonths(model, layout, template, page, data, number, files);
+                    this.renderMonths(model, layout, template, page, data, numbered.number(), files);
                 } catch (final RuntimeException exception) {
                     // as with a block: one broken month view never takes the whole website down
                     Log.warnf("month view of block '%s' could not be rendered, skipped (page %s): %s", block.path(BlockJson.ID).asString(), page.path(),

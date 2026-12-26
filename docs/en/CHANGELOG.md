@@ -115,6 +115,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - WordPress import: a percent sign in the address of a page ("100%-bio") or an empty date no longer ends the import.
 - Faulty files and input are refused with a message that explains it instead of "error on the server": logos (SVG), videos, website
   templates, and the map when OpenStreetMap gives no usable answer.
+- Website: a single faulty entry, such as a post without a date from an export file changed by hand, no longer keeps the whole website from
+  being generated. Only that part is missing then.
+- Dates: if "until" lies before the first day, CaYu now tells search engines the same end as the page shows.
 
 ## 0.3.0 — 2026-12-23
 

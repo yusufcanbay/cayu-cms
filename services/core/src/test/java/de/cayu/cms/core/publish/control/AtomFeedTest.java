@@ -32,6 +32,19 @@ class AtomFeedTest {
         assertThat(AtomFeed.of(List.of(), FEED, "Schule")).isNull();
     }
 
+    /** A post needs its time in a feed (RFC 4287 section 4.1.2); one without a day comes only from a file made by hand. */
+    @Test
+    void postsWithoutADayStayOut() {
+        final SiteModel.PostLink undated = new SiteModel.PostLink("p9", "Ohne Tag", null, "/blog/ohne-tag/", null);
+        assertThat(AtomFeed.of(List.of(undated), FEED, "Schule")).isNull();
+
+        final List<SiteModel.PostLink> posts = new ArrayList<>(posts(1));
+        posts.addFirst(undated);
+        final String xml = AtomFeed.of(posts, FEED, "Schule");
+        assertThat(entries(xml)).isEqualTo(1);
+        assertThat(xml).contains("<title>Beitrag 1</title>").doesNotContain("Ohne Tag");
+    }
+
     @Test
     void theFeedAndEachPostAsAFeedAppReadsThem() {
         final List<SiteModel.PostLink> posts = List.of(

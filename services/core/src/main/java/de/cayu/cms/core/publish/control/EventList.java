@@ -90,7 +90,7 @@ final class EventList {
     }
 
     /** The last day of a dated entry: its "until" if later than its first day, else that one. */
-    private static LocalDate lastDay(final Map<String, Object> event) {
+    static LocalDate lastDay(final Map<?, ?> event) {
         final LocalDate first = LocalDate.parse(String.valueOf(event.get(DATE)));
         if (event.get(UNTIL) instanceof final String until && LocalDate.parse(until).isAfter(first)) {
             return LocalDate.parse(until);

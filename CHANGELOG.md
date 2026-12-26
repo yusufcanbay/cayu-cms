@@ -119,6 +119,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - WordPress-Import: Ein Prozentzeichen in der Adresse einer Seite („100%-bio“) oder ein leeres Datum bricht den Import nicht mehr ab.
 - Fehlerhafte Dateien und Eingaben werden mit einer verständlichen Meldung abgelehnt statt mit „Fehler auf dem Server“: Logos (SVG), Videos,
   Website-Vorlagen und die Karte, wenn OpenStreetMap gerade keine brauchbare Antwort gibt.
+- Website: Ein einzelner fehlerhafter Eintrag, etwa ein Beitrag ohne Datum aus einer von Hand geänderten Export-Datei, verhindert nicht mehr,
+  dass die ganze Website neu erzeugt wird. Nur dieser Teil fehlt dann.
+- Termine: Liegt „bis“ vor dem ersten Tag, nennt CaYu den Suchmaschinen jetzt dasselbe Ende wie auf der Seite.
 
 ## 0.3.0 — 23.12.2026
 

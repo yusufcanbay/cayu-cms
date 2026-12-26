@@ -78,13 +78,9 @@ public class IcalFiles {
         final String base = SiteViews.baseUrl(this.siteConfig);
         final String host = URI.create(base).getHost();
         for (final SiteModel.PageView page : model.pages()) {
-            int number = 0;
-            for (final JsonNode block : page.blocks()) {
+            for (final NumberedBlocks.Numbered numbered : NumberedBlocks.of(page.blocks(), IcalFiles::wanted)) {
+                final JsonNode block = numbered.block();
                 final JsonNode data = block.get(BlockJson.DATA);
-                if (!wanted(block.path(BlockJson.TYPE).asString(), data)) {
-                    continue;
-                }
-                number++;
                 try {
                     final String name = name(model, data, page.view());
                     final LocalDate from = this.siteClock.today().minus(KEPT_FOR);
@@ -92,7 +88,7 @@ public class IcalFiles {
                             model.defaultLanguage(), from);
                     final Map<String, Object> values = this.categories(data);
                     final String file = IcalFile.of(model.events(), BlockTemplates.categoriesOf(values), calendar);
-                    final String path = paths.ical(page.pageId(), number, page.view());
+                    final String path = paths.ical(page.pageId(), numbered.number(), page.view());
                     files.put(path.substring(1), file.getBytes(StandardCharsets.UTF_8));
                     final String qr = QrCodes.svg(webcal(base + path));
                     files.put(qrPath(path).substring(1), qr.getBytes(StandardCharsets.UTF_8));

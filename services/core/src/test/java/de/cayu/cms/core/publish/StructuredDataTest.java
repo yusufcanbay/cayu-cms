@@ -158,6 +158,21 @@ class StructuredDataTest {
         assertThat(this.read("termine-" + suffix + "/index.html")).doesNotContain("Vorbei\"");
     }
 
+    /** An "until" before the first day does not count — on the page neither: the date lasts one day. */
+    @Test
+    void aDateNeverEndsBeforeItBegins() throws IOException {
+        final String suffix = UUID.randomUUID().toString().substring(0, 8);
+        final LocalDate day = LocalDate.now().plusDays(SOON);
+        final List<Map<String, Object>> dates = List.of(Map.of("date", day.toString(), "until", day.minusDays(1).toString(), "from", "15:00", "to", "18:00",
+                "title", Map.of("de", "Sommerfest")));
+        final String id = this.create("PAGE", "ende-" + suffix, "Termine", List.of(Map.of("type", "events", "id", "e1", "data", Map.of("events", dates))));
+        this.publish(id);
+
+        final JsonNode event = this.jsonLd("ende-" + suffix + "/index.html");
+        assertThat(event.path("startDate").asString()).isEqualTo(day + "T15:00");
+        assertThat(event.path("endDate").asString()).isEqualTo(day + "T18:00");
+    }
+
     private JsonNode jsonLd(final String file) throws IOException {
         final String html = this.read(file);
         final int start = html.indexOf(SCRIPT_START);

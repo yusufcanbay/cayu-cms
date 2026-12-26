@@ -3,6 +3,7 @@ package de.cayu.cms.core.publish.control;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -41,16 +42,8 @@ public class ContactCards {
     /** Hex digits of the SHA-256 of a card in its file name: 64 bits — no two of the few cards of a website share them. */
     private static final int NAME_DIGITS = 16;
 
-    // the days of the block opening-hours (choices in components/opening-hours.json)
-    private static final String MON = "mon";
-    private static final String TUE = "tue";
-    private static final String WED = "wed";
-    private static final String THU = "thu";
-    private static final String FRI = "fri";
-    private static final String SAT = "sat";
-    private static final String SUN = "sun";
-    /** The order of the week; an unknown day comes first (index -1). */
-    private static final List<String> WEEK = List.of(MON, TUE, WED, THU, FRI, SAT, SUN);
+    /** An unknown day (stored by hand) comes before Monday, which is 1. */
+    private static final int BEFORE_THE_WEEK = 0;
     /** Between the days (or groups of days) of the opening hours. */
     private static final String PART_SEPARATOR = "; ";
 
@@ -166,7 +159,7 @@ public class ContactCards {
         }
         final SiteMessages texts = SiteTexts.messages(Languages.base(view));
         final List<Map<String, String>> inWeek = new ArrayList<>(days);
-        inWeek.sort(Comparator.comparingInt(day -> WEEK.indexOf(day.get(SiteLayout.DAY))));
+        inWeek.sort(Comparator.comparingInt(ContactCards::placeInWeek));
         // times → the short names of their days, in the order of the first day
         final Map<String, List<String>> groups = new LinkedHashMap<>();
         for (final Map<String, String> day : inWeek) {
@@ -189,34 +182,43 @@ public class ContactCards {
         return times.toString();
     }
 
-    /** The short name of a day ({@code mon} → "Mo"); an unknown one as it is. */
+    /** The short name of a day ({@code mon} → "Mo"); an unknown one, stored by hand, as it is. */
     private static String shortDayName(final SiteMessages texts, final String day) {
+        return WeekDays.of(day).map(known -> shortName(texts, known)).orElse(day);
+    }
+
+    private static String shortName(final SiteMessages texts, final DayOfWeek day) {
         return switch (day) {
-            case MON -> texts.monShort();
-            case TUE -> texts.tueShort();
-            case WED -> texts.wedShort();
-            case THU -> texts.thuShort();
-            case FRI -> texts.friShort();
-            case SAT -> texts.satShort();
-            case SUN -> texts.sunShort();
-            // the component allows no other day (choices in opening-hours.json); stored by hand, it is shown as it is
-            default -> day;
+            case MONDAY -> texts.monShort();
+            case TUESDAY -> texts.tueShort();
+            case WEDNESDAY -> texts.wedShort();
+            case THURSDAY -> texts.thuShort();
+            case FRIDAY -> texts.friShort();
+            case SATURDAY -> texts.satShort();
+            case SUNDAY -> texts.sunShort();
         };
     }
 
-    /** The name of a day as the block opening-hours writes it ({@code mon} → "Montag"); an unknown one as it is. */
+    /** The name of a day as the block opening-hours writes it ({@code mon} → "Montag"); an unknown one, stored by hand, as it is. */
     private static String dayName(final SiteMessages texts, final String day) {
+        return WeekDays.of(day).map(known -> name(texts, known)).orElse(day);
+    }
+
+    private static String name(final SiteMessages texts, final DayOfWeek day) {
         return switch (day) {
-            case MON -> texts.mon();
-            case TUE -> texts.tue();
-            case WED -> texts.wed();
-            case THU -> texts.thu();
-            case FRI -> texts.fri();
-            case SAT -> texts.sat();
-            case SUN -> texts.sun();
-            // the component allows no other day (choices in opening-hours.json); stored by hand, it is shown as it is
-            default -> day;
+            case MONDAY -> texts.mon();
+            case TUESDAY -> texts.tue();
+            case WEDNESDAY -> texts.wed();
+            case THURSDAY -> texts.thu();
+            case FRIDAY -> texts.fri();
+            case SATURDAY -> texts.sat();
+            case SUNDAY -> texts.sun();
         };
+    }
+
+    /** The place of a day in the week. */
+    private static int placeInWeek(final Map<String, String> day) {
+        return WeekDays.of(day.get(SiteLayout.DAY)).map(DayOfWeek::getValue).orElse(BEFORE_THE_WEEK);
     }
 
     /** The name of the files of a card: the start of its SHA-256 — another card, another name. */

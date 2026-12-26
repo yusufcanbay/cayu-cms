@@ -4,13 +4,19 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import java.time.DayOfWeek;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+
+import io.quarkus.logging.Log;
 
 import de.cayu.cms.core.component.control.Components;
 import de.cayu.cms.core.component.control.ContactField;
@@ -93,13 +99,26 @@ public class StructuredData {
             if (!Components.EVENTS.equals(block.path(BlockJson.TYPE).asString()) || !(block.get(BlockJson.DATA) instanceof final ObjectNode data)) {
                 continue;
             }
-            final Map<String, Object> values = this.blockTemplates.blockValues(Components.EVENTS, data, model, page.view(),
-                    model.country().locale(page.htmlLang()), SiteRenderer.PUBLIC);
-            if (values.get(Components.FIELD_EVENTS) instanceof final List<?> shown) {
-                for (final Object entry : shown) {
-                    if (entry instanceof final Map<?, ?> date) {
-                        events.add(this.event(model, page, date));
-                    }
+            try {
+                events.addAll(this.eventsOf(model, page, data));
+            } catch (final RuntimeException exception) {
+                // as with the block on the page: a broken one never takes the whole website down
+                Log.warnf("dates of block '%s' could not be read for search engines, skipped (page %s): %s", block.path(BlockJson.ID).asString(), page.path(),
+                        exception.getMessage());
+            }
+        }
+        return events;
+    }
+
+    /** The dates one events block shows. */
+    private List<ObjectNode> eventsOf(final SiteModel model, final PageView page, final ObjectNode data) {
+        final Map<String, Object> values = this.blockTemplates.blockValues(Components.EVENTS, data, model, page.view(),
+                model.country().locale(page.htmlLang()), SiteRenderer.PUBLIC);
+        final List<ObjectNode> events = new ArrayList<>();
+        if (values.get(Components.FIELD_EVENTS) instanceof final List<?> shown) {
+            for (final Object entry : shown) {
+                if (entry instanceof final Map<?, ?> date) {
+                    events.add(this.event(model, page, date));
                 }
             }
         }
@@ -112,10 +131,7 @@ public class StructuredData {
         event.put(KEY_TYPE, "Event");
         event.put(KEY_NAME, this.text(date.get(CalendarEvents.TITLE), model, page));
         final String first = String.valueOf(date.get(CalendarEvents.DATE));
-        String last = first;
-        if (date.get(CalendarEvents.UNTIL) instanceof final String until && !until.isBlank()) {
-            last = until;
-        }
+        final String last = EventList.lastDay(date).toString();
         event.put("startDate", withTime(first, date.get(CalendarEvents.FROM)));
         final Object end = date.get(CalendarEvents.TO);
         if (!last.equals(first) || end instanceof String) {
@@ -198,30 +214,17 @@ public class StructuredData {
         putIfThere(site, "email", address.get(ContactField.EMAIL.key()));
     }
 
-    /** One opening time of a day ({@code mon} … {@code sun}); a second time of the day only if both its ends are there. */
+    /** One opening time of a day; a second time of the day only if both its ends are there. A day schema.org does not have (stored by hand) is left out. */
     private void addHours(final ArrayNode hours, final String day, final String opens, final String closes) {
-        if (opens.isEmpty() || closes.isEmpty()) {
+        final Optional<DayOfWeek> known = WeekDays.of(day);
+        if (known.isEmpty() || opens.isEmpty() || closes.isEmpty()) {
             return;
         }
         final ObjectNode entry = hours.addObject();
         entry.put(KEY_TYPE, "OpeningHoursSpecification");
-        entry.put("dayOfWeek", CONTEXT + "/" + dayName(day));
+        entry.put("dayOfWeek", CONTEXT + "/" + known.get().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
         entry.put("opens", opens);
         entry.put("closes", closes);
-    }
-
-    /** The day of the block as schema.org names it — the choices of opening-hours.json. */
-    private static String dayName(final String day) {
-        return switch (day) {
-            case "mon" -> "Monday";
-            case "tue" -> "Tuesday";
-            case "wed" -> "Wednesday";
-            case "thu" -> "Thursday";
-            case "fri" -> "Friday";
-            case "sat" -> "Saturday";
-            case "sun" -> "Sunday";
-            default -> throw new IllegalArgumentException("unknown day " + day);
-        };
     }
 
     private ObjectNode post(final SiteModel model, final PageView page, final String base, final Map<String, String> shareImage) {
