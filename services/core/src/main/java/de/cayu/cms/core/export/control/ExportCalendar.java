@@ -26,12 +26,15 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.event.boundary.EventCategoryDto;
 import de.cayu.cms.core.event.boundary.EventDto;
+import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.control.EventCategoryRepository;
 import de.cayu.cms.core.event.control.EventRepository;
 import de.cayu.cms.core.event.control.EventRules;
 import de.cayu.cms.core.event.control.EventService;
+import de.cayu.cms.core.event.control.RegistrationRepository;
 import de.cayu.cms.core.event.entity.Event;
 import de.cayu.cms.core.event.entity.EventCategory;
+import de.cayu.cms.core.event.entity.EventRegistration;
 
 /**
  * The calendar in an export ({@code "calendar": {"categories": […], "events": […]}}, from format version 6): the categories in their order with their
@@ -46,6 +49,9 @@ public class ExportCalendar {
 
     @Inject
     EventCategoryRepository categoryRepository;
+
+    @Inject
+    RegistrationRepository registrationRepository;
 
     @Inject
     Validator validator;
@@ -186,8 +192,21 @@ public class ExportCalendar {
             return this.eventRepository.persist(given);
         }
         final EventDto values = EventService.toDto(given);
-        EventService.apply(stored, values);
-        return Uni.createFrom().item(stored);
+        final RegistrationDto registration = EventService.toDto(stored).registration();
+        if (values.registration() != null || registration == null) {
+            EventService.apply(stored, values);
+            return Uni.createFrom().item(stored);
+        }
+        // the export has no registration for the date: people signed up since keep it, else nobody could see, export or delete them any more
+        final Uni<List<EventRegistration>> signedUp = this.registrationRepository.listByEvent(stored.getId());
+        return signedUp.map(people -> {
+            if (people.isEmpty()) {
+                EventService.apply(stored, values);
+            } else {
+                EventService.apply(stored, values.withRegistration(registration));
+            }
+            return stored;
+        });
     }
 
     /** A new category as it is, one there with the names and place of the export. */

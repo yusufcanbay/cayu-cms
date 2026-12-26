@@ -24,6 +24,7 @@ import de.cayu.cms.core.event.boundary.EventDto;
 import de.cayu.cms.core.event.boundary.RegistrationDto;
 import de.cayu.cms.core.event.boundary.RepeatDto;
 import de.cayu.cms.core.event.entity.Event;
+import de.cayu.cms.core.event.entity.EventRegistration;
 import de.cayu.cms.core.event.entity.EventRegistrationSetup;
 import de.cayu.cms.core.event.entity.EventStatus;
 import de.cayu.cms.core.review.control.ReviewService;
@@ -40,6 +41,9 @@ public class EventService {
 
     @Inject
     EventCategoryRepository categoryRepository;
+
+    @Inject
+    RegistrationRepository registrationRepository;
 
     @Inject
     EventRights eventRights;
@@ -102,6 +106,7 @@ public class EventService {
                     .invoke(loaded -> EventRights.requireChange(found, Set.copyOf(loaded.getCategories()), dto.categories(), identity.getPrincipal().getName()))
                     .call(_ -> this.requireCategories(dto.categories()))
                     .call(loaded -> this.requireMayGoLive(identity, loaded.isPublished() || dto.status() == EventStatus.PUBLISHED))
+                    .call(loaded -> this.refuseSwitchingOffWithPeople(loaded, dto))
                     .invoke(loaded -> apply(loaded, dto));
         })
                 .call(event -> this.auditService.record(AuditAction.UPDATED, AuditEntity.EVENT, id, label(event)))
@@ -123,6 +128,22 @@ public class EventService {
                 .call(() -> this.eventRepository.deleteRow(id))
                 .invoke(() -> Log.infof("event %s deleted", id))
                 .replaceWithVoid();
+    }
+
+    /**
+     * Registration is not switched off while somebody is signed up, whether confirmed, waiting or not confirmed yet: the names and addresses would stay, and
+     * nobody could see, export or delete them any more. Its setup is locked, so nobody signs up in between.
+     */
+    private Uni<Void> refuseSwitchingOffWithPeople(final Event event, final EventDto dto) {
+        if (event.getRegistration() == null || dto.registration() != null) {
+            return Uni.createFrom().voidItem();
+        }
+        final Uni<List<EventRegistration>> signedUp = this.registrationRepository.listByEventLocked(event.getId());
+        return signedUp.invoke(people -> {
+            if (!people.isEmpty()) {
+                throw ApiErrors.conflict("events.registrationInUse");
+            }
+        }).replaceWithVoid();
     }
 
     /** With the four-eyes principle on, what is (or goes) online is changed only by those who review. */

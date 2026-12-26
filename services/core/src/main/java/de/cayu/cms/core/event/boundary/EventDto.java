@@ -46,4 +46,10 @@ public record EventDto(
     public static final int MAX_NOTE = 500;
     /** More categories for one date make no sense — a limit against huge requests. */
     public static final int MAX_CATEGORIES = 50;
+
+    /** The same date with this registration. */
+    public EventDto withRegistration(final RegistrationDto other) {
+        return new EventDto(this.id, this.startDate, this.endDate, this.startTime, this.endTime, this.repeat, other, this.titles, this.places, this.notes,
+                this.categories, this.status);
+    }
 }

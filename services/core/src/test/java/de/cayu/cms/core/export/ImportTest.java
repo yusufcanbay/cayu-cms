@@ -44,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
 class ImportTest {
@@ -484,6 +485,30 @@ class ImportTest {
         assertThat(this.daysOf(signedUp)).isEqualTo(1);
         assertThat(this.registrationsOf(later)).isEmpty();
         given().when().delete(EVENTS + event).then().statusCode(204);
+    }
+
+    /** The export is from before the date had registration: people signed up since keep it, else nobody could see them any more. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void aDateWithPeopleSignedUpKeepsItsRegistration() throws Throwable {
+        final Map<String, Object> date = new HashMap<>(Map.of("startDate", FIRST_DAY, "titles", Map.of("de", "Schulfest"), "categories", List.of(), "status", "PUBLISHED"));
+        final String withPeople = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+        final String withoutPeople = given().contentType(ContentType.JSON).body(date).when().post(EVENTS).then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+        date.put("registration", Map.of("places", PLACES, "personsMax", PERSONS, "daysSelectable", false));
+        date.put("titles", Map.of("de", "Umbenannt"));
+        for (final String event : List.of(withPeople, withoutPeople)) {
+            given().contentType(ContentType.JSON).body(date).when().put(EVENTS + event).then().statusCode(200);
+        }
+        this.signedUpFor(withPeople);
+
+        this.imported(export).statusCode(200);
+
+        given().when().get(EVENTS + withPeople).then().statusCode(200).body("titles.de", is("Schulfest")).body("registration.places", is(PLACES));
+        given().when().get(EVENTS + withoutPeople).then().statusCode(200).body("titles.de", is("Schulfest")).body("registration", nullValue());
+        for (final String event : List.of(withPeople, withoutPeople)) {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
     }
 
     /** Someone confirmed for the first day of the date; the id of the registration. */

@@ -339,6 +339,31 @@ class RegistrationTest {
         }
     }
 
+    /** Switched off, the names and addresses would stay without anybody able to see or delete them: not while somebody is signed up, not even unconfirmed. */
+    @Test
+    void registrationIsNotSwitchedOffWhileSomebodyIsSignedUp() {
+        final String event = this.eventWithWaitlist(this.siteClock.today().plusDays(AHEAD));
+        try {
+            this.signUp(event, SINGLE, ONE, List.of(), false).header(LOCATION, endsWith("/registration/sent/"));
+            final Map<String, Object> date = new HashMap<>(given().when().get(EVENTS + event).then().statusCode(200).extract().jsonPath().getMap(""));
+            final Map<String, Object> switchedOff = new HashMap<>(date);
+            switchedOff.put("registration", null);
+            given().contentType(ContentType.JSON).body(switchedOff).when().put(EVENTS + event).then().statusCode(409).body("code", is("events.registrationInUse"));
+            // the people are still there to see, and everything else about the date can be changed
+            given().when().get(ADMIN + event).then().statusCode(200).body("registrations", hasSize(ONE));
+            date.put("titles", Map.of("de", "Infoabend neu"));
+            given().contentType(ContentType.JSON).body(date).when().put(EVENTS + event).then().statusCode(200).body("titles.de", is("Infoabend neu"));
+
+            // the last one signed off: now it can go
+            final String single = given().when().get(ADMIN + event).then().extract().path("registrations[0].id");
+            given().when().delete(ADMIN + event + "/" + single).then().statusCode(204);
+            given().contentType(ContentType.JSON).body(switchedOff).when().put(EVENTS + event).then().statusCode(200);
+            given().when().get(ADMIN + event).then().statusCode(404);
+        } finally {
+            given().when().delete(EVENTS + event).then().statusCode(204);
+        }
+    }
+
     /** The way back of a failed update would lose what is stored now: people are told that it did not work, and can try again later. */
     @Test
     void whileAnUpdateRunsNoRegistrationIsStoredConfirmedOrCancelled() throws IOException {

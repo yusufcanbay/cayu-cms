@@ -40,6 +40,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Import and "new version": afterwards, the registration for dates and the frame for other programs no longer refer to pages that do not
   exist any more. A new version now also starts without the old footer. If you go back, it is there again.
 - Log: the search now takes `%` and `_` literally. Until now `_` found almost every entry.
+- Dates: while people are signed up, registration for a date can no longer be switched off. Until now names and e-mail addresses then stayed
+  stored without anybody being able to see or delete them, until they were deleted by themselves after the date. **Have you switched
+  registration off before?** Switch it on again for that date, then you see the list.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.
 - Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.

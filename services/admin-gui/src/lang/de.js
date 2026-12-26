@@ -2158,6 +2158,7 @@ export default {
             repeatUntil:          'Das letzte Mal muss nach dem ersten Termin liegen.',
             repeatTooLong:        'Wiederholen geht höchstens zwei Jahre im Voraus.',
             registrationLastDay:  'Der Anmeldeschluss liegt nach dem Termin.',
+            registrationInUse:    'Für diesen Termin sind noch Leute angemeldet. Melden Sie sie zuerst unter „Anmeldungen“ ab, dann lässt sich die Anmeldung ausschalten.',
         },
         registration: {
             keepDays:    'Löschen nach: bitte eine Zahl von 1 bis 365 Tagen.',

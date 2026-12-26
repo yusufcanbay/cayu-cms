@@ -2158,6 +2158,7 @@ export default {
             repeatUntil:          'The last time must be after the first date.',
             repeatTooLong:        'Repeating reaches at most two years ahead.',
             registrationLastDay:  'The registration deadline is after the date.',
+            registrationInUse:    'People are still signed up for this date. Sign them off under “Registrations” first, then registration can be switched off.',
         },
         registration: {
             keepDays:    'Delete after: please a number from 1 to 365 days.',

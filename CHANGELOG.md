@@ -40,6 +40,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Import und „Neue Fassung“: Die Termin-Anmeldung und der Rahmen für andere Programme verweisen danach nicht mehr auf Seiten, die es nicht
   mehr gibt. Eine neue Fassung beginnt jetzt auch ohne die alte Fußzeile. Gehen Sie zurück, ist sie wieder da.
 - Protokoll: Die Suche nimmt `%` und `_` jetzt wörtlich. Bisher fand `_` fast alle Einträge.
+- Termine: Solange Leute angemeldet sind, lässt sich die Anmeldung zu einem Termin nicht mehr ausschalten. Bisher blieben Namen und
+  E-Mail-Adressen dann gespeichert, ohne dass sie jemand sehen oder löschen konnte, bis sie nach dem Termin von selbst gelöscht wurden.
+  **Haben Sie eine Anmeldung schon einmal ausgeschaltet?** Schalten Sie sie bei dem Termin wieder ein, dann sehen Sie die Liste.
 - Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
   Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.
 - Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.
