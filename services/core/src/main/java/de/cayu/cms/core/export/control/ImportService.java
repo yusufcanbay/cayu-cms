@@ -21,8 +21,6 @@ import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.accessibility.control.AccessibilityWords;
-import de.cayu.cms.core.accessibility.control.StatementService;
-import de.cayu.cms.core.address.control.AddressService;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
@@ -30,7 +28,6 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.PageRevision;
-import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.control.FormTargetRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -40,9 +37,6 @@ import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
-import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
-import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
-import de.cayu.cms.core.social.control.SocialService;
 import de.cayu.cms.core.template.control.PageTemplateRepository;
 
 /**
@@ -51,15 +45,11 @@ import de.cayu.cms.core.template.control.PageTemplateRepository;
  * checked first, as if it were typed in; one thing wrong and nothing is changed. Before, the website as it was is kept on the server ({@link SiteBackups}).
  * Stay as they are: people and passkeys, the mail server, the AI check and the country (they belong to this server and its people, not to the content),
  * media already there (an id the website has keeps its file), and the people signed up for a date that comes back (ExportCalendar).
- * A webhook comes without its secret — that stays on the server it was made on — so its answers go by mail until it is set up again.
+ * A webhook does not come along (its address and secret stay on the server it was made on): the answers go by mail until it is set up again.
  */
 @ApplicationScoped
 public class ImportService {
 
-    /** Settings of the website an export brings (the rest of what it has is left alone, see above). */
-    private static final List<String> REPLACED = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, SiteSettingsService.DESIGN,
-            AddressService.KEY, SocialService.KEY,
-            StatementService.KEY, AccessibilityWords.KEY, SiteLaunch.KEY, CurrentTemplate.KEY, FooterJson.DRAFT, FooterJson.PUBLISHED);
     /** How the log names an import (audit.names in the admin). */
     public static final String LOGGED = "import";
 
@@ -233,7 +223,7 @@ public class ImportService {
                 .chain(() -> templates)
                 .chain(() -> this.menuService.replace(Menu.MAIN, List.of()))
                 .chain(() -> this.menuService.replace(Menu.FOOTER, List.of()))
-                .chain(() -> Multi.createFrom().iterable(REPLACED)
+                .chain(() -> Multi.createFrom().iterable(ContentSettings.REPLACED)
                         .onItem().transformToUniAndConcatenate(key -> this.siteSettingRepository.deleteById(key))
                         .collect().last())
                 .chain(() -> this.pageRepository.flush())

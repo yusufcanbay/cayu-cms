@@ -24,6 +24,9 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Log: "Edit template" and "New version" keep the previous website as an own template. Now the log says so, too.
 - Menu and addresses: after saving, the admin shows exactly what was stored.
 - Updates: if new images could not be fetched, the update still said everything was up to date. Now it says that they could not.
+- Export: the file only holds settings that belong to the content of the website. The mail addresses for warnings and for registrations for
+  dates used to be in it. Of a webhook it only says that there was one: its address can hold a key. After an import you set it up again.
+  Older export files can still be brought in. **Did you pass on an export?** Then check whether a webhook address held a key, and replace it.
 - Log: when the admin signs somebody off from a date, the log now says so, with the date and without the name of the person.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.

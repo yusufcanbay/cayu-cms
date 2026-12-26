@@ -23,6 +23,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Protokoll: „Vorlage bearbeiten“ und „Neue Fassung“ sichern die bisherige Website als eigene Vorlage. Das steht jetzt auch im Protokoll.
 - Menü und Anschriften: Nach dem Speichern zeigt die Verwaltung genau das, was gespeichert wurde.
 - Updates: Ließen sich neue Images nicht laden, hieß es trotzdem, alles sei auf dem neuesten Stand. Jetzt steht es dabei.
+- Export: Die Datei enthält nur noch Einstellungen, die zum Inhalt der Website gehören. Die Mail-Adressen für Warnungen und für Anmeldungen
+  zu Terminen standen bisher mit darin. Von einem Webhook steht nur noch da, dass es ihn gab: In seiner Adresse kann ein Schlüssel stehen.
+  Nach einem Import richten Sie ihn neu ein. Ältere Export-Dateien lassen sich weiter einspielen. **Haben Sie einen Export weitergegeben?**
+  Dann sehen Sie nach, ob in einer Webhook-Adresse ein Schlüssel stand, und tauschen Sie ihn aus.
 - Protokoll: Meldet die Verwaltung jemanden von einem Termin ab, steht das jetzt im Protokoll, mit dem Termin und ohne den Namen der Person.
 - Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
   Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.

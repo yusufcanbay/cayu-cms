@@ -1311,11 +1311,11 @@ export default {
             confirm:      'Ersetzen',
             done:         'Eingespielt: {{pages}} Seiten und Beiträge, {{forms}} Formulare, {{media}} neue Medien.',
             mediaMissing: 'Bilder oder Dateien, die in der Export-Datei fehlen: {{count}}. Die Seiten sind da, zeigen sie aber nicht. Bitte laden Sie sie neu hoch und wählen Sie sie auf den Seiten neu aus.',
-            webhooks:     '{{count}} Webhooks sind ohne ihr Geheimnis gekommen, die Anfragen gehen bis dahin per Mail. Richten Sie sie unter Formulare neu ein.',
+            webhooks:     'Webhooks, die Sie unter Formulare neu einrichten müssen: {{count}}. Ihre Adressen und Geheimnisse stehen nicht in der Datei. Bis dahin gehen die Antworten per Mail, wenn das Formular eine E-Mail-Adresse hat.',
         },
         export: {
             title:  'Daten exportieren',
-            hint:   'Alle Inhalte als ZIP-Datei: Seiten in allen Sprachen, Menüs, Formulare, Einstellungen, eigene Vorlagen und die Originale aller Medien — in einem offenen Format (beschrieben in LIESMICH.txt). Ohne Benutzer, Passkeys und Zugangsdaten (Mail-Server, KI-Schlüssel, Geheimnisse der Webhooks).',
+            hint:   'Alle Inhalte als ZIP-Datei: Seiten in allen Sprachen, Menüs, Formulare, Einstellungen, eigene Vorlagen und die Originale aller Medien — in einem offenen Format (beschrieben in LIESMICH.txt). Ohne Benutzer, Passkeys und Zugangsdaten (Mail-Server, KI-Schlüssel, Adressen und Geheimnisse der Webhooks).',
             revisions:     'Frühere Versionen der Seiten mitnehmen',
             revisionsHint: 'Nur für Ihre eigene Sicherung: In früheren Versionen steht auch, was Sie bewusst gelöscht haben, etwa eine alte Telefonnummer. Geben Sie die Datei weiter, lassen Sie das aus.',
             button: 'Export herunterladen',

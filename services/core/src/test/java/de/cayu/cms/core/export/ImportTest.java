@@ -32,6 +32,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
@@ -208,12 +209,14 @@ class ImportTest {
             final ObjectNode sub = content.withArray("menuItems").addObject().put("id", "01a1b780-0000-7000-8000-000000000003").put("menu", "MAIN")
                     .put("position", 0).put("url", "https://example.org").put("parentId", "01a1b780-0000-7000-8000-000000000002");
             sub.putObject("labels").put("de", "Unten");
-            // webhooks come without their secret: their answers go by mail until they are set up again
+            // webhooks do not come along, only that there was one — with its address in an export up to version 10: their answers go by mail until set up again
             final ObjectNode form = content.withArray("forms").addObject().put("id", "01a1b780-0000-7000-8000-000000000005").put("name", "Mit Webhook")
                     .put("recipientEmail", "praxis@example.org").put("webhookUrl", "https://example.org/hook");
             form.putObject("definition").putArray("fields").addObject().put("id", "name").put("type", "text").putObject("label").put("de", "Name");
             form.putArray("targets").addObject().put("id", "01a1b780-0000-7000-8000-000000000006").put("name", "Nord").put("recipientEmail", "nord@example.org")
-                    .put("webhookUrl", "https://example.org/nord");
+                    .put("webhook", true);
+            form.withArray("targets").addObject().put("id", "01a1b780-0000-7000-8000-000000000008").put("name", "Süd").put("recipientEmail", "sued@example.org")
+                    .put("webhook", false);
             // an earlier version the editor would not take: left out, the page comes all the same
             final ObjectNode revision = content.withArray("revisions").addObject().put("id", "01a1b780-0000-7000-8000-000000000004").put("pageId", pageId)
                     .put("reason", "SAVED").put("createdAt", "2026-01-01T10:00:00Z").put("modifiedAt", "2026-01-01T10:00:00Z");
@@ -346,8 +349,9 @@ class ImportTest {
                 .body("code", is("page.slugTaken"));
         this.refused(export, content -> {
             final ObjectNode copy = this.firstPage(content).deepCopy();
-            // another address in every language the page has, so only the id is the same
-            copy.path("translations").properties().forEach(view -> ((ObjectNode) view.getValue()).put("slug", "anders-" + view.getKey()));
+            // another address in every language the page has (easy language has none of its own), so only the id is the same
+            copy.path("translations").properties().stream().filter(view -> !Languages.isEasy(view.getKey()))
+                    .forEach(view -> ((ObjectNode) view.getValue()).put("slug", "anders-" + view.getKey()));
             content.withArray("pages").add(copy);
         });
         // a version of a page that is not in the export, or with a language that is no language key

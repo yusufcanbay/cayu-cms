@@ -699,10 +699,10 @@ A small editor for all formatted texts (text blocks in the page editor, notice a
 ## Export and import
 
 - `GET /api/admin/export` (admins only, passkey confirmation; button in the settings): ZIP with `content.json`
-  (format `cayu-export`, version 6: settings, pages with all language views including draft and published
+  (format `cayu-export`, version 11: settings that are content — only those of `ContentSettings` —, pages with all language views including draft and published
   state, menus with button, forms with further recipients, custom page templates, media info, calendar with
   categories and dates — `ExportCalendar`, dates in the format of `EventDto`), `media/<id>/<file>`
-  and `LIESMICH.txt`. Without users, passkeys, log, mail server, AI key, webhook secrets;
+  and `LIESMICH.txt`. Without users, passkeys, log, mail server and other settings of the server; of a webhook only `"webhook": true` (address and secret are entered again after the import);
   earlier revisions only with `?revisions=true` (without author).
 - `POST /api/admin/import/cayu` (admins only, passkey confirmation, up to 1 GB — own limit in Caddy): `ImportArchive`
   reads only `content.json`, `LIESMICH.txt` and `media/<id>/<file>` (sizes limited, never written under the name from the

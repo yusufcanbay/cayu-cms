@@ -58,6 +58,9 @@ public final class ExportJson {
 
     /** A form — where its answers go, its fields and steps. */
     public static final String RECIPIENT_EMAIL = "recipientEmail";
+    /** Whether the answers went to a webhook — to be set up again after an import. */
+    public static final String WEBHOOK = "webhook";
+    /** The address of the webhook, up to version 10 (since then only {@link #WEBHOOK}): still read, never written. */
     public static final String WEBHOOK_URL = "webhookUrl";
     public static final String DEFINITION = "definition";
     public static final String TARGETS = "targets";

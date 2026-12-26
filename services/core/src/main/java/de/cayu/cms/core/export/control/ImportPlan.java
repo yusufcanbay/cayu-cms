@@ -306,7 +306,7 @@ public class ImportPlan {
         return revisions;
     }
 
-    /** The forms and their further recipients; the number of webhooks left out (they need their secret, which stays on the server it was made on). */
+    /** The forms and their further recipients; the number of webhooks to set up again (address and secret stay on the server they were made on). */
     private int forms(final JsonNode list, final SiteLanguages languages, final List<Form> forms, final List<FormTarget> targets, final boolean withoutConsent) {
         int webhooks = 0;
         final Set<UUID> ids = new HashSet<>();
@@ -326,7 +326,7 @@ public class ImportPlan {
             if (!ids.add(form.getId())) {
                 throw this.bad();
             }
-            if (node.hasNonNull(ExportJson.WEBHOOK_URL)) {
+            if (hadWebhook(node)) {
                 webhooks++;
             }
             forms.add(form);
@@ -338,13 +338,18 @@ public class ImportPlan {
                 target.setFormId(form.getId());
                 target.setName(valid.name().strip());
                 target.setRecipientEmail(valid.recipientEmail().strip());
-                if (given.hasNonNull(ExportJson.WEBHOOK_URL)) {
+                if (hadWebhook(given)) {
                     webhooks++;
                 }
                 targets.add(target);
             }
         }
         return webhooks;
+    }
+
+    /** Whether a form or recipient had a webhook: marked, or with its address in an export up to version 10. */
+    private static boolean hadWebhook(final JsonNode node) {
+        return node.path(ExportJson.WEBHOOK).asBoolean(false) || node.hasNonNull(ExportJson.WEBHOOK_URL);
     }
 
     /** The entries of both menus in their order, each with its level (as the admin sends them); MenuService checks them like a save. */

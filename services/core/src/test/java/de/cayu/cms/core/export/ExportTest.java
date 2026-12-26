@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,7 @@ class ExportTest {
         assertThat(content.path("menuItems").findValuesAsString("pageId")).contains(pageId);
         assertThat(content.path("pageTemplates").findValuesAsString("name")).contains("Export-Vorlage");
         // the edition of content.json written now (ExportService.FORMAT_VERSION)
-        final int formatVersion = 10;
+        final int formatVersion = 11;
         assertThat(content.path("version").asInt()).isEqualTo(formatVersion);
         assertThat(content.path("menuItems").findValuesAsString("button")).contains("true");
         assertThat(content.path("forms").findValues("targets").toString()).contains("Praxis Süd").contains("sued@example.org");
@@ -92,6 +93,51 @@ class ExportTest {
         given().contentType(ContentType.JSON).body(mainBefore).when().put("/api/admin/menus/MAIN").then().statusCode(200);
         given().when().delete("/api/admin/page-templates/" + templateId).then().statusCode(204);
         given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
+    }
+
+    /** What belongs to this server or its people stays here — also a setting nobody thought of yet: only the content of the website is named. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void onlySettingsThatAreContentGoAlong() {
+        TestSettings.whileSet("warnings", "{\"email\": \"technik@example.org\"}", () ->
+                TestSettings.whileSet("registration", "{\"notifyEmail\": \"termine@example.org\"}", () ->
+                        TestSettings.whileSet("someLaterSetting", "{\"secret\": \"x\"}", () -> {
+                            final JsonNode settings = this.content().path("settings");
+                            assertThat(settings.propertyNames()).contains("site").isSubsetOf("site", "design", "homePage", "signLanguage", "addresses", "social",
+                                    "accessibilityStatement", "accessibilityWords", "launch", "siteTemplate", "footer", "footerPublished", "customCss");
+                        })));
+    }
+
+    /** The address of a webhook can hold a key ({@code ?token=…}): the file only says that there was one, for the form and for a further recipient. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void aWebhookIsOnlyMarkedItsAddressStaysHere() {
+        final String formId = this.createForm();
+        try {
+            final String form = "/api/admin/forms/" + formId;
+            given().contentType(ContentType.JSON).body(Map.of("webhookUrl", "https://93.184.215.14/hook?token=geheim"))
+                    .when().put(form + "/delivery").then().statusCode(200);
+            given().contentType(ContentType.JSON).body(Map.of("name", "Nord", "recipientEmail", "nord@example.org", "webhookUrl", "https://93.184.215.14/nord"))
+                    .when().post(form + "/targets").then().statusCode(201);
+            given().contentType(ContentType.JSON).body(Map.of("name", "Süd", "recipientEmail", "sued@example.org"))
+                    .when().post(form + "/targets").then().statusCode(201);
+
+            final JsonNode content = this.content();
+            assertThat(content.toString()).doesNotContain("93.184.215.14").doesNotContain("geheim");
+            final JsonNode exported = content.path("forms").valueStream().filter(node -> formId.equals(node.path("id").asString())).findFirst().orElseThrow();
+            assertThat(exported.path("webhook").asBoolean()).isTrue();
+            assertThat(exported.path("targets").findValuesAsString("webhook")).containsExactly("true", "false");
+        } finally {
+            given().when().delete("/api/admin/forms/" + formId).then().statusCode(204);
+        }
+    }
+
+    private JsonNode content() {
+        try {
+            return JsonMapper.builder().build().readTree(this.exported("").get("content.json"));
+        } catch (final IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private Map<String, byte[]> exported(final String query) throws IOException {

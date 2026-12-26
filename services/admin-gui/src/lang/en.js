@@ -1311,11 +1311,11 @@ export default {
             confirm:      'Replace',
             done:         'Brought in: {{pages}} pages and posts, {{forms}} forms, {{media}} new media.',
             mediaMissing: 'Pictures or files missing in the export file: {{count}}. The pages are there but do not show them. Please upload them again and choose them anew on the pages.',
-            webhooks:     '{{count}} webhooks came without their secret, the answers go by mail until then. Set them up again under Forms.',
+            webhooks:     'Webhooks to set up again under Forms: {{count}}. Their addresses and secrets are not in the file. Until then the answers go by mail if the form has an e-mail address.',
         },
         export: {
             title:  'Export data',
-            hint:   'All content as a ZIP file: pages in all languages, menus, forms, settings, own templates and the originals of all media — in an open format (described in LIESMICH.txt). Without users, passkeys and access data (mail server, AI key, secrets of webhooks).',
+            hint:   'All content as a ZIP file: pages in all languages, menus, forms, settings, own templates and the originals of all media — in an open format (described in LIESMICH.txt). Without users, passkeys and access data (mail server, AI key, addresses and secrets of webhooks).',
             revisions:     'Include earlier versions of the pages',
             revisionsHint: 'Only for your own backup: earlier versions also hold what you deleted on purpose, such as an old phone number. Leave this out when you pass the file on.',
             button: 'Download export',

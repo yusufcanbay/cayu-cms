@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -25,9 +24,6 @@ import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
-import de.cayu.cms.core.ai.control.AiSettingsService;
-import de.cayu.cms.core.auth.control.OidcSettingsService;
-import de.cayu.cms.core.auth.control.SignInWays;
 import de.cayu.cms.core.component.control.ContentSteps;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
@@ -37,7 +33,6 @@ import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.control.FormTargetRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
-import de.cayu.cms.core.mail.control.MailSettingsService;
 import de.cayu.cms.core.media.control.MediaRepository;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.entity.Media;
@@ -53,7 +48,7 @@ import de.cayu.cms.core.template.entity.PageTemplate;
  * {@code content.json} (pages with all language views, menus, forms, settings, own templates, media information, the calendar),
  * {@code media/<id>/<file>} (the originals) and {@code LIESMICH.txt}. Earlier versions of the pages only when asked for: they can hold what was
  * deleted on purpose (an old phone number, a person who left) — not for a file given to others. Not included: people, passkeys, the log, the
- * mail server, the key of the AI check and the secrets of webhooks — access data does not belong in a file. A full backup of a server is
+ * mail server and other settings of this server, the addresses and secrets of webhooks — access data does not belong in a file. A full backup of a server is
  * {@code scripts/docker.sh backup}.
  */
 @ApplicationScoped
@@ -62,9 +57,10 @@ public class ExportService {
     /**
      * The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. 9: the registration of a date
      * may have {@code "waitlist"} (ticket #42); older versions read as without one (RegistrationDto) — nothing to change. 10: the setting
-     * {@code "customCss"} (own CSS for experts, ticket #20); older versions have none — nothing to change.
+     * {@code "customCss"} (own CSS for experts, ticket #20); older versions have none — nothing to change. 11: only settings that are content
+     * (ContentSettings), and of a webhook only {@code "webhook": true} instead of its address ({@code "webhookUrl"}, still read in older versions).
      */
-    static final int FORMAT_VERSION = 10;
+    static final int FORMAT_VERSION = 11;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */
@@ -77,16 +73,13 @@ public class ExportService {
     /** The last version without the own CSS of experts (ticket #20): such an export says nothing about it — the own CSS here stays. */
     static final int WITHOUT_CUSTOM_CSS = 9;
 
-    /** Settings that belong to this installation, not to the content: never exported. */
-    private static final Set<String> INSTALLATION_ONLY = Set.of(MailSettingsService.KEY, AiSettingsService.KEY, SignInWays.KEY, OidcSettingsService.KEY);
-
     private static final String README = """
             Export aus CaYu CMS
             ===================
 
             content.json — alle Inhalte als JSON:
               contentVersion Version des Formats der Blöcke (content, publishedContent, pageTemplates)
-              settings       Einstellungen der Website (Name, Sprachen, Design, Startseite, Social Media, customCss = eigenes CSS); footer = Fußzeile
+              settings       Einstellungen, die zum Inhalt gehören (Name, Sprachen, Design, Startseite, Social Media, customCss = eigenes CSS); footer = Fußzeile
                              als Entwurf, footerPublished = die Fußzeile online: blocks (wie die Blöcke einer Seite), legal
                              (Seiten-Id von Impressum, Datenschutz, Barrierefreiheitserklärung), columns, social
               pages          Seiten und Beiträge; translations = je Sprachansicht (z. B. "de", "en",
@@ -97,8 +90,8 @@ public class ExportService {
                              translations, content), älteste zuerst
               menuItems      Hauptmenü (MAIN) und frühere Fußzeile (FOOTER, nur ohne footer), mit Seiten-Id oder Adresse; parentId = der Eintrag,
                              unter dem dieser steht (bis zu drei Ebenen); button = als Knopf gezeigt
-              forms          Formulare mit Feldern, Empfänger-Adresse und ggf. Webhook-Adresse; targets = weitere
-                             Empfänger (Name, Adresse, ggf. Webhook-Adresse)
+              forms          Formulare mit Feldern und Empfänger-Adresse; targets = weitere Empfänger (Name, Adresse);
+                             webhook = true: die Antworten gingen an einen Webhook (bis Version 10 stand hier webhookUrl)
               pageTemplates  eigene Seitenvorlagen
               media          Medien mit Dateiname und Bildbeschreibung je Sprache
               calendar       Kalender: categories = Kategorien mit Name je Sprache (in ihrer Reihenfolge),
@@ -109,9 +102,9 @@ public class ExportService {
 
             media/<id>/<datei> — die Originaldateien.
 
-            Nicht enthalten: Anmeldungen zu Terminen (Daten von Personen), Benutzer, Passkeys, Protokoll, Mail-Server, Schlüssel der KI-Prüfung und die
-            Geheimnisse der Webhooks. Die Webhook-Adressen sind enthalten (sie werden beim Einspielen gebraucht) —
-            steht in einer davon ein Schlüssel (z. B. ?token=…), die Datei wie ein Passwort behandeln.
+            Nicht enthalten: Anmeldungen zu Terminen (Daten von Personen), Benutzer, Passkeys, Protokoll und die Einstellungen dieses Servers
+            (z. B. Mail-Server, Adresse für Warnungen, KI-Prüfung, Anmeldung, Land, Vier-Augen-Prinzip). Adressen und Geheimnisse der
+            Webhooks auch nicht: Darin kann ein Schlüssel stehen (z. B. ?token=…). Nach dem Einspielen neu eintragen.
             Eine vollständige Sicherung des Servers: scripts/docker.sh backup
             """;
 
@@ -225,9 +218,8 @@ public class ExportService {
 
     private ObjectNode settings(final List<SiteSetting> stored) {
         final ObjectNode settings = this.objectMapper.createObjectNode();
-        // the mail server, the AI check and "only passkeys" stay out: they belong to this installation, not to the content
         stored.stream()
-                .filter(setting -> !INSTALLATION_ONLY.contains(setting.getKey()))
+                .filter(setting -> ContentSettings.contains(setting.getKey()))
                 .forEach(setting -> settings.set(setting.getKey(), setting.getValue()));
         return settings;
     }
@@ -276,8 +268,8 @@ public class ExportService {
                     .put(ExportJson.ID, form.getId().toString())
                     .put(ExportJson.NAME, form.getName())
                     .put(ExportJson.RECIPIENT_EMAIL, form.getRecipientEmail())
-                    // where the answers go — without the key of the signature, which belongs to this installation
-                    .put(ExportJson.WEBHOOK_URL, form.getWebhookUrl());
+                    // only that there was one: its address can hold a key, and without its secret it would not work elsewhere
+                    .put(ExportJson.WEBHOOK, form.getWebhookUrl() != null);
             node.set(ExportJson.DEFINITION, form.getDefinition());
             node.set(ExportJson.TARGETS, this.targets(form, targets));
         }
@@ -293,7 +285,7 @@ public class ExportService {
                         .put(ExportJson.ID, target.getId().toString())
                         .put(ExportJson.NAME, target.getName())
                         .put(ExportJson.RECIPIENT_EMAIL, target.getRecipientEmail())
-                        .put(ExportJson.WEBHOOK_URL, target.getWebhookUrl()));
+                        .put(ExportJson.WEBHOOK, target.getWebhookUrl() != null));
         return targets;
     }
 
