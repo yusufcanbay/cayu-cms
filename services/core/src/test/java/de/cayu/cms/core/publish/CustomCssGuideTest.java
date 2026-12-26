@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The classes the guide of the own CSS promises (project_md/eigenes-css.md, docs/en/eigenes-css.md, section "Stabile Klassen" / "Stable
- * classes") exist in the theme "basis" — renamed there without the guide, this turns red. Both guides list the same classes.
+ * classes") are in the templates of the theme "basis" — renamed there without the guide, this turns red. Both guides list the same classes.
  */
 class CustomCssGuideTest {
 
@@ -27,16 +27,13 @@ class CustomCssGuideTest {
     private static final Pattern CLASS = Pattern.compile("`(cayu-[a-z0-9_-]+)`");
 
     @Test
-    void everyPromisedClassIsInTheTheme() throws IOException {
+    void everyPromisedClassIsOnThePages() throws IOException {
         final Set<String> promised = this.promised(GERMAN, "## Stabile Klassen");
-        final String css = this.theme(".css");
-        final String templates = this.theme(".html");
+        final String templates = this.templates();
         assertThat(promised).isNotEmpty();
         for (final String name : promised) {
-            // the whole name: ".cayu-card" is not found in ".cayu-card__image"
-            final Pattern rule = Pattern.compile("\\." + Pattern.quote(name) + "(?![a-z0-9_-])");
+            // the whole name: "cayu-card" is not found in "cayu-card__image"; a rule in theme.css is not needed, own CSS works on what the page has
             final Pattern used = Pattern.compile("class=\"[^\"]*(?<![a-z0-9_-])" + Pattern.quote(name) + "(?![a-z0-9_-])");
-            assertThat(rule.matcher(css).find()).as("rules for class %s of the guide in theme.css", name).isTrue();
             assertThat(used.matcher(templates).find()).as("class %s of the guide in a template", name).isTrue();
         }
     }
@@ -63,11 +60,11 @@ class CustomCssGuideTest {
         return names;
     }
 
-    /** All files of "basis" with this ending, in all its folders: theme.css, or the templates (layout, blocks, footer). */
-    private String theme(final String ending) throws IOException {
+    /** All templates of "basis", in all its folders (layout, blocks, footer). */
+    private String templates() throws IOException {
         try (Stream<Path> files = Files.walk(THEME)) {
             final StringBuilder all = new StringBuilder();
-            for (final Path file : files.filter(path -> path.toString().endsWith(ending)).toList()) {
+            for (final Path file : files.filter(path -> path.toString().endsWith(".html")).toList()) {
                 all.append(Files.readString(file, StandardCharsets.UTF_8));
             }
             return all.toString();
