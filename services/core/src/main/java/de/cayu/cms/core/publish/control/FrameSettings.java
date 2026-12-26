@@ -107,6 +107,33 @@ public class FrameSettings {
                 .replaceWith(given);
     }
 
+    /** The legal pages no longer named that are gone (the pages were replaced) — one back under its id stays, and so does the switch. */
+    @WithTransaction
+    public Uni<Void> forgetMissingPages() {
+        final Uni<FrameDto> stored = this.get();
+        return stored.flatMap(found -> this.ifThere(found.terms())
+                .flatMap(terms -> this.ifThere(found.withdrawal())
+                        .flatMap(withdrawal -> this.ifThere(found.privacy())
+                                .flatMap(privacy -> this.storeIfOther(found, new FrameDto(found.enabled(), terms, withdrawal, privacy))))));
+    }
+
+    /** The page — null when there is none, or it is gone. */
+    private Uni<UUID> ifThere(final UUID page) {
+        if (page == null) {
+            return Uni.createFrom().nullItem();
+        }
+        return this.pageRepository.countByIds(Set.of(page)).map(count -> count > 0 ? page : null);
+    }
+
+    private Uni<Void> storeIfOther(final FrameDto before, final FrameDto left) {
+        if (left.equals(before)) {
+            return Uni.createFrom().voidItem();
+        }
+        Log.infof("frame for other programs: legal pages that are gone are no longer named");
+        final boolean noPages = left.terms() == null && left.withdrawal() == null && left.privacy() == null;
+        return this.store(left, noPages);
+    }
+
     private Uni<Long> countPages(final Set<UUID> pages) {
         if (pages.isEmpty()) {
             return Uni.createFrom().item(0L);

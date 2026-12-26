@@ -30,13 +30,16 @@ import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.export.control.ExportService;
 import de.cayu.cms.core.export.control.ImportService;
 import de.cayu.cms.core.export.control.SiteBackups;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.FrameSettings;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -65,7 +68,7 @@ public class SiteVersions {
     private static final String BUSY = "version.busy";
     /** Settings of the website online the new one does not take over: its pages are gone (the design stays until a template brings its own). */
     private static final List<String> LEFT = List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE, StatementService.KEY, SiteLaunch.KEY,
-            CurrentTemplate.KEY);
+            CurrentTemplate.KEY, FooterJson.DRAFT, FooterJson.PUBLISHED);
 
     @Inject
     ParkedSite parkedSite;
@@ -96,6 +99,12 @@ public class SiteVersions {
 
     @Inject
     SiteSettingRepository siteSettingRepository;
+
+    @Inject
+    RegistrationSettings registrationSettings;
+
+    @Inject
+    FrameSettings frameSettings;
 
     @Inject
     AuditService auditService;
@@ -192,6 +201,9 @@ public class SiteVersions {
                 .onItem().transformToUniAndConcatenate(id -> this.formRepository.deleteRow(id))
                 .collect().last()
                 .chain(() -> this.parkedSite.forget())
+                // only now: they are not kept with the old website, so going back would have found them without their pages
+                .chain(() -> this.registrationSettings.forgetMissingPage())
+                .chain(() -> this.frameSettings.forgetMissingPages())
                 .chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, ParkedSite.KEY));
     }
 

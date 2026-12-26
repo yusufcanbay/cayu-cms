@@ -28,6 +28,7 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageRevisionRepository;
 import de.cayu.cms.core.content.entity.PageRevision;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.control.FormTargetRepository;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -35,6 +36,7 @@ import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.publish.control.FrameSettings;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.template.control.PageTemplateRepository;
@@ -97,6 +99,12 @@ public class ImportService {
 
     @Inject
     AccessibilityWords accessibilityWords;
+
+    @Inject
+    RegistrationSettings registrationSettings;
+
+    @Inject
+    FrameSettings frameSettings;
 
     @Inject
     AuditService auditService;
@@ -211,6 +219,9 @@ public class ImportService {
                 .chain(() -> this.calendarReplaced(plan))
                 .chain(() -> this.menusSaved(plan.menus()))
                 .chain(() -> this.settingsSaved(plan))
+                // both stay on the server and are no part of the export: they may name a page that is gone now
+                .chain(() -> this.registrationSettings.forgetMissingPage())
+                .chain(() -> this.frameSettings.forgetMissingPages())
                 .chain(() -> this.auditService.record(AuditAction.RESTORED, AuditEntity.SITE_SETTING, LOGGED));
     }
 

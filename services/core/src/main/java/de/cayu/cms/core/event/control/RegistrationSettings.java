@@ -80,6 +80,19 @@ public class RegistrationSettings {
                 .replaceWith(checked);
     }
 
+    /** The privacy page no longer named when it is gone (the pages were replaced) — a page back under its id stays, and so does everything else set here. */
+    @WithTransaction
+    public Uni<Void> forgetMissingPage() {
+        final Uni<RegistrationSettingsDto> stored = this.get();
+        return stored.flatMap(found -> this.countPage(found.privacyPage()).flatMap(count -> {
+            if (found.privacyPage() == null || count > 0) {
+                return Uni.createFrom().voidItem();
+            }
+            Log.infof("registration settings: privacy page %s is gone, no longer named", found.privacyPage());
+            return this.store(new RegistrationSettingsDto(found.keepDays(), found.notifyEmail(), found.adminsOnly(), null));
+        }));
+    }
+
     /** Trimmed and checked — a blank address is no mail. */
     static RegistrationSettingsDto checked(final RegistrationSettingsDto given) {
         if (given.keepDays() < MIN_KEEP_DAYS || given.keepDays() > MAX_KEEP_DAYS) {

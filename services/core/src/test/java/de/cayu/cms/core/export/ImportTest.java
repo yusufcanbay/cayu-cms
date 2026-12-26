@@ -33,9 +33,11 @@ import io.restassured.response.ValidatableResponse;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.common.Languages;
+import de.cayu.cms.core.event.control.RegistrationSettings;
 import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.TestImages;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
+import de.cayu.cms.core.publish.control.FrameSettings;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -592,6 +594,28 @@ class ImportTest {
 
     private byte[] exported(final String query) {
         return given().when().get("/api/admin/export" + query).then().statusCode(200).extract().asByteArray();
+    }
+
+    /** The privacy page of the registration and the pages of the frame stay on the server: one the import takes away is no longer named, one it brings is. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void settingsOfTheServerNameNoPageThatIsGone() {
+        final String kept = this.draftPage("Bleibt");
+        final byte[] export = this.exported("");
+        final String gone = this.draftPage("Verschwindet");
+        TestSettings.whileSet(RegistrationSettings.KEY, "{\"keepDays\": 7, \"privacyPage\": \"" + gone + "\"}", () ->
+                TestSettings.whileSet(FrameSettings.KEY, "{\"enabled\": true, \"terms\": \"" + kept + "\", \"privacy\": \"" + gone + "\"}", () -> {
+                    this.imported(export).statusCode(200);
+                    assertThat(TestSettings.get(RegistrationSettings.KEY)).doesNotContain(gone).contains("\"keepDays\":7");
+                    assertThat(TestSettings.get(FrameSettings.KEY)).doesNotContain(gone).contains(kept);
+                }));
+        given().when().delete("/api/admin/pages/" + kept).then().statusCode(204);
+    }
+
+    private String draftPage(final String title) {
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", "verweis-" + UUID.randomUUID(), "title", title))))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
     }
 
     private ValidatableResponse imported(final byte[] zip) {

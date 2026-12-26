@@ -25,6 +25,9 @@ import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.area.control.Area;
 import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
+import de.cayu.cms.core.event.control.RegistrationSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
+import de.cayu.cms.core.publish.control.FrameSettings;
 import de.cayu.cms.core.publish.control.SiteBuilds;
 import de.cayu.cms.core.publish.control.SiteConfig;
 import de.cayu.cms.core.version.control.ParkedSite;
@@ -143,6 +146,36 @@ class SiteVersionTest {
         given().when().get("/api/admin/forms/" + formId).then().statusCode(404);
         this.answer(formId).then().statusCode(303).header("Location", not(endsWith("/sent/")));
         assertThat(Files.list(Path.of("build/test-media/site-backups")).toList()).isNotEmpty();
+    }
+
+    /**
+     * Settings that name pages of the old website: its footer leaves and comes back with it; the registration and the frame are no part of what is kept, so
+     * they keep their pages until there is no way back — and only lose those, not what else is set.
+     */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void noSettingNamesAPageOfTheOldWebsiteOnceTheNewOneIsOnline() {
+        final String old = this.publishedPage("rechtliches-alt", "Rechtliches");
+        final String footer = "{\"blocks\": [], \"legal\": {\"imprint\": \"" + old + "\"}}";
+        TestSettings.put(FooterJson.DRAFT, footer);
+        TestSettings.put(FooterJson.PUBLISHED, footer);
+        TestSettings.whileSet(RegistrationSettings.KEY, "{\"keepDays\": 7, \"privacyPage\": \"" + old + "\"}", () ->
+                TestSettings.whileSet(FrameSettings.KEY, "{\"enabled\": true, \"terms\": \"" + old + "\"}", () -> {
+                    given().when().post(VERSION).then().statusCode(200);
+                    assertThat(TestSettings.get(FooterJson.DRAFT)).isNull();
+                    assertThat(TestSettings.get(FooterJson.PUBLISHED)).isNull();
+
+                    this.back("Aufgeräumt").statusCode(200);
+                    assertThat(TestSettings.get(FooterJson.PUBLISHED)).contains(old);
+                    assertThat(TestSettings.get(RegistrationSettings.KEY)).contains(old);
+                    assertThat(TestSettings.get(FrameSettings.KEY)).contains(old);
+
+                    given().when().post(VERSION).then().statusCode(200);
+                    this.page("neu-online", "Neu online");
+                    given().when().post(VERSION + "/online").then().statusCode(200);
+                    assertThat(TestSettings.get(RegistrationSettings.KEY)).doesNotContain(old).contains("\"keepDays\":7");
+                    assertThat(TestSettings.get(FrameSettings.KEY)).doesNotContain(old).contains("\"enabled\":true");
+                }));
     }
 
     /** The pages leave and come back under their ids: so does the area of a person — and in between they do not get the whole website. */
