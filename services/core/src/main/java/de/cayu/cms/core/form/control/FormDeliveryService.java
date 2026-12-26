@@ -15,7 +15,9 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.form.boundary.FormDeliveryDto;
+import de.cayu.cms.core.form.boundary.WebhookAuthDto;
 import de.cayu.cms.core.form.entity.Form;
+import de.cayu.cms.core.form.entity.FormWebhook;
 import de.cayu.cms.core.setting.control.SiteLanguages;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 
@@ -30,6 +32,9 @@ public class FormDeliveryService {
     FormRepository formRepository;
 
     @Inject
+    FormWebhookRepository formWebhookRepository;
+
+    @Inject
     WebhookSettings webhookSettings;
 
     @Inject
@@ -40,26 +45,22 @@ public class FormDeliveryService {
 
     @WithTransaction
     public Uni<FormDeliveryDto> get(final UUID id) {
-        return this.find(id).map(this::toDto);
+        return this.find(id).flatMap(_ -> this.webhook(id)).map(this::toDto);
     }
 
     /** A webhook (checked) — or none: by mail again. */
     @WithTransaction
     public Uni<FormDeliveryDto> save(final UUID id, final FormDeliveryDto dto) {
         final Uni<String> checked = this.webhookSettings.checked(dto.webhookUrl());
-        return checked
-                .flatMap(url -> this.find(id).invoke(form -> this.webhookSettings.apply(form, url, dto.auth())))
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, id, form.getName()))
-                .invoke(form -> Log.infof("form %s: answers go %s", id, form.getWebhookUrl() == null ? "by mail"
-                        : form.getWebhookAuth() == null ? "to a webhook" : "to a webhook, with sign-in"))
+        return checked.flatMap(url -> this.find(id).flatMap(form -> this.saved(id, url, dto.auth()).call(() -> this.recordChange(form))))
+                .invoke(webhook -> Log.infof("form %s: answers go %s", id, way(webhook)))
                 .map(this::toDto);
     }
 
     @WithTransaction
     public Uni<FormDeliveryDto> newSecret(final UUID id) {
         return this.find(id)
-                .invoke(this.webhookSettings::newSecret)
-                .call(form -> this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, id, form.getName()))
+                .flatMap(form -> this.webhook(id).invoke(this.webhookSettings::newSecret).call(() -> this.recordChange(form)))
                 .invoke(_ -> Log.infof("form %s: new webhook key", id))
                 .map(this::toDto);
     }
@@ -67,15 +68,45 @@ public class FormDeliveryService {
     @WithTransaction
     public Uni<Map<String, Integer>> test(final UUID id) {
         final Uni<SiteLanguages> languages = this.siteSettingsService.languages();
-        return languages.flatMap(found -> this.find(id).flatMap(form -> this.webhookSettings.test(form, form, found.defaultLanguage())));
+        return languages.flatMap(found -> this.find(id)
+                .flatMap(form -> this.webhook(id).flatMap(webhook -> this.webhookSettings.test(form, webhook, found.defaultLanguage()))));
+    }
+
+    /** No address: the row goes, with its key and sign-in. */
+    private Uni<FormWebhook> saved(final UUID id, final String url, final WebhookAuthDto auth) {
+        if (url == null) {
+            return this.formWebhookRepository.deleteRow(id).map(_ -> FormWebhook.emptyFor(id));
+        }
+        return this.webhook(id)
+                .invoke(webhook -> this.webhookSettings.apply(webhook, url, auth))
+                .flatMap(this.formWebhookRepository::persist);
+    }
+
+    private static String way(final FormWebhook webhook) {
+        if (webhook.getWebhookUrl() == null) {
+            return "by mail";
+        }
+        if (webhook.getWebhookAuth() == null) {
+            return "to a webhook";
+        }
+        return "to a webhook, with sign-in";
+    }
+
+    private Uni<Void> recordChange(final Form form) {
+        return this.auditService.record(AuditAction.UPDATED, AuditEntity.FORM, form.getId(), form.getName());
     }
 
     private Uni<Form> find(final UUID id) {
         return this.formRepository.findById(id).onItem().ifNull().failWith(NotFoundException::new);
     }
 
-    private FormDeliveryDto toDto(final Form form) {
-        return new FormDeliveryDto(form.getWebhookUrl(), this.webhookSettings.auth(form), this.webhookSettings.secret(form),
+    /** The webhook of the form — without one an empty one, not stored. */
+    private Uni<FormWebhook> webhook(final UUID id) {
+        return this.formWebhookRepository.findById(id).onItem().ifNull().continueWith(() -> FormWebhook.emptyFor(id));
+    }
+
+    private FormDeliveryDto toDto(final FormWebhook webhook) {
+        return new FormDeliveryDto(webhook.getWebhookUrl(), this.webhookSettings.auth(webhook), this.webhookSettings.secret(webhook),
                 this.webhookSettings.allowsPrivate());
     }
 }

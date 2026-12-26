@@ -30,6 +30,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Log: when the admin signs somebody off from a date, the log now says so, with the date and without the name of the person.
 - Social media: when a WordPress import brings profiles, a draft of the footer saved before now takes them over, too. Until now they
   disappeared again as soon as the footer was published. If the draft has profiles already, those stay.
+- Forms: when two people have the same form open, the second one no longer overwrites the changes of the first without noticing. On saving,
+  CaYu says that the form was changed in the meantime. For pages this was so already.
 - Additional programs: while a required field of one of their blocks is empty, the page cannot be published, as with CaYu's own blocks. If the
   program does not answer at the moment, that holds nobody up.
 - Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.

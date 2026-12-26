@@ -216,7 +216,8 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   by one person within 10 minutes end up in the same revision and appear only once in the log (autosave).
 - Log in the admin (`/admin/audit`, admins only): newest first, paged via `?before=<id>` (ids are
   time-ordered). `AuditRetention` deletes entries older than 365 days daily (GDPR — the log names people).
-- Concurrent saving: `version` does not match → `409 {"code": "versionConflict"}`.
+- Concurrent saving (pages, forms): `version` does not match → `409 {"code": "versionConflict"}`. The webhook of a form is saved
+  on its own, in a table of its own (`form_webhook`, V3), and so is no change of the form.
 - Errors as `{"code": "…"}` (stable keys, translated in the admin-gui), e.g. `page.slugTaken`,
   `page.content.invalid`, `page.languageNotEnabled`, `page.easyWithoutLanguage`.
 - Content is checked strictly: only `{"blocks": [...]}`, a block only `type`/`id`/`data`, IDs unique,
@@ -873,7 +874,7 @@ stored: CaYu checks the input as always and forwards it immediately.
   compares in constant time and discards old timestamps (e.g. older than 5 minutes).
 - **Authentication at the endpoint** (`auth` in `…/delivery` and on every further target, `WebhookAuth`): none, token
   (`Authorization: Bearer …`), API key (own header, name selectable, e.g. `X-API-Key`) or username +
-  password (`Authorization: Basic …`). Stored sealed as JSON in `webhook_auth`; the secret never comes
+  password (`Authorization: Basic …`). Stored sealed as JSON in `form_webhook.auth` (further targets: `form_target.webhook_auth`); the secret never comes
   back (only `secretSet`), never into the log, never into the export. Left empty, the stored one stays — unless the kind
   changes or the address leads to another server (scheme, host, port): then it must be entered again,
   so that a changed address does not carry a stored secret elsewhere. No line breaks, no

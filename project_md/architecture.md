@@ -214,7 +214,8 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   einer Person innerhalb von 10 Minuten landen in derselben Version und stehen nur einmal im Protokoll (Autosave).
 - Protokoll im Admin (`/admin/audit`, nur Admins): neueste zuerst, seitenweise über `?before=<id>` (ids sind
   zeitlich geordnet). Einträge älter als 365 Tage löscht `AuditRetention` täglich (DSGVO — das Protokoll nennt Personen).
-- Gleichzeitiges Speichern: `version` passt nicht → `409 {"code": "versionConflict"}`.
+- Gleichzeitiges Speichern (Seiten, Formulare): `version` passt nicht → `409 {"code": "versionConflict"}`. Der Webhook eines
+  Formulars wird für sich gespeichert, in einer eigenen Tabelle (`form_webhook`, V3), und ist deshalb keine Änderung am Formular.
 - Fehler als `{"code": "…"}` (stabile Schlüssel, Übersetzung in der admin-gui), z. B. `page.slugTaken`,
   `page.content.invalid`, `page.languageNotEnabled`, `page.easyWithoutLanguage`.
 - Inhalt wird streng geprüft: nur `{"blocks": [...]}`, Block nur `type`/`id`/`data`, IDs eindeutig,
@@ -873,7 +874,7 @@ gespeichert: CaYu prüft die Eingaben wie immer und schickt sie sofort weiter.
   vergleicht zeitkonstant und verwirft alte Zeitstempel (z. B. älter als 5 Minuten).
 - **Anmeldung am Endpunkt** (`auth` in `…/delivery` und an jedem weiteren Ziel, `WebhookAuth`): keine, Token
   (`Authorization: Bearer …`), API-Schlüssel (eigene Kopfzeile, Name wählbar, z. B. `X-API-Key`) oder Benutzername +
-  Passwort (`Authorization: Basic …`). Versiegelt als JSON in `webhook_auth` gespeichert; das Geheimnis kommt nie
+  Passwort (`Authorization: Basic …`). Versiegelt als JSON in `form_webhook.auth` (weitere Ziele: `form_target.webhook_auth`) gespeichert; das Geheimnis kommt nie
   zurück (nur `secretSet`), nie ins Log, nie in den Export. Leer gelassen bleibt das gespeicherte — außer die Art
   wechselt oder die Adresse führt zu einem anderen Server (Schema, Host, Port): dann muss es neu eingegeben werden,
   damit eine geänderte Adresse kein gespeichertes Geheimnis woandershin mitnimmt. Keine Zeilenumbrüche, keine

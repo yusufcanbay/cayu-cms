@@ -1,7 +1,7 @@
 # Entitäten — Übersicht
 
-Stand 25.12.2026, Quelle: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst)
-und `V2__rights_outlast_their_page.sql`.
+Stand 26.12.2026, Quelle: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst),
+`V2__rights_outlast_their_page.sql` und `V3__form_webhook.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -49,6 +49,7 @@ erDiagram
     menu_item |o--o{ menu_item : "Unterpunkt von"
 
     form ||--o{ form_target : "weitere Ziele"
+    form ||--o| form_webhook : "Webhook statt Mail"
     form ||--o{ form_blocked : "Spam je Tag"
 
     page }o..o{ media : "Bilder, PDFs (content JSON)"
@@ -234,9 +235,13 @@ erDiagram
         UUID id PK
         string name
         string recipient_email "freiwillig, nötig beim Veröffentlichen"
-        string webhook_url
-        text webhook_secret "versiegelt"
         json definition "Felder, Texte"
+    }
+    form_webhook {
+        UUID form_id PK, FK
+        string url
+        text secret "versiegelt"
+        text auth "versiegelt, null = keine Anmeldung"
     }
     form_target {
         UUID id PK

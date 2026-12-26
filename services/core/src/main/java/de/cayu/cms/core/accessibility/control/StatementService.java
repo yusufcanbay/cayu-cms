@@ -403,10 +403,10 @@ public class StatementService {
                 : this.formService.findById(storedForm).onFailure().recoverWithNull();
         return existing.flatMap(form -> {
             if (form != null) {
-                final FormSaveDto same = new FormSaveDto(form.name(), email.strip(), form.definition());
+                final FormSaveDto same = new FormSaveDto(form.name(), email.strip(), form.definition(), form.version());
                 return this.formService.update(form.id(), same).map(FormDto::id);
             }
-            final FormSaveDto made = new FormSaveDto(this.texts.text("form/name"), email.strip(), this.formDefinition());
+            final FormSaveDto made = new FormSaveDto(this.texts.text("form/name"), email.strip(), this.formDefinition(), null);
             return this.formService.create(made).map(FormDto::id);
         });
     }

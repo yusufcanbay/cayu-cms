@@ -18,6 +18,7 @@ import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.control.PasskeyConfirmation;
+import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.form.boundary.FormDto;
@@ -82,6 +83,7 @@ public class FormService {
     public Uni<FormDto> update(final UUID id, final FormSaveDto dto) {
         return this.validated(dto)
                 .flatMap(valid -> this.find(id)
+                        .invoke(form -> refuseIfChangedMeanwhile(form, dto.version()))
                         // where the answers go is protected like the delivery: a new recipient needs a confirmation
                         .call(form -> Objects.equals(form.getRecipientEmail(), valid.getRecipientEmail())
                                 ? Uni.createFrom().voidItem() : this.confirmation.require())
@@ -104,6 +106,12 @@ public class FormService {
                 .call(form -> this.auditService.record(AuditAction.DELETED, AuditEntity.FORM, id, form.getName()))
                 .invoke(_ -> Log.infof("form %s deleted", id))
                 .replaceWithVoid();
+    }
+
+    private static void refuseIfChangedMeanwhile(final Form form, final Long version) {
+        if (version != null && !version.equals(form.getVersion())) {
+            throw ApiErrors.conflict("versionConflict");
+        }
     }
 
     private Uni<Form> validated(final FormSaveDto dto) {

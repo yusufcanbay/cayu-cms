@@ -13,6 +13,8 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -31,6 +33,7 @@ import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.content.entity.PageRevision;
 import de.cayu.cms.core.form.control.FormRepository;
 import de.cayu.cms.core.form.control.FormTargetRepository;
+import de.cayu.cms.core.form.control.FormWebhookRepository;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.media.control.MediaRepository;
@@ -130,6 +133,9 @@ public class ExportService {
     FormTargetRepository formTargetRepository;
 
     @Inject
+    FormWebhookRepository formWebhookRepository;
+
+    @Inject
     PageRevisionRepository pageRevisionRepository;
 
     @Inject
@@ -141,7 +147,11 @@ public class ExportService {
     @Inject
     ObjectMapper objectMapper;
 
-    record Data(List<Page> pages, List<MenuItem> menuItems, List<Form> forms, List<FormTarget> targets, List<SiteSetting> settings,
+    /** The forms with their further targets; {@code withWebhook}: the ids of those with a webhook of their own. */
+    record Forms(List<Form> all, List<FormTarget> targets, Set<UUID> withWebhook) {
+    }
+
+    record Data(List<Page> pages, List<MenuItem> menuItems, Forms forms, List<SiteSetting> settings,
                 List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions, ExportCalendar.Calendar calendar) {
     }
 
@@ -162,11 +172,18 @@ public class ExportService {
             earlier = Uni.createFrom().item(List.of());
         }
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
-        return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.formRepository.listAll(),
-                        this.formTargetRepository.listOldestFirst(), this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(),
+        return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.loadForms(),
+                        this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(),
                         this.mediaRepository.listAll(), earlier, this.exportCalendar.load())
                 .usingConcurrencyOf(1)
                 .with(Data::new);
+    }
+
+    /** One after another, for the same reason. */
+    private Uni<Forms> loadForms() {
+        return Uni.combine().all().unis(this.formRepository.listAll(), this.formTargetRepository.listOldestFirst(), this.formWebhookRepository.formsWithWebhook())
+                .usingConcurrencyOf(1)
+                .with(Forms::new);
     }
 
     private Path write(final Data data) {
@@ -206,7 +223,7 @@ public class ExportService {
         root.set(ExportJson.SETTINGS, this.settings(data.settings()));
         root.set(ExportJson.PAGES, this.pages(data.pages()));
         root.set(ExportJson.MENU_ITEMS, this.menuItems(data.menuItems()));
-        root.set(ExportJson.FORMS, this.forms(data.forms(), data.targets()));
+        root.set(ExportJson.FORMS, this.forms(data.forms()));
         if (!data.revisions().isEmpty()) {
             root.set(ExportJson.REVISIONS, this.revisions(data.revisions()));
         }
@@ -261,17 +278,17 @@ public class ExportService {
         return menus;
     }
 
-    private ArrayNode forms(final List<Form> stored, final List<FormTarget> targets) {
+    private ArrayNode forms(final Forms stored) {
         final ArrayNode forms = this.objectMapper.createArrayNode();
-        for (final Form form : stored) {
+        for (final Form form : stored.all()) {
             final ObjectNode node = forms.addObject()
                     .put(ExportJson.ID, form.getId().toString())
                     .put(ExportJson.NAME, form.getName())
                     .put(ExportJson.RECIPIENT_EMAIL, form.getRecipientEmail())
                     // only that there was one: its address can hold a key, and without its secret it would not work elsewhere
-                    .put(ExportJson.WEBHOOK, form.getWebhookUrl() != null);
+                    .put(ExportJson.WEBHOOK, stored.withWebhook().contains(form.getId()));
             node.set(ExportJson.DEFINITION, form.getDefinition());
-            node.set(ExportJson.TARGETS, this.targets(form, targets));
+            node.set(ExportJson.TARGETS, this.targets(form, stored.targets()));
         }
         return forms;
     }

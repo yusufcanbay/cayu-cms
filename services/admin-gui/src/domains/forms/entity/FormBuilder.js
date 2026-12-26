@@ -70,10 +70,13 @@ export function conditionLabel(definition, field, view) {
 }
 
 /**
- * Why the form was not saved (errorInfo): the field the server named, when there is a text for it, else the general
+ * Why the form was not saved (errorInfo): somebody else changed it meanwhile, the field the server named, when there is a text for it, else the general
  * hint. translate: get of the texts, "[key]" for a text missing.
  */
 export function saveErrorKey(info, translate) {
+    if (info.code === 'versionConflict') {
+        return 'forms.versionConflict';
+    }
     const detail = info.details?.field;
     if (info.code === 'form.invalid' && detail) {
         const key = `forms.invalidDetail.${detail}`;

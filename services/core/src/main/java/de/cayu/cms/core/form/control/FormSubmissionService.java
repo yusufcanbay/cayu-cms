@@ -29,6 +29,7 @@ import io.smallrye.mutiny.Uni;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.entity.Form;
 import de.cayu.cms.core.form.entity.FormTarget;
+import de.cayu.cms.core.form.entity.FormWebhook;
 import de.cayu.cms.core.mail.control.MailSender;
 import de.cayu.cms.core.mail.control.SecretBox;
 import de.cayu.cms.core.publish.control.MailMessages;
@@ -50,8 +51,12 @@ public class FormSubmissionService {
 
     /** Where answers go: the form's own recipient and webhook, or those of one of its targets. */
     public record Delivery(String recipientEmail, String webhookUrl, String webhookSecret, String webhookAuth) {
-        public static Delivery of(final Form form) {
-            return new Delivery(form.getRecipientEmail(), form.getWebhookUrl(), form.getWebhookSecret(), form.getWebhookAuth());
+        /** {@code webhook} null: the form has none, its answers go by mail. */
+        public static Delivery of(final Form form, final FormWebhook webhook) {
+            if (webhook == null) {
+                return new Delivery(form.getRecipientEmail(), null, null, null);
+            }
+            return new Delivery(form.getRecipientEmail(), webhook.getWebhookUrl(), webhook.getWebhookSecret(), webhook.getWebhookAuth());
         }
 
         public static Delivery of(final FormTarget target) {
@@ -123,6 +128,9 @@ public class FormSubmissionService {
 
     @Inject
     FormTargetRepository formTargetRepository;
+
+    @Inject
+    FormWebhookRepository formWebhookRepository;
 
     @Inject
     SecretBox secretBox;
@@ -197,16 +205,25 @@ public class FormSubmissionService {
         return this.formTargetRepository.ofForm(formId, targetId);
     }
 
+    /** The webhook of this form, or null. */
+    @WithSession
+    Uni<FormWebhook> findWebhook(final UUID formId) {
+        return this.formWebhookRepository.findById(formId);
+    }
+
     /** The target the page chose — only one of this form's; anything else means the form's own. */
     private Uni<Delivery> delivery(final Form form, final String target) {
         // sent with the form, so anyone can change it: no id or a broken one → the form's own recipient, as for an unknown target
         final UUID targetId = TextRules.uuidOrNull(target);
         if (targetId == null) {
-            return Uni.createFrom().item(Delivery.of(form));
+            return this.ownDelivery(form);
         }
         final Uni<FormTarget> chosen = this.findTarget(form.getId(), targetId);
-        return chosen
-                .map(found -> found == null ? Delivery.of(form) : Delivery.of(found));
+        return chosen.flatMap(found -> found == null ? this.ownDelivery(form) : Uni.createFrom().item(Delivery.of(found)));
+    }
+
+    private Uni<Delivery> ownDelivery(final Form form) {
+        return this.findWebhook(form.getId()).map(webhook -> Delivery.of(form, webhook));
     }
 
     /** To the webhook — and if it does not take them, mailed with a note saying so (nothing gets lost). */

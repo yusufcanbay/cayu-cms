@@ -16,11 +16,11 @@ export const openFormBuilder = createAsyncThunk('formBuilder/open', async (id, {
     }
 });
 
-/** The form as edited, saved as a whole; the server checks everything again. */
+/** The form as edited, saved as a whole; the server checks everything again — and refuses when somebody else saved it since (version). */
 export const saveFormDraft = createAsyncThunk('formBuilder/save', async (_, { getState, rejectWithValue }) => {
     const { form } = getState().formBuilder;
     try {
-        const saved = await saveForm(form.id, { name: form.name, recipientEmail: form.recipientEmail, definition: form.definition });
+        const saved = await saveForm(form.id, { name: form.name, recipientEmail: form.recipientEmail, definition: form.definition, version: form.version });
         return { ...saved, definition: normalize(saved.definition) };
     } catch (err) {
         return rejectWithValue(errorInfo(err, 'forms.invalid'));

@@ -2,8 +2,8 @@
 
 # Entities — Overview
 
-As of 2026-12-25, source: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1)
-and `V2__rights_outlast_their_page.sql`.
+As of 2026-12-26, source: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1),
+`V2__rights_outlast_their_page.sql` and `V3__form_webhook.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -51,6 +51,7 @@ erDiagram
     menu_item |o--o{ menu_item : "sub-item of"
 
     form ||--o{ form_target : "additional targets"
+    form ||--o| form_webhook : "webhook instead of mail"
     form ||--o{ form_blocked : "spam per day"
 
     page }o..o{ media : "images, PDFs (content JSON)"
@@ -236,9 +237,13 @@ erDiagram
         UUID id PK
         string name
         string recipient_email "optional, required when publishing"
-        string webhook_url
-        text webhook_secret "sealed"
         json definition "fields, texts"
+    }
+    form_webhook {
+        UUID form_id PK, FK
+        string url
+        text secret "sealed"
+        text auth "sealed, null = no sign-in"
     }
     form_target {
         UUID id PK

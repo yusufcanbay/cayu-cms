@@ -288,7 +288,7 @@ public class SiteTemplateService {
         final UUID formId = UUID.fromString(ids.get(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asString()));
         return this.formService.findById(formId).flatMap(saved -> {
             final ObjectNode definition = this.linked(saved.definition(), form, privacy, pages, language);
-            return this.formService.update(formId, new FormSaveDto(saved.name(), saved.recipientEmail(), definition));
+            return this.formService.update(formId, new FormSaveDto(saved.name(), saved.recipientEmail(), definition, saved.version()));
         });
     }
 
@@ -412,7 +412,7 @@ public class SiteTemplateService {
     private Uni<FormDto> createdForm(final JsonNode form, final SiteBasicsDto basics, final String from, final String language,
                                      final Map<String, String> ids) {
         final JsonNode definition = this.templateContent.inLanguage(form.path(TemplateJson.DEFINITION).deepCopy(), from, language);
-        final FormSaveDto saved = new FormSaveDto(form.path(TemplateJson.NAME).asString(), basics.email().strip(), definition);
+        final FormSaveDto saved = new FormSaveDto(form.path(TemplateJson.NAME).asString(), basics.email().strip(), definition, null);
         return this.formService.create(saved)
                 .invoke(created -> ids.put(TemplateJson.FORM_REF + form.path(TemplateJson.KEY).asString(), created.id().toString()));
     }

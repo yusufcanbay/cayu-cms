@@ -1925,6 +1925,7 @@ export default {
         textsHint:      'Empty = default text (“Send”, “Thank you! …”).',
         saved:          'The form is saved — on the website too.',
         invalid:        'Please check the fields: each needs a label, choice fields need choices.',
+        versionConflict: 'Someone else has changed this form in the meantime. Your changes are not saved yet. Make a note of them, reload the page and enter them again.',
         deleteTitle:    'Delete form?',
         deleteText:     '“{{name}}” will be deleted.',
         invalidDetail: {

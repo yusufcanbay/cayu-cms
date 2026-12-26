@@ -1925,6 +1925,7 @@ export default {
         textsHint:      'Leer lassen = Standardtext („Absenden“, „Vielen Dank! …“).',
         saved:          'Das Formular ist gespeichert — auch auf der Website.',
         invalid:        'Bitte prüfen Sie die Felder: Jedes braucht eine Beschriftung, Auswahlfelder brauchen Möglichkeiten.',
+        versionConflict: 'Jemand anderes hat dieses Formular inzwischen geändert. Ihre Änderungen sind noch nicht gespeichert. Notieren Sie sie, laden Sie die Seite neu und tragen Sie sie noch einmal ein.',
         deleteTitle:    'Formular löschen?',
         deleteText:     '„{{name}}“ wird gelöscht.',
         invalidDetail: {

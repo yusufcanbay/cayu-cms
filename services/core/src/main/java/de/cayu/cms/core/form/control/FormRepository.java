@@ -32,7 +32,7 @@ public class FormRepository implements RowDelete<Form> {
         if (ids.isEmpty()) {
             return Uni.createFrom().item(List.of());
         }
-        return this.find("id in ?1 and recipientEmail is null and webhookUrl is null order by name", ids).list();
+        return this.find("id in ?1 and recipientEmail is null and id not in (select webhook.formId from FormWebhook webhook) order by name", ids).list();
     }
 
     /** Which of these ids are forms — made-up ids (spam from a foreign page) are left out. */

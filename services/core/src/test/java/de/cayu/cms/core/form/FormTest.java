@@ -117,6 +117,26 @@ class FormTest {
         given().when().get(delivery).then().statusCode(200).body("allowsPrivate", is(false));
     }
 
+    /** Two admins with the same form open: the second save must not silently take back what the first one changed. */
+    @Test
+    void aFormChangedMeanwhileIsNotOverwritten() {
+        final String form = "/api/admin/forms/" + this.createForm();
+        final Map<String, Object> first = given().when().get(form).then().statusCode(200).extract().jsonPath().getMap("");
+        final Map<String, Object> second = new HashMap<>(first);
+
+        first.put("name", "Von der ersten Person");
+        final Map<String, Object> saved = given().contentType(ContentType.JSON).body(first).when().put(form).then().statusCode(200).extract().jsonPath().getMap("");
+        second.put("name", "Von der zweiten Person");
+        given().contentType(ContentType.JSON).body(second).when().put(form).then().statusCode(409).body("code", is("versionConflict"));
+        given().when().get(form).then().body("name", is("Von der ersten Person"));
+
+        // who saved goes on with the version of the answer
+        saved.put("name", "Noch einmal die erste");
+        given().contentType(ContentType.JSON).body(saved).when().put(form).then().statusCode(200);
+        // a tab still open from before this check sends none: what was typed there is kept
+        given().contentType(ContentType.JSON).body(this.formBody(null)).when().put(form).then().statusCode(200).body("name", is("Kontakt"));
+    }
+
     @Test
     void englishSubmissionGoesBackToTheEnglishPage() {
         final String formId = this.createForm();
@@ -270,6 +290,11 @@ class FormTest {
         // sent all the same (e.g. from a page online before): nowhere to mail to — the visitor hears it did not work, nothing is mailed
         this.post(formId, this.valid()).then().statusCode(303).header("Location", endsWith("/form/" + formId + "/failed/"));
         assertThat(this.mailbox.getTotalMessagesSent()).isZero();
+        // a webhook is somewhere to send them, too: now the page may go online
+        given().contentType(ContentType.JSON).body(Map.of("webhookUrl", "https://93.184.215.14/hook")).when().put("/api/admin/forms/" + formId + "/delivery")
+                .then().statusCode(200);
+        given().when().post("/api/admin/pages/" + pageId + "/publish").then().statusCode(200);
+        given().when().delete("/api/admin/pages/" + pageId).then().statusCode(204);
     }
 
     @Test

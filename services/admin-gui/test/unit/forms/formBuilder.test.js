@@ -26,7 +26,10 @@ const definition = () => ({ steps: [
     ] },
 ] });
 
-const FORM_SAVED = { id: 'f1', name: 'Termin', recipientEmail: 'praxis@example.org', definition: definition() };
+/** The version of the form as loaded, and after the next save. */
+const LOADED = 4;
+const NEXT = 5;
+const FORM_SAVED = { id: 'f1', name: 'Termin', recipientEmail: 'praxis@example.org', definition: definition(), version: LOADED };
 const SITE = { defaultLanguage: 'de', languages: ['de', 'en'] };
 
 /** The texts: a reason why a form was refused exists only for a missing label. */
@@ -100,6 +103,7 @@ describe('FormBuilder', () => {
         expect(saveErrorKey({ code: 'form.invalid', details: { field: 'label' } }, translate)).toBe('forms.invalidDetail.label');
         expect(saveErrorKey({ code: 'form.invalid', details: { field: 'unknown' } }, translate)).toBe('forms.invalid');
         expect(saveErrorKey({ code: null, details: {} }, translate)).toBe('forms.invalid');
+        expect(saveErrorKey({ code: 'versionConflict', details: {} }, translate)).toBe('forms.versionConflict');
     });
 
     it('keepsTheMaximumLengthWithinItsLimits', () => {
@@ -307,7 +311,8 @@ describe('FormBuilderRequests', () => {
         store.dispatch(formChanged({ key: 'name', value: 'Termine' }));
         put.mockReturnValueOnce(answer({ ...FORM_SAVED, name: 'Termine' }));
         await store.dispatch(saveFormDraft());
-        expect(put).toHaveBeenCalledWith('/api/admin/forms/f1', { name: 'Termine', recipientEmail: FORM_SAVED.recipientEmail, definition: definition() });
+        expect(put).toHaveBeenCalledWith('/api/admin/forms/f1', { name: 'Termine', recipientEmail: FORM_SAVED.recipientEmail, definition: definition(),
+            version: LOADED });
         expect(builder()).toMatchObject({ saving: false, dirty: false, message: 'forms.saved' });
     });
 
@@ -327,6 +332,18 @@ describe('FormBuilderRequests', () => {
         await saving;
         expect(builder()).toMatchObject({ saving: false, dirty: true, message: null, form: { name: 'Termine und Rezepte' } });
         expect(findField(draft(), 'feld-1').label.de).toBe('Worum geht es?');
+    });
+
+    it('savesWhatWasTypedMeanwhileOnTopOfTheVersionJustSaved', async () => {
+        store.dispatch(formChanged({ key: 'name', value: 'Termine' }));
+        put.mockReturnValueOnce(answer({ ...FORM_SAVED, name: 'Termine', version: NEXT }));
+        const saving = store.dispatch(saveFormDraft());
+        store.dispatch(formChanged({ key: 'name', value: 'Termine und Rezepte' }));
+        await saving;
+        // else the own save before would count as somebody else's
+        put.mockReturnValueOnce(answer({ ...FORM_SAVED, name: 'Termine und Rezepte' }));
+        await store.dispatch(saveFormDraft());
+        expect(put.mock.lastCall[1]).toMatchObject({ name: 'Termine und Rezepte', version: NEXT });
     });
 
     it('leavesWithoutAskingOnceDeletedButSaysWhenAPageStillUsesIt', async () => {

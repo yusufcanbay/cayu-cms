@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -247,6 +248,23 @@ class FormWebhookTest {
         return given().contentType(ContentType.JSON).body(Map.of("webhookUrl", url)).when().put(this.delivery(formId))
                 .then().statusCode(200).body("webhookUrl", is(url)).body("secret", matchesPattern("[0-9a-f]{64}"))
                 .extract().path("secret");
+    }
+
+    /** The delivery is saved on its own beside the form: no change of the form, neither for who saved it nor to hide what somebody else saved. */
+    @Test
+    void whereTheAnswersGoIsNoChangeOfTheForm() {
+        final String formId = this.createForm();
+        final String form = "/api/admin/forms/" + formId;
+        final Map<String, Object> opened = given().when().get(form).then().statusCode(200).extract().jsonPath().getMap("");
+        this.setWebhook(formId);
+        given().when().post(this.delivery(formId) + "/secret").then().statusCode(200);
+        given().contentType(ContentType.JSON).body(Map.of()).when().put(this.delivery(formId)).then().statusCode(200);
+
+        final Map<String, Object> changed = new HashMap<>(opened);
+        changed.put("name", "Neuer Name");
+        given().contentType(ContentType.JSON).body(changed).when().put(form).then().statusCode(200);
+        this.setWebhook(formId);
+        given().contentType(ContentType.JSON).body(opened).when().put(form).then().statusCode(409).body("code", is("versionConflict"));
     }
 
     @Test

@@ -174,7 +174,10 @@ const formBuilderSlice = createSlice({
             })
             .addCase(saveFormDraft.fulfilled, (state, { payload: form }) => {
                 state.saving = false;
-                if (!state.dirty) {
+                if (state.dirty) {
+                    // what was typed meanwhile stays, on top of what was just saved
+                    state.form.version = form.version;
+                } else {
                     Object.assign(state, { form, message: 'forms.saved' });
                 }
             })
