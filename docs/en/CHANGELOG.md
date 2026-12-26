@@ -37,6 +37,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   first time, pages stayed drafts without a word. When the disk is full, the video is no longer said to be broken.
 - Four-eyes principle: when the website could not be generated after publishing, the page kept "waiting for approval" although it had been
   approved. Now the approval is done. The "is online" mail is only sent when the page really is online.
+  The same now holds when the whole website or a new version goes online: pages handed in then no longer wait for approval, and whoever handed
+  them in gets the mail.
 - Import and "new version": afterwards, the registration for dates and the frame for other programs no longer refer to pages that do not
   exist any more. A new version now also starts without the old footer. If you go back, it is there again.
 - Log: the search now takes `%` and `_` literally. Until now `_` found almost every entry.

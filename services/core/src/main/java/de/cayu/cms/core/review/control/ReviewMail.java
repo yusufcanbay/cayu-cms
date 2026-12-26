@@ -10,6 +10,7 @@ import jakarta.inject.Inject;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.logging.Log;
 import io.quarkus.mailer.Mail;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.auth.control.AppUserRepository;
@@ -77,6 +78,14 @@ public class ReviewMail {
         }
         final Uni<List<String>> to = this.addressesOf(List.of(event.submittedBy()));
         return this.send(to, Kind.PUBLISHED, event);
+    }
+
+    /** The same for several pages that went online together, one mail after another. */
+    public Uni<Void> allPublished(final List<ReviewService.Event> events) {
+        return Multi.createFrom().iterable(events)
+                .onItem().transformToUniAndConcatenate(this::published)
+                .collect().asList()
+                .replaceWithVoid();
     }
 
     @WithSession

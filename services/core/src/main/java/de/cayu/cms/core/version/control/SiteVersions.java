@@ -168,19 +168,19 @@ public class SiteVersions {
     }
 
     /**
-     * The new version outside: its complete pages online, the old forms gone, the old website kept as a backup; how many pages went online. Published
+     * The new version outside: its complete pages online, the old forms gone, the old website kept as a backup; which pages went online. Published
      * first, forgotten last: fails the launch, the website online is still kept and going online can be tried again.
      */
-    public Uni<Integer> goOnline() {
+    public Uni<SiteLaunch.Launched> goOnline() {
         return this.alone(this::wentOnline);
     }
 
-    private Uni<Integer> wentOnline() {
+    private Uni<SiteLaunch.Launched> wentOnline() {
         final Uni<ParkedSite.Parked> parked = this.required();
         return parked.flatMap(found -> this.siteLaunch.launch()
                 .call(() -> this.unparked(found))
                 .call(() -> Workers.blocking(this::adopted))
-                .invoke(published -> Log.infof("new version of the website online: %d pages", published)));
+                .invoke(launched -> Log.infof("new version of the website online: %d pages", launched.published())));
     }
 
     /** The old website into the backups; not there, the new one is online all the same (a later start replaces the file). */

@@ -6,8 +6,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -30,6 +30,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.review.control.ReviewService;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
@@ -62,6 +63,9 @@ public class SiteLaunch {
     PageService pageService;
 
     @Inject
+    ReviewService reviewService;
+
+    @Inject
     SiteSettingsService siteSettingsService;
 
     @Inject
@@ -76,6 +80,14 @@ public class SiteLaunch {
 
     /** {@code pending}: not online yet; {@code legal}: the legal pages of the template, filled in or not. */
     public record Status(boolean pending, List<LegalPage> legal) {
+    }
+
+    /** How many pages went online, and those of them that had been handed in for review: who did hears of it once the website is made. */
+    public record Launched(int published, List<ReviewService.Event> reviewed) {
+    }
+
+    /** One page of the launch: online or still a draft; {@code reviewed} is null if nobody had handed it in. */
+    private record Outcome(boolean online, ReviewService.Event reviewed) {
     }
 
     /** After a template: remind of these pages until the website is online (in the transaction of the template). */
@@ -103,11 +115,11 @@ public class SiteLaunch {
      * Puts every complete page online; one that still misses something stays a draft. The reminder goes last: fails the launch before (the database does
      * not answer), it is still there and going online can be tried again.
      */
-    public Uni<Integer> launch() {
+    public Uni<Launched> launch() {
         return this.pageIds()
                 .flatMap(this::publishComplete)
                 .call(this::launched)
-                .invoke(published -> Log.infof("website launched: %d pages online", published));
+                .invoke(launched -> Log.infof("website launched: %d pages online", launched.published()));
     }
 
     /** No more reminder, the dates of the calendar online (those of the template came as drafts); the log keeps who put the website online. */
@@ -154,15 +166,34 @@ public class SiteLaunch {
         return translation == null ? "" : translation.title();
     }
 
-    /** One after another; a page that still misses something (publishing it is refused) stays a draft. Any other failure ends the launch. */
-    private Uni<Integer> publishComplete(final List<UUID> pages) {
-        return Multi.createFrom().iterable(pages)
-                .onItem().transformToUniAndConcatenate(id -> this.pageService.publish(id).map(_ -> 1)
-                        .onFailure(ClientErrorException.class).recoverWithItem(() -> {
-                            Log.infof("website launched: page %s stays a draft", id);
-                            return 0;
-                        }))
-                .collect().with(Collectors.summingInt(Integer::intValue));
+    /** One after another: each page in its own transaction. */
+    private Uni<Launched> publishComplete(final List<UUID> pages) {
+        final Uni<List<Outcome>> outcomes = Multi.createFrom().iterable(pages)
+                .onItem().transformToUniAndConcatenate(this::publishIfComplete)
+                .collect().asList();
+        return outcomes.map(all -> {
+            final int published = (int) all.stream().filter(Outcome::online).count();
+            final List<ReviewService.Event> reviewed = all.stream().map(Outcome::reviewed).filter(Objects::nonNull).toList();
+            return new Launched(published, reviewed);
+        });
+    }
+
+    /**
+     * A page online no longer waits for its review, as when it is published alone. One that still misses something (publishing it is refused) stays a
+     * draft and waits on. Any other failure ends the launch.
+     */
+    private Uni<Outcome> publishIfComplete(final UUID id) {
+        final Uni<Boolean> online = this.pageService.publish(id).map(_ -> true)
+                .onFailure(ClientErrorException.class).recoverWithItem(() -> {
+                    Log.infof("website launched: page %s stays a draft", id);
+                    return false;
+                });
+        return online.flatMap(published -> {
+            if (!published) {
+                return Uni.createFrom().item(new Outcome(false, null));
+            }
+            return this.reviewService.published(id).map(reviewed -> new Outcome(true, reviewed));
+        });
     }
 
     private List<UUID> ids(final JsonNode value) {

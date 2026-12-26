@@ -37,6 +37,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   „Website online stellen“ blieben Seiten dann ohne Hinweis Entwurf. Ist der Speicherplatz voll, heißt es nicht mehr, das Video sei kaputt.
 - Vier-Augen-Prinzip: Ließ sich die Website nach dem Veröffentlichen nicht neu erzeugen, stand die Seite weiter auf „wartet auf Freigabe“,
   obwohl sie schon freigegeben war. Jetzt ist die Freigabe dann erledigt. Die Mail „ist online“ kommt nur, wenn die Seite es wirklich ist.
+  Dasselbe gilt jetzt, wenn die ganze Website oder eine neue Fassung online geht: Eingereichte Seiten warten dann nicht weiter auf Freigabe,
+  und wer sie eingereicht hat, bekommt die Mail.
 - Import und „Neue Fassung“: Die Termin-Anmeldung und der Rahmen für andere Programme verweisen danach nicht mehr auf Seiten, die es nicht
   mehr gibt. Eine neue Fassung beginnt jetzt auch ohne die alte Fußzeile. Gehen Sie zurück, ist sie wieder da.
 - Protokoll: Die Suche nimmt `%` und `_` jetzt wörtlich. Bisher fand `_` fast alle Einträge.

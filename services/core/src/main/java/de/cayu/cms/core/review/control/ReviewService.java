@@ -73,8 +73,8 @@ public class ReviewService {
     @Inject
     AuditService auditService;
 
-    /** What happened, for the mails after the transaction: the page, its title, who handed it in, who acted, the reason of a refusal. */
-    public record Event(UUID pageId, String title, UUID submittedBy, UUID actor, String reason) {
+    /** What happened, for the mails after the transaction: the page, its title, who handed it in, the reason of a refusal. */
+    public record Event(UUID pageId, String title, UUID submittedBy, String reason) {
     }
 
     /** Whether the person may review: admins and the role REVIEWER. */
@@ -172,7 +172,7 @@ public class ReviewService {
                 .flatMap(this.pageService::pageLabel)
                 .call(title -> this.auditService.record(AuditAction.SUBMITTED, AuditEntity.PAGE, pageId, title))
                 .invoke(_ -> Log.infof("page %s handed in for review", pageId))
-                .map(title -> new Event(pageId, title, me, me, null));
+                .map(title -> new Event(pageId, title, me, null));
     }
 
     /** Refuses the page with a reason: it no longer waits, the reason stays at it until it is handed in again. */
@@ -199,13 +199,12 @@ public class ReviewService {
                         .flatMap(this.pageService::pageLabel)
                         .call(title -> this.auditService.record(AuditAction.REJECTED, AuditEntity.PAGE, pageId, shortLabel(title, text)))
                         .invoke(_ -> Log.infof("page %s: review refused", pageId))
-                        .map(title -> new Event(pageId, title, review.getSubmittedBy(), me, text)));
+                        .map(title -> new Event(pageId, title, review.getSubmittedBy(), text)));
     }
 
     /** The page is online: it no longer waits, a refusal is over. Who had handed it in hears of it (null: nobody had). */
     @WithTransaction
-    public Uni<Event> published(final SecurityIdentity identity, final UUID pageId) {
-        final UUID me = UserIds.parse(identity.getPrincipal().getName());
+    public Uni<Event> published(final UUID pageId) {
         final Uni<PageReview> waiting = this.pageReviewRepository.findById(pageId);
         return waiting.flatMap(review -> this.pageRejectionRepository.deleteOf(pageId)
                 .flatMap(_ -> {
@@ -215,7 +214,7 @@ public class ReviewService {
                     return this.pageReviewRepository.deleteOf(pageId)
                             .flatMap(_ -> this.findPage(pageId))
                             .flatMap(this.pageService::pageLabel)
-                            .map(title -> new Event(pageId, title, review.getSubmittedBy(), me, null));
+                            .map(title -> new Event(pageId, title, review.getSubmittedBy(), null));
                 }));
     }
 

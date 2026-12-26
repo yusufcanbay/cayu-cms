@@ -150,7 +150,7 @@ public class PageAdminResource {
         final Uni<Void> allowed = this.reviewService.requireMayPublish(this.identity, id);
         return allowed
                 .flatMap(_ -> this.pageService.publish(id))
-                .call(_ -> this.reviewService.published(this.identity, id).flatMap(this::generatedAndTold));
+                .call(_ -> this.reviewService.published(id).flatMap(this::generatedAndTold));
     }
 
     /**

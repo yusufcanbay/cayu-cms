@@ -19,7 +19,9 @@ import de.cayu.cms.core.auth.boundary.Confirmed;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.Uninterrupted;
 import de.cayu.cms.core.publish.control.SiteGenerator;
+import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.sitetemplate.boundary.TemplateSaveDto;
+import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
 import de.cayu.cms.core.version.control.SiteVersions;
 
 /**
@@ -36,6 +38,9 @@ public class SiteVersionAdminResource {
 
     @Inject
     SiteGenerator siteGenerator;
+
+    @Inject
+    ReviewMail reviewMail;
 
     /** Editors see it too: they work on the new version, and should know that outside nothing changes yet. */
     @GET
@@ -60,8 +65,12 @@ public class SiteVersionAdminResource {
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, Integer>> online() {
         // runs to its end when the tab is closed: else published, but the website outside not written anew
-        final Uni<Integer> online = Uninterrupted.of(this.siteVersions.goOnline().call(this.siteGenerator::generate));
-        return online.map(published -> Map.of("published", published));
+        final Uni<SiteLaunch.Launched> work = this.siteVersions.goOnline()
+                .call(this.siteGenerator::generate)
+                // the mails say "online": only once the website is made
+                .call(launched -> this.reviewMail.allPublished(launched.reviewed()));
+        final Uni<SiteLaunch.Launched> online = Uninterrupted.of(work);
+        return online.map(launched -> Map.of("published", launched.published()));
     }
 
     /** The new version put aside as an own template ({@code name}), the website online back in the admin. */

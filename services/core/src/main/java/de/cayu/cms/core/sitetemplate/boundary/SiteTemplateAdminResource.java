@@ -46,6 +46,7 @@ import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.publish.control.SiteLayout;
 import de.cayu.cms.core.publish.control.SiteRenderer;
 import de.cayu.cms.core.publish.control.SiteThemes;
+import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.sitetemplate.control.CurrentTemplate;
 import de.cayu.cms.core.sitetemplate.control.SiteLaunch;
@@ -97,6 +98,9 @@ public class SiteTemplateAdminResource {
 
     @Inject
     SiteLaunch siteLaunch;
+
+    @Inject
+    ReviewMail reviewMail;
 
     @Inject
     AuditService auditService;
@@ -272,12 +276,18 @@ public class SiteTemplateAdminResource {
         return this.siteLaunch.status();
     }
 
-    /** Puts the website online — every complete page; the legal pages are up to the people of the website. */
+    /**
+     * Puts the website online — every complete page; the legal pages are up to the people of the website. The mails to who had handed a page in say
+     * "online", so they go last, once the website is made.
+     */
     @POST
     @Path("/launch")
     @Consumes(MediaType.WILDCARD)
     public Uni<Map<String, Integer>> launch() {
-        return this.siteLaunch.launch().call(this.siteGenerator::generate).map(published -> Map.of("published", published));
+        return this.siteLaunch.launch()
+                .call(this.siteGenerator::generate)
+                .call(launched -> this.reviewMail.allPublished(launched.reviewed()))
+                .map(launched -> Map.of("published", launched.published()));
     }
 
     /** The temporary ZIP goes away once it is sent. */

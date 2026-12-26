@@ -60,7 +60,11 @@ class ReviewTest {
     private static final String REVIEWER_MAIL = "freigabe@schule-muster.de";
     private static final String PAGES = "/api/admin/pages/";
     private static final String REVIEW = "/api/admin/review/pages/";
+    private static final String LAUNCH = "/api/admin/site-templates/launch";
+    private static final String VERSION = "/api/admin/site-version";
     private static final String CODE = "code";
+    /** Keeps a page off the website: its heading has no text yet. */
+    private static final Map<String, Object> HEADING_WITHOUT_TEXT = Map.of("type", "heading", "id", "b1", "data", Map.of("level", 2));
     private static final String POST_DATE = "postDate";
     private static final String MEDIA = "/api/admin/media/";
     private static final Map<String, Object> PICTURE_TEXTS = Map.of("fileName", "bild", "altTexts", Map.of("de", "Der Schulhof"));
@@ -141,12 +145,12 @@ class ReviewTest {
         // handed in again: the refusal is over; published by the reviewer: nothing waits, who handed it in hears of it
         given().when().post(REVIEW + id + "/submit").then().statusCode(200).body("rejected", nullValue()).body("waiting", notNullValue());
         this.mailbox.clear();
-        final ReviewService.Event published = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(reviewer, page));
+        final ReviewService.Event published = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(page));
         VertxContextSupport.subscribeAndAwait(() -> this.reviewMail.published(published));
         assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).hasSize(1);
         given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue()).body("rejected", nullValue());
         // nothing handed in: nobody to tell
-        final ReviewService.Event nobody = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(reviewer, page));
+        final ReviewService.Event nobody = VertxContextSupport.subscribeAndAwait(() -> this.reviewService.published(page));
         assertThat(nobody).isNull();
 
         // a draft may go, a page online not
@@ -356,6 +360,79 @@ class ReviewTest {
         given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue());
         assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).isEmpty();
         given().when().delete(PAGES + id).then().statusCode(204);
+    }
+
+    /** The whole website put online at once is publishing, too: what goes online no longer waits, a page that still misses something does. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = Role.ADMIN_NAME)
+    void puttingTheWebsiteOnlineEndsTheReviewsOfItsPages() throws Throwable {
+        this.withoutPages();
+        final String complete = this.handedIn("Willkommen");
+        final String unfinished = this.handedIn("Unfertig", HEADING_WITHOUT_TEXT);
+        final String refused = this.handedIn("Angebote");
+        final SecurityIdentity reviewer = identity(REVIEWER, Role.EDITOR_NAME, Role.REVIEWER_NAME);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewService.reject(reviewer, UUID.fromString(refused), "Bitte prüfen."));
+
+        given().when().post(LAUNCH).then().statusCode(200).body("published", is(2));
+
+        given().when().get(REVIEW + complete).then().statusCode(200).body("waiting", nullValue());
+        given().when().get(REVIEW + refused).then().statusCode(200).body("rejected", nullValue());
+        given().when().get(PAGES + unfinished).then().statusCode(200).body("status", is("DRAFT"));
+        given().when().get(REVIEW + unfinished).then().statusCode(200).body("waiting", notNullValue());
+        // one mail, about the page that waited and is online now
+        final List<Mail> told = this.mailbox.getMailsSentTo(EDITOR_MAIL);
+        assertThat(told).hasSize(1);
+        assertThat(told.getFirst().getText()).contains("/admin/pages/" + complete);
+        this.withoutPages();
+    }
+
+    /** A new version of the website goes online the same way. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = Role.ADMIN_NAME)
+    void aNewVersionGoingOnlineEndsTheReviewsOfItsPages() throws Throwable {
+        given().when().post(VERSION).then().statusCode(200);
+        final String id = this.handedIn("Neue Fassung");
+
+        given().when().post(VERSION + "/online").then().statusCode(200).body("published", is(1));
+
+        given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue());
+        assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).hasSize(1);
+        this.withoutPages();
+    }
+
+    /** Published, only the website could not be made: the review is over, but nobody is told that the page is online. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = Role.ADMIN_NAME)
+    void aWebsiteThatCannotBeMadeOnGoingOnlineTellsNobody() throws Throwable {
+        this.withoutPages();
+        final String id = this.handedIn("Willkommen");
+        final SiteGenerator working = ClientProxy.unwrap(this.siteGenerator);
+        try {
+            QuarkusMock.installMockForType(new BrokenGenerator(), SiteGenerator.class);
+            given().when().post(LAUNCH).then().statusCode(500).body(CODE, is("site.generationFailed"));
+        } finally {
+            QuarkusMock.installMockForType(working, SiteGenerator.class);
+        }
+        given().when().get(REVIEW + id).then().statusCode(200).body("waiting", nullValue());
+        assertThat(this.mailbox.getMailsSentTo(EDITOR_MAIL)).isEmpty();
+        this.withoutPages();
+    }
+
+    /** A draft with this title that the editorial team has handed in; returns its id. */
+    private String handedIn(final String title, final Object... blocks) throws Throwable {
+        final String slug = "freigabe-" + UUID.randomUUID().toString().substring(0, 8);
+        final String id = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug", slug, "title", title)),
+                        "content", Map.of("blocks", List.of(blocks))))
+                .when().post(PAGES).then().statusCode(201).extract().path("id");
+        final SecurityIdentity editor = identity(EDITOR, Role.EDITOR_NAME);
+        VertxContextSupport.subscribeAndAwait(() -> this.reviewService.submit(editor, UUID.fromString(id)));
+        return id;
+    }
+
+    /** Putting the website online takes every page: none of another test may be left. */
+    private void withoutPages() {
+        final List<String> pages = given().when().get("/api/admin/pages").then().statusCode(200).extract().path("id");
+        pages.forEach(id -> given().when().delete(PAGES + id).then().statusCode(204));
     }
 
     /** A disk that is full: the website cannot be written. */
