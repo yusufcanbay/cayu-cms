@@ -40,6 +40,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 
 /**
  * Registration for dates (ticket #31), the public side: the page of the date, sign up, confirm by the button behind the link of the mail, places per
@@ -153,6 +154,9 @@ class RegistrationTest {
                     .extract().path(found + ".id");
             given().when().delete(ADMIN + event + "/" + single).then().statusCode(204);
             given().when().delete(ADMIN + event + "/" + single).then().statusCode(404);
+            // in the log once, by the date — never the name or address of the person
+            given().queryParam("type", "Registration").queryParam("action", "DELETED").queryParam("q", first.toString()).when().get("/api/admin/audit").then().statusCode(200)
+                    .body("findAll { it.entityId == '" + single + "' }.label", contains(startsWith(first.toString())));
             given().when().get(ADMIN + event).then().statusCode(200).body("registrations", hasSize(ONE)).body("event.days[0].taken", is(0));
             // signed off by hand: the place is free on the website again
             assertThat(this.registrationPage(event)).doesNotContain(FREE + ONE);

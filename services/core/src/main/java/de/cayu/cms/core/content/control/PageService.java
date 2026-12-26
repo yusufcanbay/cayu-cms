@@ -107,11 +107,22 @@ public class PageService {
     @Inject
     FormRepository formRepository;
 
+    /** What decides whether something is missing on a page, beside the page: the descriptions of the media and the blocks of programs next to CaYu. */
+    private record Known(Map<String, JsonNode> altTexts, Map<String, ComponentSchema> extensions) {
+    }
+
     @WithTransaction
     public Uni<List<PageSummaryDto>> findAll(final PageType type) {
-        return this.pageRepository.findAllSorted(type)
-                .flatMap(pages -> this.mediaRepository.altTexts()
-                        .map(altTexts -> pages.stream().map(page -> this.toSummaryDto(page, altTexts)).toList()));
+        final Uni<List<Page>> sorted = this.pageRepository.findAllSorted(type);
+        return sorted.flatMap(pages -> {
+            final Uni<Known> known = this.knownFor(pages);
+            return known.map(found -> pages.stream().map(page -> this.toSummaryDto(page, found)).toList());
+        });
+    }
+
+    private Uni<Known> knownFor(final List<Page> pages) {
+        final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(pages.stream().map(Page::getContent).toList());
+        return extensions.flatMap(schemas -> this.mediaRepository.altTexts().map(altTexts -> new Known(altTexts, schemas)));
     }
 
     /**
@@ -199,7 +210,7 @@ public class PageService {
     /** The new texts and blocks on the page, once they are checked. */
     private Uni<Void> change(final Page page, final PageUpdateDto dto) {
         final Set<String> existing = page.getTranslations().keySet();
-        final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(dto.content());
+        final Uni<Map<String, ComponentSchema>> extensions = this.extensionSchemasFor(List.of(dto.content()));
         return extensions.flatMap(found -> this.checkTranslations(page.getType(), dto.translations(), page.getId(), existing)
                         .invoke(languages -> this.apply(page, dto, this.editableViews(languages, page), found)))
                 .replaceWithVoid();
@@ -214,14 +225,16 @@ public class PageService {
         }
     }
 
-    /** The blocks of programs next to CaYu, asked only when the content has one of theirs (else nobody is asked anything). */
-    private Uni<Map<String, ComponentSchema>> extensionSchemasFor(final JsonNode content) {
-        for (final JsonNode block : content.path(BlockJson.BLOCKS)) {
-            if (block.path(BlockJson.TYPE).asString().startsWith(ExtensionBlocks.TYPE_PREFIX)) {
-                return this.extensionBlocks.schemas();
-            }
+    /** The blocks of programs next to CaYu, asked only when one of the contents has one of theirs (else nobody is asked anything). */
+    private Uni<Map<String, ComponentSchema>> extensionSchemasFor(final List<JsonNode> contents) {
+        if (contents.stream().anyMatch(PageService::hasExtensionBlock)) {
+            return this.extensionBlocks.schemas();
         }
         return Uni.createFrom().item(Map.of());
+    }
+
+    private static boolean hasExtensionBlock(final JsonNode content) {
+        return content.path(BlockJson.BLOCKS).valueStream().anyMatch(block -> block.path(BlockJson.TYPE).asString().startsWith(ExtensionBlocks.TYPE_PREFIX));
     }
 
     /**
@@ -297,12 +310,12 @@ public class PageService {
 
     /** Every complete view goes online, the others go off it; none complete: refused. */
     private Uni<Void> publishCompleteViews(final Page page) {
-        final Uni<Map<String, JsonNode>> altTexts = this.mediaRepository.altTexts();
-        return altTexts.invoke(found -> this.publishViews(page, found)).replaceWithVoid();
+        final Uni<Known> known = this.knownFor(List.of(page));
+        return known.invoke(found -> this.publishViews(page, found)).replaceWithVoid();
     }
 
-    private void publishViews(final Page page, final Map<String, JsonNode> altTexts) {
-        final Set<String> complete = this.completeViews(page, altTexts);
+    private void publishViews(final Page page, final Known known) {
+        final Set<String> complete = this.completeViews(page, known);
         if (complete.isEmpty()) {
             throw ApiErrors.badRequest("page.incomplete");
         }
@@ -322,8 +335,8 @@ public class PageService {
     }
 
     /** The views with nothing missing — an easy-language view only if its base language is complete too and there. */
-    private Set<String> completeViews(final Page page, final Map<String, JsonNode> altTexts) {
-        final Map<String, List<MissingText>> missing = this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), altTexts);
+    private Set<String> completeViews(final Page page, final Known known) {
+        final Map<String, List<MissingText>> missing = this.missing(page, known);
         final Set<String> complete = new HashSet<>();
         for (final Map.Entry<String, List<MissingText>> view : missing.entrySet()) {
             final String base = Languages.base(view.getKey());
@@ -333,6 +346,10 @@ public class PageService {
             }
         }
         return complete;
+    }
+
+    private Map<String, List<MissingText>> missing(final Page page, final Known known) {
+        return this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), known.altTexts(), known.extensions());
     }
 
     /** Takes the page off the public site; the draft stays. */
@@ -571,9 +588,8 @@ public class PageService {
         return result;
     }
 
-    private Map<String, ViewStateDto> toViewStates(final Page page, final Map<String, JsonNode> mediaAltTexts) {
-        final Map<String, List<MissingText>> missing =
-                this.contentValidator.missing(page.getContent(), page.getTranslations().keySet(), mediaAltTexts);
+    private Map<String, ViewStateDto> toViewStates(final Page page, final Known known) {
+        final Map<String, List<MissingText>> missing = this.missing(page, known);
         final Map<String, ViewStateDto> views = new TreeMap<>();
         page.getTranslations().forEach((view, translation) -> views.put(view, new ViewStateDto(translation.isPublished(),
                 missing.getOrDefault(view, List.of()).stream()
@@ -582,16 +598,17 @@ public class PageService {
         return views;
     }
 
-    /** The page with its missing texts — these depend on the media's alt texts, so those are loaded first. */
+    /** The page with its missing texts — what these depend on is loaded first. */
     private Uni<PageDto> toDto(final Page page) {
-        return this.mediaRepository.altTexts().map(altTexts -> new PageDto(page.getId(), page.getType(), page.getStatus(),
-                page.hasUnpublishedChanges(), this.toTranslationDtos(page), this.toViewStates(page, altTexts),
+        final Uni<Known> known = this.knownFor(List.of(page));
+        return known.map(found -> new PageDto(page.getId(), page.getType(), page.getStatus(),
+                page.hasUnpublishedChanges(), this.toTranslationDtos(page), this.toViewStates(page, found),
                 page.getContent(), page.getPublishedAt(), page.getPostDate(), page.getDateModified(), page.getVersion()));
     }
 
-    private PageSummaryDto toSummaryDto(final Page page, final Map<String, JsonNode> mediaAltTexts) {
+    private PageSummaryDto toSummaryDto(final Page page, final Known known) {
         return new PageSummaryDto(page.getId(), page.getType(), page.getStatus(), page.hasUnpublishedChanges(),
-                this.toTranslationDtos(page), this.toViewStates(page, mediaAltTexts), page.getPublishedAt(),
+                this.toTranslationDtos(page), this.toViewStates(page, known), page.getPublishedAt(),
                 page.getDateModified());
     }
 

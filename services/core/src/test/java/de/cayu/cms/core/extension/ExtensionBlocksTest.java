@@ -161,6 +161,37 @@ class ExtensionBlocksTest {
     }
 
     @Test
+    void aRequiredValueStillEmptyKeepsThePageOffTheWebsite() {
+        this.frameOn();
+        final String page = given().contentType(ContentType.JSON).body(Map.of("type", "PAGE", "translations", Map.of("de", Map.of("slug",
+                        "laden-" + System.nanoTime(), "title", "Laden")), "content", Map.of("blocks", List.of())))
+                .when().post("/api/admin/pages").then().statusCode(201).extract().path("id");
+        final String publish = "/api/admin/pages/" + page + "/publish";
+        final String listed = "find { it.id == '" + page + "' }.views.de.missing.field";
+        try {
+            // products from a category, none chosen: said after the save, in the list of pages, and refused when publishing
+            this.save(page, Map.of("mode", "category")).statusCode(OK).body("views.de.missing.field", contains("category"));
+            given().when().get("/api/admin/pages").then().statusCode(OK).body(listed, contains("category"));
+            given().when().post(publish).then().statusCode(400).body("code", is("page.incomplete"));
+            // chosen by hand: the category does not count
+            this.save(page, Map.of("mode", "hand")).statusCode(OK).body("views.de.missing", empty());
+
+            // the shop does not answer: nobody knows what is required — the website must not wait for it
+            this.save(page, Map.of("mode", "category")).statusCode(OK);
+            this.answering = false;
+            this.extensionBlocks.forget();
+            given().when().post(publish).then().statusCode(OK);
+
+            this.answering = true;
+            this.extensionBlocks.forget();
+            this.save(page, Map.of("mode", "category", "category", "torten")).statusCode(OK).body("views.de.missing", empty());
+            given().when().post(publish).then().statusCode(OK);
+        } finally {
+            given().when().delete("/api/admin/pages/" + page).then().statusCode(204);
+        }
+    }
+
+    @Test
     void theClientTakesOnlyAnswersItCanUse() {
         assertThat(this.extensionClient.post(ADDRESS + "echo", SECRET_VALUE, "{\"a\":1}").await().indefinitely()).isEqualTo("{\"a\":1}");
         assertThatThrownBy(() -> this.extensionClient.get(ADDRESS + "big", SECRET_VALUE).await().indefinitely())

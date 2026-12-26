@@ -18,6 +18,9 @@ import io.quarkus.logging.Log;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.event.boundary.RegistrationListDto;
@@ -54,6 +57,9 @@ public class RegistrationAdminService {
 
     @Inject
     SiteClock siteClock;
+
+    @Inject
+    AuditService auditService;
 
     /** Every date with registration the person may change, the earliest first, with its places — one query for the dates, one for the people. */
     @WithSession
@@ -104,14 +110,20 @@ public class RegistrationAdminService {
     Uni<Void> removed(final SecurityIdentity identity, final UUID eventId, final UUID registrationId) {
         final Uni<Event> event = this.allowed(identity, eventId);
         return event
-                .flatMap(_ -> this.registrationRepository.deleteOfEvent(registrationId, eventId))
-                .invoke(count -> {
-                    if (count == 0) {
-                        throw new NotFoundException();
-                    }
-                    Log.infof("registration %s for event %s removed by %s", registrationId, eventId, identity.getPrincipal().getName());
-                })
+                .call(() -> this.deleted(registrationId, eventId))
+                // the date, never the person: the log is kept longer than the registrations
+                .call(found -> this.auditService.record(AuditAction.DELETED, AuditEntity.REGISTRATION, registrationId, EventService.label(found)))
+                .invoke(() -> Log.infof("registration %s for event %s removed by %s", registrationId, eventId, identity.getPrincipal().getName()))
                 .replaceWithVoid();
+    }
+
+    private Uni<Void> deleted(final UUID registrationId, final UUID eventId) {
+        final Uni<Long> rows = this.registrationRepository.deleteOfEvent(registrationId, eventId);
+        return rows.invoke(count -> {
+            if (count == 0) {
+                throw new NotFoundException();
+            }
+        }).replaceWithVoid();
     }
 
     /** Whether the person may see people at all: admins always, the others unless the setting keeps the lists to admins. */

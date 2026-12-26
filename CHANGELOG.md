@@ -23,6 +23,9 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Protokoll: „Vorlage bearbeiten“ und „Neue Fassung“ sichern die bisherige Website als eigene Vorlage. Das steht jetzt auch im Protokoll.
 - Menü und Anschriften: Nach dem Speichern zeigt die Verwaltung genau das, was gespeichert wurde.
 - Updates: Ließen sich neue Images nicht laden, hieß es trotzdem, alles sei auf dem neuesten Stand. Jetzt steht es dabei.
+- Protokoll: Meldet die Verwaltung jemanden von einem Termin ab, steht das jetzt im Protokoll, mit dem Termin und ohne den Namen der Person.
+- Zusatzprogramme: Ist in einem ihrer Bausteine ein Pflichtfeld leer, lässt sich die Seite nicht veröffentlichen, wie bei den eigenen
+  Bausteinen. Antwortet das Programm gerade nicht, hält das niemanden auf.
 - Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.
 - Formulare: Legt die Redaktion eine Seite aus einer eigenen Seitenvorlage an, übernimmt sie kein Ziel, das eine Admin-Person für
   das Formular gewählt hatte. Die Antworten gehen dann an den Empfänger des Formulars, bis eine Admin-Person ein Ziel wählt.

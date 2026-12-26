@@ -108,9 +108,12 @@ public class PageContentValidator {
         return result;
     }
 
-    /** Required values (and image descriptions) still empty per view, only for blocks visible in that view. */
-    public Map<String, List<MissingText>> missing(final JsonNode content, final Collection<String> views,
-                                                  final Map<String, JsonNode> mediaAltTexts) {
+    /**
+     * Required values (and image descriptions) still empty per view, only for blocks visible in that view. A block of an extension not among
+     * {@code extensions} (it did not answer) lacks nothing: what it needs is not known, and the website must not wait for it.
+     */
+    public Map<String, List<MissingText>> missing(final JsonNode content, final Collection<String> views, final Map<String, JsonNode> mediaAltTexts,
+                                                  final Map<String, ComponentSchema> extensions) {
         final Map<String, List<MissingText>> result = new HashMap<>();
         for (final String view : views) {
             final List<MissingText> missing = new ArrayList<>();
@@ -118,13 +121,18 @@ public class PageContentValidator {
                 if (!this.isVisible(block, view)) {
                     continue;
                 }
-                this.componentRegistry.find(block.path(BlockJson.TYPE).asString()).ifPresent(schema -> missing.addAll(
+                this.schemaOf(block.path(BlockJson.TYPE).asString(), extensions).ifPresent(schema -> missing.addAll(
                         this.componentValidator.missing(block.path(BlockJson.ID).asString(), schema, block.get(BlockJson.DATA), view,
                                 mediaAltTexts)));
             }
             result.put(view, missing);
         }
         return result;
+    }
+
+    /** The schema of a block of CaYu or of one of the {@code extensions}. */
+    private Optional<ComponentSchema> schemaOf(final String type, final Map<String, ComponentSchema> extensions) {
+        return this.componentRegistry.find(type).or(() -> Optional.ofNullable(extensions.get(type)));
     }
 
     public boolean isVisible(final JsonNode block, final String view) {
@@ -135,10 +143,7 @@ public class PageContentValidator {
                                     final Map<String, ComponentSchema> extensions) {
         final String id = block.get(BlockJson.ID).asString();
         final String type = block.get(BlockJson.TYPE).asString();
-        Optional<ComponentSchema> schema = this.componentRegistry.find(type);
-        if (schema.isEmpty()) {
-            schema = Optional.ofNullable(extensions.get(type));
-        }
+        final Optional<ComponentSchema> schema = this.schemaOf(type, extensions);
         if (schema.isEmpty()) {
             if (block.equals(stored)) {
                 return block.deepCopy();

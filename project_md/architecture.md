@@ -273,7 +273,7 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
   behalten; nur Feldarten ohne CaYu-Ids, also keine Medien, Formulare, Seiten; jedes Feld mit `label` je Sprache, jede Auswahl mit
   Bezeichnungen — sonst wird der Baustein weggelassen) und bietet jeden Baustein als eigenen Typ
   `extension:<name>:<key>` im Editor an (Gruppe „Erweiterungen“, `GET /api/admin/extension-blocks`). Beim Speichern Prüfung gegen die
-  Beschreibung, ohne Antwort nur nach Form. Vor dem Bauen der Website (und der Vorschau) fragt CaYu je Baustein und Sprache
+  Beschreibung, ohne Antwort nur nach Form. Leere Pflichtfelder halten das Veröffentlichen auf wie bei den eigenen Bausteinen — antwortet das Programm nicht, nicht. Vor dem Bauen der Website (und der Vorschau) fragt CaYu je Baustein und Sprache
   `<adresse>render` (`{"block", "language", "values"}`, höchstens 4 gleichzeitig, 5 s, 1 MB) und reinigt das HTML: Überschriften, Text,
   Listen, Links, Bilder nur von derselben Website (Pfad mit `/`), Klassen nur `cayu-…`, nichts Ausführbares. Antwortet das Programm nicht,
   fehlt nur sein Baustein. Website-Vorlagen nehmen solche Bausteine nicht mit; der Export (Sicherung) behält sie.

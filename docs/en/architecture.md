@@ -275,7 +275,7 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
   minute; only field kinds without CaYu ids, so no media, forms, pages; every field with a `label` per language, every choice with
   labels — else the block is left out) and offers each block as a type of its own
   `extension:<name>:<key>` in the editor (group "Extensions", `GET /api/admin/extension-blocks`). On save checked against the
-  description, without an answer only by shape. Before the website (and the preview) is built, CaYu asks `<address>render` per block and
+  description, without an answer only by shape. Required fields still empty keep the page from being published, as with CaYu's own blocks — not while the program does not answer. Before the website (and the preview) is built, CaYu asks `<address>render` per block and
   language (`{"block", "language", "values"}`, at most 4 at once, 5 s, 1 MB) and cleans the HTML: headings, text, lists, links, pictures
   only of the same website (path with `/`), classes only `cayu-…`, nothing that runs. If the program does not answer, only its block is
   missing. Site templates leave such blocks out; the export (backup) keeps them.

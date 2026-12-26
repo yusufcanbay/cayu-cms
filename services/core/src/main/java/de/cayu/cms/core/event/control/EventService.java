@@ -211,7 +211,8 @@ public class EventService {
     }
 
     /** For the log: the date and the first title. */
-    private static String label(final Event event) {
+    /** The name of the date in the log: its first day and title. */
+    static String label(final Event event) {
         final String title = event.getTitles().values().stream().sorted().findFirst().orElse("");
         return event.getStartDate() + " " + title;
     }
