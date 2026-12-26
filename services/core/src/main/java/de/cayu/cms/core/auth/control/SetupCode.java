@@ -3,6 +3,7 @@ package de.cayu.cms.core.auth.control;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Locale;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -54,7 +55,7 @@ public class SetupCode {
         final String current = this.code;
         return current != null && given != null
                 && MessageDigest.isEqual(current.getBytes(StandardCharsets.UTF_8),
-                given.strip().toUpperCase().replace("-", "").getBytes(StandardCharsets.UTF_8));
+                given.strip().toUpperCase(Locale.ROOT).replace("-", "").getBytes(StandardCharsets.UTF_8));
     }
 
     /** After an admin has set up a passkey. */

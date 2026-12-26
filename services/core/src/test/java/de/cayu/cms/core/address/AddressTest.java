@@ -66,7 +66,9 @@ class AddressTest {
             given().when().get(ADDRESSES).then().body("[0].pages", containsInAnyOrder(start, contact));
 
             given().contentType(ContentType.JSON).body(Map.of("name", "Praxis Sonne", "street", "Rosenweg 8", "postalCode", "12345", "city", "Musterstadt"))
-                    .when().put(ADDRESSES + "/" + main).then().statusCode(200).body("street", is("Rosenweg 8")).body("phone", nullValue());
+                    .when().put(ADDRESSES + "/" + main).then().statusCode(200).body("street", is("Rosenweg 8")).body("phone", nullValue())
+                    // the answer names the pages, as the list does: the admin says from it whether the address may go
+                    .body("pages", containsInAnyOrder(start, contact));
             // online at once, on both pages — without publishing them again
             assertThat(this.read("adressen-start")).contains("Rosenweg 8").doesNotContain("Lindenweg 3");
             assertThat(this.read("adressen-kontakt")).contains("Rosenweg 8").doesNotContain("030 123456");

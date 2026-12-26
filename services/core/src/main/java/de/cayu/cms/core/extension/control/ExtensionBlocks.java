@@ -50,8 +50,7 @@ public class ExtensionBlocks {
     private static final String TYPE_SEPARATOR = ":";
     /** How long a description is kept before it is asked again (a new category shows within a minute). */
     static final Duration KEEP = Duration.ofMinutes(1);
-    /** Between two entries, and between the name and the address of one. */
-    private static final String ENTRIES = "[;\\n]";
+    /** Between the name and the address of an entry. */
     private static final String PARTS = "\\|";
     private static final int PART_COUNT = 2;
     /** Longest name of an extension or key of a block. */
@@ -238,7 +237,7 @@ public class ExtensionBlocks {
     /** The entries of {@code text}; one that is not "Name|http://…/" is left out, with a warning. */
     static List<Source> parse(final String text) {
         final List<Source> sources = new ArrayList<>();
-        for (final String entry : text.split(ENTRIES)) {
+        for (final String entry : text.split(Extensions.ENTRIES)) {
             if (entry.isBlank()) {
                 continue;
             }

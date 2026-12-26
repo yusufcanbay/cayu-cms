@@ -4,6 +4,7 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
+import java.util.Locale;
 
 import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.common.PublicAddresses;
@@ -55,7 +56,7 @@ public final class WebhookTarget {
             // not an address at all: that is the problem the admin is told
             return Checked.refused(AddressProblem.INVALID);
         }
-        final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         final boolean secure = scheme.equals("https");
         if ((!secure && !(allowPrivate && scheme.equals(HTTP))) || uri.getHost() == null || uri.getUserInfo() != null) {
             // plain http to a server on the internet: say that it needs https

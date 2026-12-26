@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -171,8 +172,8 @@ public class SiteSettingsService {
         if ((custom || given.accentColor() != null) && palettes == null) {
             throw ApiErrors.badRequest(INVALID_COLOR);
         }
-        final String customColor = given.customColor() == null ? null : given.customColor().toLowerCase();
-        final String accentColor = given.accentColor() == null ? null : given.accentColor().toLowerCase();
+        final String customColor = given.customColor() == null ? null : given.customColor().toLowerCase(Locale.ROOT);
+        final String accentColor = given.accentColor() == null ? null : given.accentColor().toLowerCase(Locale.ROOT);
         final DesignDto dto = new DesignDto(given.color(), given.scheme() != null ? given.scheme() : DesignDto.DEFAULT.scheme(),
                 given.corners(), given.font(), given.nav(), given.logoId(), given.showName(),
                 given.theme() != null ? given.theme() : ThemeRegistry.DEFAULT_THEME, customColor, palettes,

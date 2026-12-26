@@ -776,6 +776,8 @@ class SiteTemplateTest {
                 .then().statusCode(200).body("kept", is(own));
         assertThat(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + own + "/site.json")))
                 .contains("Willkommen geändert");
+        // written over by opening another one: the log says so, as when it is updated by hand
+        this.logged("Meine Praxis", own, "UPDATED");
         given().when().get("/api/admin/settings/site").then().body("name", is("Elektro Meyer"));
         given().when().get("/api/admin/site-templates").then().body("current", is((Object) null));
 
@@ -784,6 +786,7 @@ class SiteTemplateTest {
                 .then().statusCode(400).body("code", is("siteTemplate.backupNameMissing"));
         final String backup = given().contentType(ContentType.JSON).body(Map.of("backupName", "Sicherung"))
                 .when().post("/api/admin/site-templates/" + own + "/edit").then().statusCode(200).extract().path("kept");
+        this.logged("Sicherung", backup, "CREATED");
         // the own template as it was saved, with its example basics — and the website belongs to it again
         given().when().get("/api/admin/settings/site").then().body("name", is("Praxis Dr. Sonne"));
         given().when().get("/api/admin/site-templates").then().body("current", is(own));
@@ -793,6 +796,13 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + own).then().statusCode(204);
         given().when().delete("/api/admin/site-templates/" + backup).then().statusCode(204);
         this.emptied();
+    }
+
+    /** The log has exactly one entry of this action about the template. */
+    private void logged(final String name, final String key, final String action) {
+        final List<String> actions = given().queryParam("q", name).when().get("/api/admin/audit").then().statusCode(200)
+                .extract().jsonPath().param("key", key).getList("findAll { it.entityId == key }.action");
+        assertThat(actions).containsOnlyOnce(action);
     }
 
     /** A template can be damaged on the server after it was checked: its last page fails, when everything before it is already made. */

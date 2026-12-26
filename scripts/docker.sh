@@ -227,12 +227,14 @@ image_ids() {
     done
 }
 
-# Fetches the newest of each image — 0 if one of them changed (then an update is worth it even without new code), 1 if not
+# Fetches the newest of each image — 0 if one of them changed (then an update is worth it even without new code), 1 if not.
+# One that cannot be fetched (no network, the registry down) stays as it is here: IMAGES_MISSED=yes, so nobody reads that all are up to date.
+IMAGES_MISSED=""
 pull_images() {
     local before image
     before=$(image_ids)
     for image in $(images); do
-        docker pull --quiet "$image" > /dev/null
+        docker pull --quiet "$image" > /dev/null || IMAGES_MISSED=yes
     done
     [ "$before" != "$(image_ids)" ]
 }
@@ -575,7 +577,12 @@ edge_setup() {
 
 # The entrance reads its sites anew — through its admin API inside the container, connections stay
 edge_reload() {
-    "${EDGE_COMPOSE[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile > /dev/null 2>&1
+    local said
+    if ! said=$("${EDGE_COMPOSE[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile 2>&1); then
+        echo "Der gemeinsame Eingang übernimmt die Änderung nicht:" >&2
+        echo "$said" | tail -5 >&2
+        return 1
+    fi
 }
 
 # Where the requests of the entrance come from: its network — only from there X-Forwarded-For counts (docker/Caddyfile)
@@ -723,7 +730,11 @@ case "${1:-up}" in
                 elif [ -n "$newImages" ]; then
                     echo "Der Code ist aktuell, aber es gibt neue Images — das Update baut damit neu."
                 else
-                    echo "CaYu ist schon auf dem neuesten Stand ($(current_version)), die Images auch."
+                    if [ -n "$IMAGES_MISSED" ]; then
+                        echo "CaYu ist schon auf dem neuesten Stand ($(current_version)). Neue Images waren nicht zu holen — bitte später noch einmal versuchen."
+                    else
+                        echo "CaYu ist schon auf dem neuesten Stand ($(current_version)), die Images auch."
+                    fi
                     warn_admin_token
                     exit 0
                 fi

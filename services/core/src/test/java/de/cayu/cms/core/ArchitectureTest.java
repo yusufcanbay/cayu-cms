@@ -73,6 +73,19 @@ class ArchitectureTest {
         assertThat(found).as("the current date or time of a calendar — use SiteClock.today()").isEmpty();
     }
 
+    /**
+     * Letters are changed with {@code Locale.ROOT}: without a locale Java takes the language of the server, and a Turkish one makes "ı" of "I" — "MAIL" would be
+     * "maıl", an address or code no longer found.
+     */
+    @Test
+    void lettersAreChangedWithoutTheLanguageOfTheServer() {
+        final List<String> found = javaFiles().stream()
+                .filter(file -> read(file).contains("toLowerCase()") || read(file).contains("toUpperCase()"))
+                .map(Path::toString)
+                .toList();
+        assertThat(found).as("toLowerCase()/toUpperCase() without Locale.ROOT").isEmpty();
+    }
+
     /** Going back to a Vert.x context after work on a worker thread happens in one place (Workers) — with the reason, not copied. */
     @Test
     void workerHopsGoThroughWorkers() {

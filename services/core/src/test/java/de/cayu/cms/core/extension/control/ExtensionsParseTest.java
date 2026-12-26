@@ -20,6 +20,13 @@ class ExtensionsParseTest {
         assertThat(Extensions.parse("")).isEmpty();
     }
 
+    /** One entry per line, as a Docker Compose file reads best — like the entries of the blocks (ExtensionBlocks). */
+    @Test
+    void entriesMayStandOnLinesOfTheirOwn() {
+        assertThat(Extensions.parse("Laden|/laden/\nBuchung|/buchung/;\r\nKurse|/kurse/\n")).extracting(Extensions.Entry::href)
+                .containsExactly("/laden/", "/buchung/", "/kurse/");
+    }
+
     @Test
     void aNameExactlyAtTheLimitStays() {
         final String longest = "x".repeat(Extensions.NAME_MAX);

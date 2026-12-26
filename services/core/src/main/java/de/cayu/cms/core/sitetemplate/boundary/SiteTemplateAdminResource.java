@@ -137,9 +137,7 @@ public class SiteTemplateAdminResource {
     @POST
     public Uni<TemplateDto> save(@NotNull @Valid final TemplateSaveDto dto) {
         final Uni<String> saved = this.siteTemplateExport.save(dto.name(), dto.description());
-        return saved
-                .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key, dto.name().strip()))
-                .map(this::savedDto);
+        return saved.map(this::savedDto);
     }
 
     /** Brings an own template up to date with the website as it is now (also its name and description). */
@@ -150,10 +148,7 @@ public class SiteTemplateAdminResource {
             throw new NotFoundException();
         }
         final Uni<String> updated = this.siteTemplateExport.update(key, dto.name(), dto.description());
-        return updated
-                .invoke(this.siteTemplatePreview::forget)
-                .call(ignored -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_TEMPLATE, key, dto.name().strip()))
-                .map(this::savedDto);
+        return updated.map(this::savedDto);
     }
 
     /**

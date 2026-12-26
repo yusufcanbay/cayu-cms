@@ -107,7 +107,8 @@ public class CountryService {
         if (!problems.isEmpty()) {
             throw ApiErrors.badRequest("country.invalid", Map.of(ErrorDto.FIELD, problems.getFirst()));
         }
-        return this.store(country);
+        // the clock only once the country is stored: if storing fails, the website keeps its day
+        return this.store(country).invoke(_ -> this.siteClock.use(country.timeZone()));
     }
 
     /** The fields of a country that break a rule, first in the order of their names — the ISO code checked here too. */
@@ -128,7 +129,6 @@ public class CountryService {
         final JsonNode value = this.objectMapper.valueToTree(country);
         return this.siteSettingRepository.upsert(KEY, value)
                 .call(_ -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_SETTING, KEY))
-                .invoke(_ -> this.siteClock.use(country.timeZone()))
                 .invoke(_ -> Log.infof("country of the website saved: %s, time zone %s", country.code(), country.timeZone()))
                 .map(this::toCountry);
     }

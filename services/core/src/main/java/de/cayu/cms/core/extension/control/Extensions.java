@@ -17,14 +17,16 @@ import de.cayu.cms.core.publish.control.FrameSettings;
 /**
  * Other programs installed next to CaYu under the same domain (an extension of the server, not of CaYu): CaYu knows none of them. Each one that
  * wants an entry in the admin names it in {@code cayu.extensions} (environment {@code CAYU_EXTENSIONS}, set by its own Docker Compose file):
- * {@code Name|/path/} or {@code Name|/path/|icon} entries (icon: a name of the admin's icon set, else a link icon), several split by {@code ;}. Shown only while the frame for other programs is switched on — switched off, an extension
- * is gone from the admin at once, and its sign-in check answers no more (AuthCheckResource).
+ * {@code Name|/path/} or {@code Name|/path/|icon} entries (icon: a name of the admin's icon set, else a link icon), several split by {@code ;} or on lines of
+ * their own. Shown only while the frame for other programs is switched on — switched off, an extension is gone from the admin at once, and its sign-in check
+ * answers no more (AuthCheckResource).
  */
 @ApplicationScoped
 public class Extensions {
 
-    /** Between two entries, and between the name and the address of one. */
-    private static final String ENTRIES = ";";
+    /** Between two entries: ";" or a new line (✓ {@code A|/a/;B|/b/}, one entry per line; ✗ {@code A|/a/, B|/b/}) — the same for the blocks (ExtensionBlocks). */
+    static final String ENTRIES = "[;\\n]";
+    /** Between the name and the address of an entry. */
     private static final String PARTS = "\\|";
     /** Name and address, and the icon if one is named: two or three parts. */
     private static final int PART_COUNT = 2;

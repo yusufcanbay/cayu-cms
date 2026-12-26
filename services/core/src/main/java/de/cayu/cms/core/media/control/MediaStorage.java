@@ -62,6 +62,10 @@ public class MediaStorage {
     }
 
     public void delete(final UUID id) {
+        // no folder before the first upload: no files to delete
+        if (!Files.isDirectory(this.dir())) {
+            return;
+        }
         try (Stream<Path> files = Files.list(this.dir())) {
             for (final Path file : files.filter(path -> path.getFileName().toString().startsWith(id.toString())).toList()) {
                 Files.deleteIfExists(file);

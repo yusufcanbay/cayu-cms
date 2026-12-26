@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -63,7 +64,7 @@ public class PageTemplateService {
             final List<PageTemplateDto> result = new ArrayList<>();
             this.builtInTemplates.all().forEach((id, content) -> result.add(new PageTemplateDto(id, true, null, this.types(content))));
             own.stream()
-                    .sorted(Comparator.comparing(template -> template.getName().toLowerCase()))
+                    .sorted(Comparator.comparing(template -> template.getName().toLowerCase(Locale.ROOT)))
                     .forEach(template -> result.add(this.toDto(template)));
             return result;
         });

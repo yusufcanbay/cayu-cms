@@ -112,7 +112,15 @@ public class SiteVersions {
 
     public Uni<Status> status() {
         final Uni<Optional<ParkedSite.Parked>> parked = this.parkedSite.find();
-        return parked.map(found -> found.map(value -> new Status(true, String.valueOf(value.since()))).orElse(new Status(false, null)));
+        return parked.map(found -> found.map(SiteVersions::started).orElse(new Status(false, null)));
+    }
+
+    /** Without its time (an entry damaged or written by hand): none, not the word "null". */
+    private static Status started(final ParkedSite.Parked parked) {
+        if (parked.since() == null) {
+            return new Status(true, null);
+        }
+        return new Status(true, parked.since().toString());
     }
 
     /** Keeps the website online and empties the admin for the new version. */

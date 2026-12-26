@@ -56,6 +56,14 @@ class MenuAdminResourceTest {
         assertThat(html).contains("aria-label=\"Fußzeile\">").contains(">Impressum</a>").contains(">Verband</a>");
     }
 
+    /** The admin goes on with the answer: it must be what the next load shows, not what was typed. */
+    @Test
+    void savingAnswersWithTheMenuAsStored() {
+        this.put(List.of(Map.of("labels", Map.of("de", "  Verband "), "url", " https://example.org ")))
+                .then().statusCode(200).body("[0].labels.de", is("Verband")).body("[0].url", is("https://example.org"));
+        this.put(List.of()).then().statusCode(200).body("size()", is(0));
+    }
+
     @Test
     void entriesMayHaveAnIconFromTheFixedSet() throws IOException {
         final String pageId = this.publishedPage("menu-telefon", "Telefon");

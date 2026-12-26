@@ -64,7 +64,8 @@ public class UpdateState {
     public boolean request(final String version) {
         final UpdateDto state = this.read();
         if (state.available() == null || !state.available().equals(version.strip())) {
-            Log.warnf("update to %s refused: offered is %s", version.strip(), state.available());
+            // only what is a version goes into the log: the text comes from a request and may be long or have lines of its own
+            Log.warnf("update to %s refused: offered is %s", Release.of(version), state.available());
             return false;
         }
         try {

@@ -10,6 +10,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
@@ -196,7 +197,7 @@ public class WebhookSender {
                 .onFailure().invoke(() -> WebhookSender.reset(sending.get()))
                 .onFailure(error -> !(error instanceof Refused)).transform(error -> {
                     Log.debugf("webhook to %s: %s", serverOf(url), error.toString());
-                    final String text = String.valueOf(error.getMessage()).toLowerCase();
+                    final String text = String.valueOf(error.getMessage()).toLowerCase(Locale.ROOT);
                     final boolean tls = error instanceof javax.net.ssl.SSLException || text.contains("ssl") || text.contains("certificate");
                     return new Refused(tls ? "form.webhookTls" : "form.webhookUnreachable", error.toString());
                 })

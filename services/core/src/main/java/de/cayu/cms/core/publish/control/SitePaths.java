@@ -2,6 +2,7 @@ package de.cayu.cms.core.publish.control;
 
 import java.time.YearMonth;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -147,7 +148,7 @@ public final class SitePaths {
 
     private String prefix(final String view) {
         final String language = Languages.base(view);
-        String prefix = language.equals(this.defaultLanguage) ? "" : "/" + language.toLowerCase();
+        String prefix = language.equals(this.defaultLanguage) ? "" : "/" + language.toLowerCase(Locale.ROOT);
         if (Languages.isEasy(view)) {
             prefix += "/" + this.easySegment.apply(language);
         }

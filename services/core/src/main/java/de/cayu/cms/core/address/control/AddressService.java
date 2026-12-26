@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -124,7 +125,7 @@ public class AddressService {
             final String id = NEW_ID.get();
             address.put(AddressBook.ID, id);
             book.list().add(address);
-            return this.saved(book, AuditAction.CREATED, id).map(_ -> toDto(book, address, List.of()));
+            return this.saved(book, AuditAction.CREATED, id).flatMap(_ -> this.withItsPages(book, address));
         });
     }
 
@@ -140,7 +141,7 @@ public class AddressService {
             address.removeAll();
             address.put(AddressBook.ID, id.toString());
             address.setAll(values(dto));
-            return this.saved(book, AuditAction.UPDATED, id.toString()).map(_ -> toDto(book, address, null));
+            return this.saved(book, AuditAction.UPDATED, id.toString()).flatMap(_ -> this.withItsPages(book, address));
         });
     }
 
@@ -202,22 +203,37 @@ public class AddressService {
     private Uni<SiteSetting> saved(final AddressBook book, final AuditAction action, final String id) {
         return this.siteSettingRepository.upsert(KEY, AddressBook.stored(book.list()))
                 .call(_ -> this.auditService.record(action, AuditEntity.SITE_SETTING, KEY))
-                .invoke(() -> Log.infof("address %s %s", id, action.name().toLowerCase()));
+                .invoke(() -> Log.infof("address %s %s", id, action.name().toLowerCase(Locale.ROOT)));
+    }
+
+    /** The address with the pages that show it, as in the list — the first one made is the main address, which contact boxes without a choice show. */
+    private Uni<AddressDto> withItsPages(final AddressBook book, final ObjectNode address) {
+        final Uni<List<Page>> pages = this.pageRepository.listAll();
+        return pages.map(found -> toDto(book, address, pagesOf(address, this.shownOn(book, found))));
     }
 
     /** Each address with the pages whose contact boxes show it — a box that names none, or one that is gone, shows the main address. */
     private List<AddressDto> withPages(final AddressBook book, final List<Page> pages) {
+        final Map<String, Set<UUID>> shownOn = this.shownOn(book, pages);
+        final List<AddressDto> addresses = new ArrayList<>();
+        for (final JsonNode address : book.list()) {
+            addresses.add(toDto(book, address, pagesOf(address, shownOn)));
+        }
+        return addresses;
+    }
+
+    /** The id of each address shown somewhere → the pages that show it, as a draft or online. */
+    private Map<String, Set<UUID>> shownOn(final AddressBook book, final List<Page> pages) {
         final Map<String, Set<UUID>> shownOn = new LinkedHashMap<>();
         for (final Page page : pages) {
             this.collect(book, page.getId(), page.getContent(), shownOn);
             this.collect(book, page.getId(), page.getPublishedContent(), shownOn);
         }
-        final List<AddressDto> addresses = new ArrayList<>();
-        for (final JsonNode address : book.list()) {
-            final Set<UUID> on = shownOn.getOrDefault(address.path(AddressBook.ID).asString(), Set.of());
-            addresses.add(toDto(book, address, List.copyOf(on)));
-        }
-        return addresses;
+        return shownOn;
+    }
+
+    private static List<UUID> pagesOf(final JsonNode address, final Map<String, Set<UUID>> shownOn) {
+        return List.copyOf(shownOn.getOrDefault(address.path(AddressBook.ID).asString(), Set.of()));
     }
 
     private void collect(final AddressBook book, final UUID page, final JsonNode content, final Map<String, Set<UUID>> shownOn) {

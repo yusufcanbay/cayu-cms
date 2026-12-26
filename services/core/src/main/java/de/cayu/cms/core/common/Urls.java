@@ -1,5 +1,6 @@
 package de.cayu.cms.core.common;
 
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -41,7 +42,7 @@ public final class Urls {
         }
         // the scheme before the first ":": https, mailto, javascript
         final int scheme = 1;
-        final String found = matcher.group(scheme).toLowerCase();
+        final String found = matcher.group(scheme).toLowerCase(Locale.ROOT);
         return SAFE_SCHEMES.contains(found);
     }
 

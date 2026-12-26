@@ -88,6 +88,7 @@ public class MenuService {
         return dtos;
     }
 
+    /** The menu as given in place of the one stored; answers with it as stored (labels and addresses stripped). */
     @WithTransaction
     public Uni<List<MenuItemDto>> replace(final Menu menu, final List<MenuItemDto> items) {
         checkShape(menu, items);
@@ -97,7 +98,7 @@ public class MenuService {
                 .flatMap(pages -> this.stored(menu, items, pages))
                 .call(() -> this.auditService.record(AuditAction.UPDATED, AuditEntity.MENU, menu.name()))
                 .invoke(() -> Log.infof("menu %s saved: %d entries", menu, items.size()))
-                .replaceWith(items);
+                .flatMap(_ -> this.find(menu));
     }
 
     /** How many entries, how deep and where buttons may be — refused before anything is read or written. */

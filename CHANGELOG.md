@@ -20,6 +20,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Personen, die freigeben dürfen. Bei allen anderen Bildern darf es die Redaktion weiter.
 - Mediathek: Das Logo und Bilder in der Fußzeile lassen sich nicht mehr löschen, solange sie dort verwendet werden. Bisher verschwanden sie
   dann ohne Hinweis von der Website.
+- Protokoll: „Vorlage bearbeiten“ und „Neue Fassung“ sichern die bisherige Website als eigene Vorlage. Das steht jetzt auch im Protokoll.
+- Menü und Anschriften: Nach dem Speichern zeigt die Verwaltung genau das, was gespeichert wurde.
+- Updates: Ließen sich neue Images nicht laden, hieß es trotzdem, alles sei auf dem neuesten Stand. Jetzt steht es dabei.
+- Zusatzprogramme: In `CAYU_EXTENSIONS` darf jeder Eintrag auf einer eigenen Zeile stehen, wie schon in `CAYU_EXTENSION_BLOCKS`.
 - Formulare: Legt die Redaktion eine Seite aus einer eigenen Seitenvorlage an, übernimmt sie kein Ziel, das eine Admin-Person für
   das Formular gewählt hatte. Die Antworten gehen dann an den Empfänger des Formulars, bis eine Admin-Person ein Ziel wählt.
 - Personen mit Bereich sehen auch bei den Hinweisen zur Barrierefreiheit und bei wartenden Freigaben nur ihre eigenen Seiten.

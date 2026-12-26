@@ -6,6 +6,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -99,8 +100,8 @@ public final class CustomPalette {
                 if (!isColor(value)) {
                     throw ApiErrors.badRequest(INVALID_COLOR);
                 }
-                normalized.put(role, value.toLowerCase());
-                merged.put(role, value.toLowerCase());
+                normalized.put(role, value.toLowerCase(Locale.ROOT));
+                merged.put(role, value.toLowerCase(Locale.ROOT));
             }
             checkPairs(merged, high);
             result.set(key + "-" + background, normalized);
@@ -115,7 +116,7 @@ public final class CustomPalette {
             if (!isColor(value)) {
                 throw ApiErrors.badRequest(INVALID_COLOR);
             }
-            normalized.put(role, value.toLowerCase());
+            normalized.put(role, value.toLowerCase(Locale.ROOT));
         }
         checkPairs(normalized, high);
         return normalized;
@@ -176,7 +177,7 @@ public final class CustomPalette {
         css.append(indent).append(selector).append(" {\n");
         for (final String role : roles) {
             // "onPrimaryContainer" → "on-primary-container": "-" before each capital
-            css.append(indent).append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase()).append(": ")
+            css.append(indent).append("    --md-sys-color-").append(role.replaceAll("([A-Z])", "-$1").toLowerCase(Locale.ROOT)).append(": ")
                     .append(colors.get(role).asString()).append(";\n");
         }
         css.append(indent).append("}\n");

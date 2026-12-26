@@ -27,6 +27,7 @@ import de.cayu.cms.core.area.control.AreaService;
 import de.cayu.cms.core.auth.entity.Role;
 import de.cayu.cms.core.publish.control.SiteBuilds;
 import de.cayu.cms.core.publish.control.SiteConfig;
+import de.cayu.cms.core.version.control.ParkedSite;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +35,7 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
 class SiteVersionTest {
@@ -72,6 +74,18 @@ class SiteVersionTest {
             given().multiPart("file", "export.zip", this.before, "application/zip").when().post("/api/admin/import/cayu").then().statusCode(200);
         } finally {
             this.templatesRemoved();
+        }
+    }
+
+    /** An entry without its time (written by hand, damaged): no time in the answer — not the word "null", which the admin would show as a date. */
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void aNewVersionWithoutItsTimeHasNoneInTheAnswer() {
+        TestSettings.put(ParkedSite.KEY, "{\"forms\": [], \"site\": {}}");
+        try {
+            given().when().get(VERSION).then().statusCode(200).body("started", is(true)).body("since", nullValue());
+        } finally {
+            TestSettings.remove(ParkedSite.KEY);
         }
     }
 

@@ -34,6 +34,9 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.address.control.AddressBook;
 import de.cayu.cms.core.address.control.AddressService;
+import de.cayu.cms.core.audit.control.AuditService;
+import de.cayu.cms.core.audit.entity.AuditAction;
+import de.cayu.cms.core.audit.entity.AuditEntity;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
@@ -134,6 +137,12 @@ public class SiteTemplateExport {
     @Inject
     TemplateFooter templateFooter;
 
+    @Inject
+    SiteTemplatePreview siteTemplatePreview;
+
+    @Inject
+    AuditService auditService;
+
     /** The version of CaYu (from Gradle). */
     @ConfigProperty(name = "quarkus.application.version", defaultValue = "unknown")
     String cayuVersion;
@@ -163,6 +172,7 @@ public class SiteTemplateExport {
     /** Saves the website as a new own template — the website then belongs to it; its key. */
     public Uni<String> save(final String name, final String description) {
         return this.kept(new About(name, description, null), made -> this.siteTemplates.save(made.template(), this.photos(made)))
+                .call(key -> this.auditService.record(AuditAction.CREATED, AuditEntity.SITE_TEMPLATE, key, name.strip()))
                 .invoke(key -> Log.infof("website saved as site template %s", key));
     }
 
@@ -172,7 +182,10 @@ public class SiteTemplateExport {
         return this.kept(new About(name, description, created), made -> {
             this.siteTemplates.replace(key, made.template(), this.photos(made));
             return key;
-        }).invoke(updated -> Log.infof("site template %s updated from the website", updated));
+        })
+                .invoke(this.siteTemplatePreview::forget)
+                .call(updated -> this.auditService.record(AuditAction.UPDATED, AuditEntity.SITE_TEMPLATE, updated, name.strip()))
+                .invoke(updated -> Log.infof("site template %s updated from the website", updated));
     }
 
     /**

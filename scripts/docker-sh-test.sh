@@ -121,6 +121,17 @@ check "klappt" "$result" 0
 check "die Fehlerkorrektur ist da" "$(git describe --tags)" v1.0.1
 check "die Sicherung davor auch" "$(ls backups/cayu-*.tar.gz | wc -l | tr -d ' ')" 1
 
+echo "Images nicht zu holen …"
+fresh_installation
+git checkout -q --force --detach v1.0.1
+git rev-parse HEAD > "$work/running"
+STUB_FAIL='^pull' run update
+check "der Code ist aktuell: kein Fehler" "$result" 0
+check "… aber es sagt nicht, die Images seien es auch" "$(grep -c "die Images auch" "$work/output")" 0
+check "… sondern dass sie nicht zu holen waren" "$(grep -c "nicht zu holen" "$work/output")" 1
+run update
+check "geholt: die Images sind aktuell" "$(grep -c "die Images auch" "$work/output")" 1
+
 echo "Zurückspielen und Löschen …"
 fresh_installation
 run backup

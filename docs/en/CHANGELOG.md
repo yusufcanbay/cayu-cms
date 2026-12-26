@@ -21,6 +21,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   For all other pictures the editorial team still may.
 - Media library: the logo and pictures in the footer can no longer be deleted while they are used there. Until now they disappeared from the
   website without a word.
+- Log: "Edit template" and "New version" keep the previous website as an own template. Now the log says so, too.
+- Menu and addresses: after saving, the admin shows exactly what was stored.
+- Updates: if new images could not be fetched, the update still said everything was up to date. Now it says that they could not.
+- Additional programs: in `CAYU_EXTENSIONS` each entry may stand on a line of its own, as in `CAYU_EXTENSION_BLOCKS` already.
 - Forms: when the editorial team makes a page from an own page template, it no longer takes over a target an admin had chosen for
   the form. The answers then go to the recipient of the form until an admin chooses a target.
 - People with areas now see only their own pages in the accessibility hints and among the pages waiting for review, too.
