@@ -5,6 +5,7 @@ import java.net.UnknownHostException;
 
 import org.junit.jupiter.api.Test;
 
+import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.form.control.WebhookSender;
 import de.cayu.cms.core.form.control.WebhookTarget;
 
@@ -16,10 +17,10 @@ class WebhookTargetTest {
     @Test
     void onlyHttpsToTheInternet() {
         assertThat(WebhookTarget.problem("https://93.184.215.14/hook", false)).isNull();
-        assertThat(WebhookTarget.problem("http://93.184.215.14/hook", false)).isEqualTo("form.webhookHttps");
-        assertThat(WebhookTarget.problem("ftp://93.184.215.14/hook", false)).isEqualTo("form.webhookInvalid");
-        assertThat(WebhookTarget.problem("https://user:pw@93.184.215.14/hook", false)).isEqualTo("form.webhookInvalid");
-        assertThat(WebhookTarget.problem("kein link", false)).isEqualTo("form.webhookInvalid");
+        assertThat(WebhookTarget.problem("http://93.184.215.14/hook", false)).isEqualTo(AddressProblem.HTTPS_NEEDED);
+        assertThat(WebhookTarget.problem("ftp://93.184.215.14/hook", false)).isEqualTo(AddressProblem.INVALID);
+        assertThat(WebhookTarget.problem("https://user:pw@93.184.215.14/hook", false)).isEqualTo(AddressProblem.INVALID);
+        assertThat(WebhookTarget.problem("kein link", false)).isEqualTo(AddressProblem.INVALID);
     }
 
     @Test
@@ -29,7 +30,7 @@ class WebhookTargetTest {
         // an installation that allows its own network connects by name
         assertThat(WebhookTarget.check("http://127.0.0.1:8080/hook", true).address()).isNull();
         // .invalid never resolves (RFC 6761)
-        assertThat(WebhookTarget.problem("https://gibt-es-nicht.invalid/hook", false)).isEqualTo("form.webhookUnknownHost");
+        assertThat(WebhookTarget.problem("https://gibt-es-nicht.invalid/hook", false)).isEqualTo(AddressProblem.UNKNOWN_HOST);
     }
 
     @Test
@@ -45,7 +46,7 @@ class WebhookTargetTest {
     void ownNetworkIsRefusedUnlessAllowed() {
         for (final String address : new String[] {"https://127.0.0.1/", "https://10.0.0.5/", "https://192.168.1.2/",
                 "https://169.254.169.254/latest/meta-data/", "https://100.64.0.1/", "https://[::1]/", "https://[fd00::1]/"}) {
-            assertThat(WebhookTarget.problem(address, false)).as(address).isEqualTo("form.webhookPrivate");
+            assertThat(WebhookTarget.problem(address, false)).as(address).isEqualTo(AddressProblem.PRIVATE_NETWORK);
         }
         assertThat(WebhookTarget.problem("http://127.0.0.1:8080/hook", true)).isNull();
     }

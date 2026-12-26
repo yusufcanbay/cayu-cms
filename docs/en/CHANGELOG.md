@@ -118,6 +118,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Website: a single faulty entry, such as a post without a date from an export file changed by hand, no longer keeps the whole website from
   being generated. Only that part is missing then.
 - Dates: if "until" lies before the first day, CaYu now tells search engines the same end as the page shows.
+- Security: the AI check and the WordPress import only connect to the address that was checked before, as webhooks already do. A name that
+  leads elsewhere a moment later no longer takes CaYu into the server's own network.
 
 ## 0.3.0 — 2026-12-23
 

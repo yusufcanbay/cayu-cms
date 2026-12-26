@@ -5,6 +5,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.core.JacksonException;
+import java.net.InetAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,8 +28,10 @@ import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientResponse;
 import io.vertx.core.buffer.Buffer;
 
+import de.cayu.cms.core.common.PinnedConnection;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.form.control.WebhookSender;
+import de.cayu.cms.core.form.control.WebhookTarget;
 
 /**
  * Talks to the AI service the admin chose, over plain HTTP — two ways: the Messages API of Anthropic
@@ -149,17 +153,18 @@ public class AiService {
 
     /** Posts to the service once its address is checked; {@code headers}: those of this kind of service, with the key. */
     private Uni<JsonNode> post(final String url, final Map<String, String> headers, final ObjectNode body) {
-        final Uni<String> problem = this.webhookSender.problem(url);
-        return problem.flatMap(found -> {
-            if (found != null) {
-                final String code = AiFailure.addressProblem(found);
+        final Uni<WebhookTarget.Checked> checked = this.webhookSender.checked(url);
+        return checked.flatMap(target -> {
+            if (target.problem() != null) {
+                final String code = AiFailure.addressProblem(target.problem());
                 return Uni.createFrom().failure(new AiFailure(code, null));
             }
-            return this.send(url, headers, body);
+            return this.send(url, target.address(), headers, body);
         });
     }
 
-    private Uni<JsonNode> send(final String url, final Map<String, String> headers, final ObjectNode body) {
+    /** {@code address}: the one that was checked, null for any (the installation allows its own network). */
+    private Uni<JsonNode> send(final String url, final InetAddress address, final Map<String, String> headers, final ObjectNode body) {
         final RequestOptions options = new RequestOptions()
                 .setMethod(HttpMethod.POST)
                 .setAbsoluteURI(url)
@@ -168,6 +173,9 @@ public class AiService {
                 .putHeader("Content-Type", "application/json; charset=utf-8")
                 .putHeader("User-Agent", "CaYu-CMS");
         headers.forEach(options::putHeader);
+        if (address != null) {
+            PinnedConnection.to(options, URI.create(url), address);
+        }
         final Uni<HttpClientResponse> response = this.client.request(options)
                 .flatMap(sent -> sent.send(Buffer.buffer(body.toString(), StandardCharsets.UTF_8.name())));
         return response

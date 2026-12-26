@@ -30,15 +30,16 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpClientOptions;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
-import io.vertx.core.net.SocketAddress;
 import io.vertx.mutiny.core.Vertx;
 import io.vertx.mutiny.core.http.HttpClient;
 import io.vertx.mutiny.core.http.HttpClientRequest;
 import io.vertx.mutiny.core.http.HttpClientResponse;
 import io.vertx.core.buffer.Buffer;
 
+import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.ErrorDto;
+import de.cayu.cms.core.common.PinnedConnection;
 
 /**
  * Sends the answers of a form as JSON to its webhook, signed so the receiver can tell they come from this website:
@@ -50,9 +51,6 @@ import de.cayu.cms.core.common.ErrorDto;
 public class WebhookSender {
 
     private static final int TIMEOUT_MS = 10_000;
-    /** Standard ports of https and http (RFC 9110). */
-    private static final int HTTPS_PORT = 443;
-    private static final int HTTP_PORT = 80;
     /** Longest a whole delivery may take (connecting, sending, the answer): a receiver that answers drop by drop is cut off. */
     private static final Duration DELIVERY_TIMEOUT = Duration.ofSeconds(30);
     /** Bytes of the receiver's answer read at most: only the status counts, the rest is dropped with the connection. */
@@ -115,17 +113,21 @@ public class WebhookSender {
         return HexFormat.of().formatHex(bytes);
     }
 
-    /** null if the address may be used, else the code of the problem — checked off the event loop (it resolves names). */
-    public Uni<String> problem(final String url) {
-        return this.vertx.executeBlocking(() -> WebhookTarget.problem(url, this.allowPrivate));
+    /** null if the address may be used, else the problem. */
+    public Uni<AddressProblem> problem(final String url) {
+        return this.checked(url).map(WebhookTarget.Checked::problem);
+    }
+
+    /** The problem of an address, or where to connect — checked off the event loop (it resolves names). */
+    public Uni<WebhookTarget.Checked> checked(final String url) {
+        return this.vertx.executeBlocking(() -> WebhookTarget.check(url, this.allowPrivate));
     }
 
     /** The receiver's status code; fails ({@link Refused}) unless it is 2xx. */
     public Uni<Integer> send(final String url, final String secret, final WebhookAuth auth, final UUID delivery, final String body) {
-        final Uni<WebhookTarget.Checked> checked = this.vertx.executeBlocking(() -> WebhookTarget.check(url, this.allowPrivate));
-        return checked.flatMap(target -> {
+        return this.checked(url).flatMap(target -> {
             if (target.problem() != null) {
-                return Uni.createFrom().failure(new Refused(target.problem(), "address not allowed"));
+                return Uni.createFrom().failure(new Refused(WebhookTarget.code(target.problem()), "address not allowed"));
             }
             return this.post(url, target.address(), secret, auth, delivery, body);
         });
@@ -147,15 +149,6 @@ public class WebhookSender {
             // no address: nothing of it is shown
             return "?";
         }
-    }
-
-    /** The port of an address, or the one of its scheme (https 443, http 80). */
-    private static int portOf(final String url) {
-        final URI uri = URI.create(url.strip());
-        if (uri.getPort() > 0) {
-            return uri.getPort();
-        }
-        return "https".equalsIgnoreCase(uri.getScheme()) ? HTTPS_PORT : HTTP_PORT;
     }
 
     /** Whether two addresses lead to the same server (scheme, host and port) — a saved sign-in only goes there. */
@@ -188,8 +181,7 @@ public class WebhookSender {
                 .putHeader("X-CaYu-Timestamp", timestamp)
                 .putHeader("X-CaYu-Signature", "sha256=" + signature(secret, timestamp + "." + body));
         if (address != null) {
-            // to the address that was checked — the name stays in Host and for TLS
-            request.setServer(SocketAddress.inetSocketAddress(portOf(url), address.getHostAddress()));
+            PinnedConnection.to(request, URI.create(url.strip()), address);
         }
         if (auth != null) {
             auth.header().forEach(request::putHeader);

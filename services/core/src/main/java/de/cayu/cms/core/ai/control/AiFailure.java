@@ -2,6 +2,7 @@ package de.cayu.cms.core.ai.control;
 
 import java.util.Map;
 
+import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.ErrorDto;
 
@@ -17,12 +18,14 @@ public class AiFailure extends RuntimeException {
         this.status = status;
     }
 
-    /**
-     * The address of the AI service is checked like a webhook (WebhookSender.problem: https, no private network …), which answers in its own codes
-     * ("form.webhookHttps"). The admin says the same of the AI: "ai.addressHttps" — one text per problem on each side.
-     */
-    static String addressProblem(final String webhookProblem) {
-        return webhookProblem.replace("form.webhook", "ai.address");
+    /** The code of a problem as the admin is told it of the AI service — its address is checked like a webhook's. */
+    static String addressProblem(final AddressProblem problem) {
+        return switch (problem) {
+            case INVALID -> "ai.addressInvalid";
+            case HTTPS_NEEDED -> "ai.addressHttps";
+            case UNKNOWN_HOST -> "ai.addressUnknownHost";
+            case PRIVATE_NETWORK -> "ai.addressPrivate";
+        };
     }
 
     public String code() {

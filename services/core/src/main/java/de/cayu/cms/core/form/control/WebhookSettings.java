@@ -46,7 +46,7 @@ public class WebhookSettings {
         }
         return this.webhookSender.problem(url).map(problem -> {
             if (problem != null) {
-                throw ApiErrors.badRequest(problem);
+                throw ApiErrors.badRequest(WebhookTarget.code(problem));
             }
             return url;
         });

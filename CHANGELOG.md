@@ -122,6 +122,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Website: Ein einzelner fehlerhafter Eintrag, etwa ein Beitrag ohne Datum aus einer von Hand geänderten Export-Datei, verhindert nicht mehr,
   dass die ganze Website neu erzeugt wird. Nur dieser Teil fehlt dann.
 - Termine: Liegt „bis“ vor dem ersten Tag, nennt CaYu den Suchmaschinen jetzt dasselbe Ende wie auf der Seite.
+- Sicherheit: Die KI-Prüfung und der WordPress-Import verbinden sich nur noch mit der Adresse, die vorher geprüft wurde, wie schon die
+  Webhooks. Ein Name, der gleich danach woanders hinführt, bringt CaYu nicht mehr in das eigene Netz des Servers.
 
 ## 0.3.0 — 23.12.2026
 

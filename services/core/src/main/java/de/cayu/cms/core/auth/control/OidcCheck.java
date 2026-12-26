@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import io.quarkus.logging.Log;
 import io.smallrye.mutiny.Uni;
 
+import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Workers;
@@ -55,8 +56,8 @@ public class OidcCheck {
 
     /** null if the address may be used, else the code of the problem (private network, unknown name). */
     public Uni<String> problem(final String issuer) {
-        final Uni<String> found = this.webhookSender.problem(issuer);
-        return found.map(OidcCheck::asOidcProblem);
+        final Uni<AddressProblem> found = this.webhookSender.problem(issuer);
+        return found.onItem().ifNotNull().transform(OidcCheck::addressProblem);
     }
 
     /** The provider answers at the address and names itself by it; fails with the code of the problem otherwise. */
@@ -96,11 +97,11 @@ public class OidcCheck {
             if (endpoint == null) {
                 throw ApiErrors.badRequest(NOT_OIDC);
             }
-            final String problem = asOidcProblem(WebhookTarget.problem(endpoint, allowPrivate));
+            final AddressProblem problem = WebhookTarget.problem(endpoint, allowPrivate);
             if (problem != null) {
                 Log.warnf("oidc provider %s names an endpoint CaYu must not use: %s (%s)", WebhookSender.serverOf(issuer), WebhookSender.serverOf(endpoint),
                         problem);
-                throw ApiErrors.badRequest(problem);
+                throw ApiErrors.badRequest(addressProblem(problem));
             }
         }
         return endpoints;
@@ -143,15 +144,13 @@ public class OidcCheck {
         }
     }
 
-    /** The problems of a webhook address, said for a login. */
-    static String asOidcProblem(final String webhookProblem) {
-        if (webhookProblem == null) {
-            return null;
-        }
-        return switch (webhookProblem) {
-            case "form.webhookPrivate" -> "oidc.private";
-            case "form.webhookUnknownHost" -> "oidc.unknownHost";
-            default -> "oidc.invalidAddress";
+    /** The code of a problem as the admin is told it of a login — its address is checked like a webhook's. */
+    static String addressProblem(final AddressProblem problem) {
+        return switch (problem) {
+            case PRIVATE_NETWORK -> "oidc.private";
+            case UNKNOWN_HOST -> "oidc.unknownHost";
+            // the message says that it must begin with https://
+            case INVALID, HTTPS_NEEDED -> "oidc.invalidAddress";
         };
     }
 }

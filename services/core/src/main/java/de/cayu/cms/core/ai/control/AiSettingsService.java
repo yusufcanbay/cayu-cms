@@ -18,6 +18,7 @@ import de.cayu.cms.core.ai.boundary.AiStatusDto;
 import de.cayu.cms.core.audit.control.AuditService;
 import de.cayu.cms.core.audit.entity.AuditAction;
 import de.cayu.cms.core.audit.entity.AuditEntity;
+import de.cayu.cms.core.common.AddressProblem;
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.form.control.WebhookSender;
 import de.cayu.cms.core.mail.control.SecretBox;
@@ -97,7 +98,7 @@ public class AiSettingsService {
         if (given.enabled() && (url.isEmpty() || model.isEmpty())) {
             return Uni.createFrom().failure(ApiErrors.badRequest("ai.incomplete"));
         }
-        final Uni<String> problem = url.isEmpty() ? Uni.createFrom().nullItem()
+        final Uni<AddressProblem> problem = url.isEmpty() ? Uni.createFrom().nullItem()
                 : this.webhookSender.problem(url);
         return problem.flatMap(found -> {
             if (found != null) {

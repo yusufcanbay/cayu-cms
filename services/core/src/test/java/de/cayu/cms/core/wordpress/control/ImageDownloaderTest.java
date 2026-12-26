@@ -1,5 +1,7 @@
 package de.cayu.cms.core.wordpress.control;
 
+import java.net.InetAddress;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,5 +22,12 @@ class ImageDownloaderTest {
         assertThat(this.downloader.download("http://alte-praxis.de:6379/bild.png", "alte-praxis.de")).isNull();
         // an export without the address of its website: no image is its own (before: a NullPointerException ended the whole import)
         assertThat(this.downloader.download("https://alte-praxis.de/bild.png", null)).isNull();
+    }
+
+    /** One address of several inside the own network is enough: which one a connection would take is not known. */
+    @Test
+    void aNameWithAnAddressInsideIsNotAsked() {
+        this.downloader.lookup = host -> new InetAddress[] {InetAddress.getByName("93.184.215.14"), InetAddress.getByName("10.0.0.5")};
+        assertThat(this.downloader.download("https://alte-praxis.de/bild.png", "alte-praxis.de")).isNull();
     }
 }

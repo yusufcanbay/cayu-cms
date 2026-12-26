@@ -5,13 +5,16 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.time.Instant;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.vertx.mutiny.core.Vertx;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,6 +38,8 @@ class ImageDownloaderLimitsTest {
     private static final int TRICKLE_BYTES = 50;
     /** Cut off soon after SHORT_WHOLE — not after all the trickled bytes (10 s). */
     private static final Duration CUT_OFF_WITHIN = Duration.ofSeconds(3);
+
+    private static final Vertx VERTX = Vertx.vertx();
 
     private final ImageDownloader downloader = new ImageDownloader();
     private HttpServer server;
@@ -65,10 +70,18 @@ class ImageDownloaderLimitsTest {
         this.downloader.allowPrivateHosts = true;
         this.downloader.wholeTimeout = SHORT_WHOLE;
         this.downloader.maxBytes = MAX_BYTES;
+        this.downloader.vertx = VERTX;
+        this.downloader.start();
+    }
+
+    @AfterAll
+    static void close() {
+        VERTX.closeAndAwait();
     }
 
     @AfterEach
     void stop() {
+        this.downloader.stop();
         this.server.stop(0);
     }
 
@@ -76,6 +89,15 @@ class ImageDownloaderLimitsTest {
     void anImageUpToTheSizeOfAnUploadIsLoadedOneByteMoreIsNot() {
         assertThat(this.downloader.download(this.url("/exactly"), HOST)).hasSize((int) MAX_BYTES);
         assertThat(this.downloader.download(this.url("/one-more"), HOST)).isNull();
+    }
+
+    /** The name leads somewhere only once, when it is checked: a second lookup (here: a name that does not exist, RFC 6761) would find nothing. */
+    @Test
+    void theImageComesFromTheAddressThatWasChecked() {
+        final String site = "alte-praxis.invalid";
+        this.downloader.lookup = host -> new InetAddress[] {InetAddress.getByName(HOST)};
+        final String url = "http://" + site + ":" + this.server.getAddress().getPort() + "/exactly";
+        assertThat(this.downloader.download(url, site)).hasSize(MAX_BYTES);
     }
 
     @Test
