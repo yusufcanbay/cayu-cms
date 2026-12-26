@@ -219,7 +219,7 @@ class ReviewTest {
             this.renamedAddress(branch, 200);
             // chosen in the footer online: on every page
             final String footer = "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-contact\", \"data\": {\"address\": \"" + branch + "\"}}]}";
-            this.whileSetting(FooterJson.PUBLISHED, footer, () -> this.renamedAddress(branch, 403));
+            TestSettings.whileSet(FooterJson.PUBLISHED, footer, () -> this.renamedAddress(branch, 403));
             given().when().delete(TestAddresses.ADDRESSES + "/" + branch).then().statusCode(204);
         } finally {
             kept.restore();
@@ -245,10 +245,10 @@ class ReviewTest {
         this.describedPicture(picture, 200);
 
         // no page shows it, but every page has it: the logo, or a picture in the footer online — one in the footer's draft is not there yet
-        this.whileSetting("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 403));
+        TestSettings.whileSet("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 403));
         final String footer = "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-image\", \"data\": {\"image\": \"" + picture + "\"}}]}";
-        this.whileSetting(FooterJson.PUBLISHED, footer, () -> this.describedPicture(picture, 403));
-        this.whileSetting(FooterJson.DRAFT, footer, () -> this.describedPicture(picture, 200));
+        TestSettings.whileSet(FooterJson.PUBLISHED, footer, () -> this.describedPicture(picture, 403));
+        TestSettings.whileSet(FooterJson.DRAFT, footer, () -> this.describedPicture(picture, 200));
         given().when().delete(MEDIA + picture).then().statusCode(204);
     }
 
@@ -256,7 +256,7 @@ class ReviewTest {
     @TestSecurity(user = REVIEWER, roles = {Role.EDITOR_NAME, Role.REVIEWER_NAME})
     void aReviewerDescribesAPictureOnTheWebsite() throws Throwable {
         final String picture = this.newPicture();
-        this.whileSetting("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 200));
+        TestSettings.whileSet("design", "{\"logoId\": \"" + picture + "\"}", () -> this.describedPicture(picture, 200));
         given().when().delete(MEDIA + picture).then().statusCode(204);
     }
 
@@ -267,21 +267,6 @@ class ReviewTest {
 
     private void describedPicture(final String id, final int status) {
         given().contentType(ContentType.JSON).body(PICTURE_TEXTS).when().put(MEDIA + id).then().statusCode(status);
-    }
-
-    /** The setting with this value while the check runs, then as it was. */
-    private void whileSetting(final String key, final String json, final Runnable check) {
-        final String before = TestSettings.get(key);
-        TestSettings.put(key, json);
-        try {
-            check.run();
-        } finally {
-            if (before == null) {
-                TestSettings.remove(key);
-            } else {
-                TestSettings.put(key, before);
-            }
-        }
     }
 
     private ValidatableResponse newAddress(final String name) {

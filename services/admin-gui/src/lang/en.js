@@ -2240,7 +2240,7 @@ export default {
         },
         media: {
             noFile: 'Please choose a file.',
-            inUse:           'The medium is still used on a page. Remove it there first.',
+            inUse:           'The medium is still in use: on a page, as the logo or in the footer. Remove it there first.',
             unsupportedType: 'Allowed are images (JPEG, PNG, WebP), PDF, videos (MP4, MOV, WebM), subtitles (.vtt) and SVG for the logo.',
             svg: {
                 tooLarge:     'The SVG file is larger than 1 MB. A logo usually has only a few kilobytes; please save it without embedded images.',

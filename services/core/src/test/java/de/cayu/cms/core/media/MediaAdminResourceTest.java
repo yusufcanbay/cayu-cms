@@ -18,6 +18,7 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 
 import de.cayu.cms.core.TestSettings;
+import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.control.SvgCleaner;
 import de.cayu.cms.core.media.control.WebpEncoder;
 import de.cayu.cms.core.publish.control.SiteConfig;
@@ -202,6 +203,23 @@ class MediaAdminResourceTest {
         final String text = new String(stored, StandardCharsets.ISO_8859_1);
         assertThat(text).doesNotContain(TestVideos.LOCATION).doesNotContain("iPhone").contains("mdatVIDEO-DATA");
         given().when().delete(MEDIA + "/" + id).then().statusCode(204);
+    }
+
+    /** The logo and a picture in the footer are on every page, though no page mentions them: deleted, they would be gone from the website without a word. */
+    @Test
+    void logoAndPicturesOfTheFooterCannotBeDeleted() throws IOException {
+        final String id = this.upload(TestImages.jpeg(TestImages.redBlue(100, 50)), "Logo.jpg").then().statusCode(201).extract().path("id");
+        final String footer = "{\"blocks\": [{\"id\": \"f1\", \"type\": \"footer-image\", \"data\": {\"image\": \"" + id + "\"}}]}";
+
+        TestSettings.whileSet("design", "{\"logoId\": \"" + id + "\"}", () -> this.refusedAsUsed(id));
+        TestSettings.whileSet(FooterJson.PUBLISHED, footer, () -> this.refusedAsUsed(id));
+        TestSettings.whileSet(FooterJson.DRAFT, footer, () -> this.refusedAsUsed(id));
+
+        given().when().delete(MEDIA + "/" + id).then().statusCode(204);
+    }
+
+    private void refusedAsUsed(final String id) {
+        given().when().delete(MEDIA + "/" + id).then().statusCode(409).body("code", is("media.inUse"));
     }
 
     /** The page takes the description from the library where its block has none of its own: a new one is there at once, without publishing the page again. */

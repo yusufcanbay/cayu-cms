@@ -2240,7 +2240,7 @@ export default {
         },
         media: {
             noFile: 'Bitte wählen Sie eine Datei aus.',
-            inUse:           'Das Medium wird noch auf einer Seite verwendet. Entfernen Sie es dort zuerst.',
+            inUse:           'Das Medium wird noch verwendet: auf einer Seite, als Logo oder in der Fußzeile. Entfernen Sie es dort zuerst.',
             unsupportedType: 'Erlaubt sind Bilder (JPEG, PNG, WebP), PDF, Videos (MP4, MOV, WebM), Untertitel (.vtt) und für das Logo SVG.',
             svg: {
                 tooLarge:     'Die SVG-Datei ist größer als 1 MB. Ein Logo hat meist nur wenige Kilobyte; speichern Sie es bitte ohne eingebettete Bilder.',

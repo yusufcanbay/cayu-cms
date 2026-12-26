@@ -51,6 +51,21 @@ public final class TestSettings {
         }
     }
 
+    /** The setting with this value while the check runs, then as it was. */
+    public static void whileSet(final String key, final String json, final Runnable check) {
+        final String before = get(key);
+        put(key, json);
+        try {
+            check.run();
+        } finally {
+            if (before == null) {
+                remove(key);
+            } else {
+                put(key, before);
+            }
+        }
+    }
+
     public static void put(final String key, final String json) {
         try {
             final JsonNode value = MAPPER.readTree(json);

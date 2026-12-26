@@ -23,6 +23,7 @@ import jakarta.ws.rs.NotFoundException;
 import io.quarkus.hibernate.reactive.panache.common.WithSession;
 import io.quarkus.hibernate.reactive.panache.common.WithTransaction;
 import io.quarkus.logging.Log;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
 
@@ -47,6 +48,7 @@ import de.cayu.cms.core.setting.entity.SiteSetting;
 @ApplicationScoped
 public class MediaService {
 
+    private static final String IN_USE = "media.inUse";
 
     @Inject
     MediaRepository mediaRepository;
@@ -177,18 +179,21 @@ public class MediaService {
             if (shown) {
                 return Uni.createFrom().item(true);
             }
-            return this.isOnEveryPage(id);
+            return this.isLogoOrInFooter(id, List.of(FooterJson.PUBLISHED));
         });
     }
 
-    private Uni<Boolean> isOnEveryPage(final UUID id) {
+    /** Whether the medium is the logo or in one of these footers ({@link FooterJson#DRAFT}, {@link FooterJson#PUBLISHED}) — no page mentions it, but every page has it. */
+    private Uni<Boolean> isLogoOrInFooter(final UUID id, final List<String> footers) {
         final Uni<DesignDto> design = this.siteSettingsService.getDesign();
         return design.flatMap(found -> {
             if (id.equals(found.logoId())) {
                 return Uni.createFrom().item(true);
             }
-            final Uni<SiteSetting> footer = this.siteSettingsService.find(FooterJson.PUBLISHED);
-            return footer.map(online -> online != null && online.getValue().toString().contains(id.toString()));
+            return Multi.createFrom().iterable(footers)
+                    .onItem().transformToUniAndConcatenate(this.siteSettingsService::find)
+                    .collect().asList()
+                    .map(stored -> stored.stream().anyMatch(footer -> footer.getValue().toString().contains(id.toString())));
         });
     }
 
@@ -224,15 +229,25 @@ public class MediaService {
                 .map(this::toDto);
     }
 
-    /** Refused while a page (draft or published state) still uses the medium. */
+    /** Refused while a page or the footer (draft or published state) still uses the medium, or it is the logo. */
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
         return this.find(id)
-                .call(_ -> this.pageRepository.refuseWhileMentioned(id, "media.inUse"))
+                .call(_ -> this.pageRepository.refuseWhileMentioned(id, IN_USE))
+                .call(_ -> this.refuseLogoAndFooter(id))
                 .call(_ -> this.mediaRepository.deleteRow(id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AuditEntity.MEDIA, id, media.getFileName()))
                 .invoke(_ -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();
+    }
+
+    private Uni<Void> refuseLogoAndFooter(final UUID id) {
+        final Uni<Boolean> used = this.isLogoOrInFooter(id, List.of(FooterJson.DRAFT, FooterJson.PUBLISHED));
+        return used.invoke(shown -> {
+            if (shown) {
+                throw ApiErrors.conflict(IN_USE);
+            }
+        }).replaceWithVoid();
     }
 
     /** Removes the files — after the transaction of {@link #delete}, never inside it (blocking I/O on a worker). */
