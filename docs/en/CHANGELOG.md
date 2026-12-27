@@ -156,6 +156,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Dates: if "until" lies before the first day, CaYu now tells search engines the same end as the page shows.
 - Security: the AI check and the WordPress import only connect to the address that was checked before, as webhooks already do. A name that
   leads elsewhere a moment later no longer takes CaYu into the server's own network.
+- Security: Quarkus, the technical basis of CaYu, is updated to 4.0.2.1. This closes two gaps in rules that protect addresses
+  (CVE-2026-121844, CVE-2026-121840). Independently of them, the admin checks the rights itself on every request.
 
 ## 0.3.0 — 2026-12-23
 

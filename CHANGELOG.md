@@ -161,6 +161,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Termine: Liegt „bis“ vor dem ersten Tag, nennt CaYu den Suchmaschinen jetzt dasselbe Ende wie auf der Seite.
 - Sicherheit: Die KI-Prüfung und der WordPress-Import verbinden sich nur noch mit der Adresse, die vorher geprüft wurde, wie schon die
   Webhooks. Ein Name, der gleich danach woanders hinführt, bringt CaYu nicht mehr in das eigene Netz des Servers.
+- Sicherheit: Quarkus, die technische Grundlage von CaYu, ist auf 4.0.2.1 aktualisiert. Das schließt zwei Lücken bei Regeln, die Adressen
+  schützen (CVE-2026-121844, CVE-2026-121840). Die Verwaltung prüft die Rechte unabhängig davon bei jeder Anfrage selbst.
 
 ## 0.3.0 — 23.12.2026
 
