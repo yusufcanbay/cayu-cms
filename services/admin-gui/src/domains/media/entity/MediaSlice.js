@@ -9,9 +9,11 @@ const NONE_CHANGEABLE = { all: false, ids: [] };
 
 /**
  * The media library: the media, an upload running, message { key, values }, errors: why files did not come in
- * ({ name, tooLarge, info }), loadError: errorInfo when the media could not be loaded; changeable: which files may be changed here ({ all, ids }, ticket #34).
+ * ({ name, tooLarge, info }), loadError: errorInfo when the media could not be loaded; changeable: which files may be changed here ({ all, ids }, ticket #34);
+ * request, changeableRequest: the newest requests — an older answer may lack the file uploaded last.
  */
-const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [], loadError: null, changeable: NONE_CHANGEABLE });
+const initialState = mediaAdapter.getInitialState({ loading: true, busy: false, message: null, errors: [], loadError: null, changeable: NONE_CHANGEABLE,
+    request: null, changeableRequest: null });
 
 const mediaSlice = createSlice({
     name: 'media',
@@ -28,22 +30,34 @@ const mediaSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(loadLibrary.pending, (state) => {
+            .addCase(loadLibrary.pending, (state, { meta }) => {
                 state.loadError = null;
+                state.request = meta.requestId;
             })
-            .addCase(loadLibrary.fulfilled, (state, { payload: media }) => {
-                state.loading = false;
-                mediaAdapter.setAll(state, media);
+            .addCase(loadLibrary.fulfilled, (state, { payload: media, meta }) => {
+                if (meta.requestId === state.request) {
+                    state.loading = false;
+                    mediaAdapter.setAll(state, media);
+                }
             })
-            .addCase(loadChangeableMedia.fulfilled, (state, { payload }) => {
-                state.changeable = payload;
+            .addCase(loadLibrary.rejected, (state, { payload, meta }) => {
+                if (meta.requestId === state.request) {
+                    state.loading = false;
+                    state.loadError = payload;
+                }
             })
-            .addCase(loadChangeableMedia.rejected, (state) => {
-                state.changeable = NONE_CHANGEABLE;
+            .addCase(loadChangeableMedia.pending, (state, { meta }) => {
+                state.changeableRequest = meta.requestId;
             })
-            .addCase(loadLibrary.rejected, (state, { payload }) => {
-                state.loading = false;
-                state.loadError = payload;
+            .addCase(loadChangeableMedia.fulfilled, (state, { payload, meta }) => {
+                if (meta.requestId === state.changeableRequest) {
+                    state.changeable = payload;
+                }
+            })
+            .addCase(loadChangeableMedia.rejected, (state, { meta }) => {
+                if (meta.requestId === state.changeableRequest) {
+                    state.changeable = NONE_CHANGEABLE;
+                }
             })
             .addCase(uploadToLibrary.pending, (state) => {
                 state.busy = true;

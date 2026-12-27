@@ -15,6 +15,7 @@ public class MediaUploaderRepository implements PanacheRepositoryBase<MediaUploa
 
     /** The files this person uploaded. */
     public Uni<List<UUID>> listMediaOf(final UUID userId) {
+        // any order: only asked whether a file is among them
         final Uni<List<MediaUploader>> uploads = this.list("userId", userId);
         return uploads.map(found -> found.stream().map(MediaUploader::getMediaId).toList());
     }

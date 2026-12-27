@@ -15,8 +15,10 @@ import { passwordOffered } from '../../../shared/session.js';
  * cancelled.
  */
 export async function confirmPasskey() {
-    // without an answer: the passkey, which most people have — the server decides anyway whether it confirms — and no way through the provider
-    const [found, oidc] = await Promise.all([loadSignInWays().catch(() => ({ passkeys: 1, password: false })),
+    const [found, oidc] = await Promise.all([
+        // without an answer: the passkey, which most people have — the server decides anyway whether it confirms
+        loadSignInWays().catch(() => ({ passkeys: 1, password: false })),
+        // without an answer: no way through the provider
         loadMyOidc().catch(() => ({ available: false }))]);
     // only passkeys: the app code is refused, so it is not offered; the login only when the person is connected with it
     const ways = { ...found, password: found.password && passwordOffered(), oidc: null };

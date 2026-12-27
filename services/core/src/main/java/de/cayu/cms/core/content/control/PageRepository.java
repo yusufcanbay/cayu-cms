@@ -48,6 +48,7 @@ public class PageRepository implements RowDelete<Page> {
         // anywhere in the content, also inside a longer text: a UUID is never part of another one, so nothing else matches — and a use is never
         // missed (a medium, form or target still used must not go)
         final String needle = id.toString();
+        // any order: one page that mentions it is enough
         return this.listAll().invoke(pages -> {
             if (pages.stream().anyMatch(page -> mentions(page, needle))) {
                 throw ApiErrors.conflict(code);
@@ -58,6 +59,7 @@ public class PageRepository implements RowDelete<Page> {
     /** Whether a page online contains the id of a medium — a draft that does is not on the website. Anywhere in the content, see {@link #refuseWhileMentioned}. */
     public Uni<Boolean> isMentionedOnline(final UUID id) {
         final String needle = id.toString();
+        // any order: one page that mentions it is enough
         return this.listAll().map(pages -> pages.stream().anyMatch(page -> mentionsOnline(page, needle)));
     }
 

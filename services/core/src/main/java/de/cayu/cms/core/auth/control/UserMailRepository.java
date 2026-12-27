@@ -19,6 +19,7 @@ public class UserMailRepository implements PanacheRepositoryBase<UserMail, UUID>
         if (users.isEmpty()) {
             return Uni.createFrom().item(List.of());
         }
+        // any order: each address gets its own mail
         return this.list("userId in ?1", users);
     }
 

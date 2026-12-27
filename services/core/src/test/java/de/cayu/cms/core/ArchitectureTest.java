@@ -109,6 +109,74 @@ class ArchitectureTest {
     }
 
     /**
+     * A list of a repository has an order, or a comment says why any will do ({@code // any order: …}): without one the database answers as it likes, and the same
+     * content gave another sitemap.xml from run to run. Services call {@code listAll()} only for what is counted, looked up or sorted afterwards.
+     */
+    @Test
+    void everyListHasAnOrderOrAReason() {
+        final List<String> found = new ArrayList<>();
+        for (final Path file : javaFiles()) {
+            if (file.getFileName().toString().endsWith("Repository.java")) {
+                final List<String> lines = read(file).lines().toList();
+                for (int i = 0; i < lines.size(); i++) {
+                    if (LISTED.matcher(lines.get(i)).find() && !orderKnown(lines, i)) {
+                        found.add(SOURCES.relativize(file) + ":" + (i + 1));
+                    }
+                }
+            }
+        }
+        assertThat(found).as("a list without order by — or \"// any order: …\" with the reason").isEmpty();
+    }
+
+    /** A whole list asked for: {@code this.find("name = ?1", name).list()} ✓, {@code this.listAll()} ✓, {@code this.find("id = ?1", id).firstResult()} ✗. */
+    private static final java.util.regex.Pattern LISTED = java.util.regex.Pattern.compile("\\.list\\(\\)|this\\.list(All)?\\(");
+    /** The order in the query, in its constant or variable, or the reason: {@code order by name} ✓, {@code OF_PAGE_NEWEST_FIRST} ✓, {@code + order,} ✓, {@code OF_USER} ✗. */
+    private static final java.util.regex.Pattern ORDER = java.util.regex.Pattern.compile("order by|_FIRST\\b|\\+ order\\b|// any order: ");
+
+    /** In the line of the query or the one before it (a long query, or the comment). */
+    private static boolean orderKnown(final List<String> lines, final int index) {
+        return ORDER.matcher(lines.get(index)).find() || index > 0 && ORDER.matcher(lines.get(index - 1)).find();
+    }
+
+    /**
+     * A method fits on a screen: at most {@link #MAX_METHOD_LINES} lines, split where a part has a name of its own. The longer ones of today are in the list with their
+     * length: they may only become shorter.
+     */
+    @Test
+    void methodsStayShort() {
+        final Map<String, Integer> tooLong = new HashMap<>();
+        for (final Path file : javaFiles()) {
+            final List<String> lines = read(file).lines().toList();
+            for (int i = 0; i < lines.size(); i++) {
+                final java.util.regex.Matcher start = METHOD_START.matcher(lines.get(i));
+                if (start.find()) {
+                    final int length = lines.subList(i, lines.size()).indexOf("    }") + 1;
+                    // the name of the method, the only part in brackets
+                    final int name = 1;
+                    final String method = file.getFileName() + " " + start.group(name);
+                    if (length > MAX_METHOD_LINES) {
+                        tooLong.merge(method, length, Math::max);
+                    }
+                }
+            }
+        }
+        final List<String> found = tooLong.entrySet().stream()
+                .filter(entry -> entry.getValue() > LONGER_FOR_NOW.getOrDefault(entry.getKey(), MAX_METHOD_LINES))
+                .map(entry -> entry.getKey() + ": " + entry.getValue() + " lines")
+                .sorted()
+                .toList();
+        assertThat(found).as("methods longer than " + MAX_METHOD_LINES + " lines (or longer than they were)").isEmpty();
+        assertThat(tooLong.keySet()).as("short enough now: remove from LONGER_FOR_NOW").containsAll(LONGER_FOR_NOW.keySet());
+    }
+
+    /** Most lines of a method with its head and closing bracket — about one screen; the rule of this project, not of a standard. */
+    private static final int MAX_METHOD_LINES = 60;
+    /** The longer methods when the rule came, with their length. */
+    private static final Map<String, Integer> LONGER_FOR_NOW = Map.of("ImportPlan.java keptSettings", 62, "ImportPlan.java pages", 62, "SiteLayout.java layoutInstance", 61);
+    /** The head of a method of a class: {@code     public Uni<Void> save(final Page page) {} ✓, {@code     private static final int MAX = count();} ✗, {@code         if (on) {} ✗. */
+    private static final java.util.regex.Pattern METHOD_START = java.util.regex.Pattern.compile("^ {4}(?! )(?!return |new )[^=;(@]* ([a-z]\\w*)\\([^;]*$");
+
+    /**
      * Regular expressions are hard to read: every Pattern constant has a comment right above it (what it lets through,
      * an example that passes and one that does not), every one written straight into the code
      * ({@code replaceAll("…")}, {@code regexp = "…"} …) a comment in the three lines before. Only a plain list of choices

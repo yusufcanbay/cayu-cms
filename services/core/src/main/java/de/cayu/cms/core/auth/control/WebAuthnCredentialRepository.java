@@ -17,6 +17,7 @@ public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAu
     private static final String OF_USER = "user.id";
 
     public Uni<List<WebAuthnCredential>> findByUser(final UUID userId) {
+        // any order: PasskeyService sorts them by date for the list, signing in takes any of them
         return this.find(OF_USER, userId).list();
     }
 
@@ -27,6 +28,7 @@ public class WebAuthnCredentialRepository implements PanacheRepositoryBase<WebAu
 
     /** All passkeys with their people. */
     public Uni<List<WebAuthnCredential>> listWithUsers() {
+        // any order: counted per person
         return this.find("from WebAuthnCredential c join fetch c.user").list();
     }
 

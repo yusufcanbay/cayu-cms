@@ -105,8 +105,17 @@ describe('uploadFiles', () => {
 });
 
 describe('MediaSlice', () => {
+    it('keepsTheFileUploadedLastWhenAnOlderListIsAnsweredAfterIt', () => {
+        let state = reducer(undefined, loadLibrary.pending('old'));
+        state = reducer(state, loadLibrary.pending('new'));
+        state = reducer(state, loadLibrary.fulfilled([{ id: 'uploaded' }, { id: 'a' }], 'new'));
+        state = reducer(state, loadLibrary.fulfilled([{ id: 'a' }], 'old'));
+        expect(selectMedia(state).map(media => media.id)).toEqual(['uploaded', 'a']);
+    });
+
     it('keepsTheMediaByIdAndSaysWhatHappened', () => {
-        let state = reducer(undefined, loadLibrary.fulfilled([{ id: 'a' }, { id: 'b' }], 'l1'));
+        let state = reducer(undefined, loadLibrary.pending('l1'));
+        state = reducer(state, loadLibrary.fulfilled([{ id: 'a' }, { id: 'b' }], 'l1'));
         expect(selectMedia(state).map(media => media.id)).toEqual(['a', 'b']);
         state = reducer(state, uploadToLibrary.pending('u1', []));
         expect(state).toMatchObject({ busy: true, message: null, errors: [] });
@@ -128,10 +137,10 @@ describe('MediaSlice', () => {
     it('showsTheButtonsToChangeOnlyForFilesThatMayBeChanged', () => {
         // nothing known yet: no buttons
         expect(mayChange(reducer(undefined, { type: 'start' }).changeable, { id: 'a' })).toBe(false);
-        const own = reducer(undefined, loadChangeableMedia.fulfilled({ all: false, ids: ['a'] }, 'c1')).changeable;
+        const own = reducer(reducer(undefined, loadChangeableMedia.pending('c1')), loadChangeableMedia.fulfilled({ all: false, ids: ['a'] }, 'c1')).changeable;
         expect(mayChange(own, { id: 'a' })).toBe(true);
         expect(mayChange(own, { id: 'b' })).toBe(false);
-        const all = reducer(undefined, loadChangeableMedia.fulfilled({ all: true, ids: [] }, 'c2')).changeable;
+        const all = reducer(reducer(undefined, loadChangeableMedia.pending('c2')), loadChangeableMedia.fulfilled({ all: true, ids: [] }, 'c2')).changeable;
         expect(mayChange(all, { id: 'b' })).toBe(true);
     });
 });

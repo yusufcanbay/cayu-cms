@@ -33,6 +33,7 @@ class SecretCopy extends HTMLElement {
             // without HTTPS the browser has no clipboard at all: then this throws as well
             await navigator.clipboard.writeText(this._props.value);
         } catch {
+            // the browser does not allow it: the text is marked, to be copied by hand
             this._byHand = true;
             this._render();
             const input = this.querySelector('input');

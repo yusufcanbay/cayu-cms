@@ -71,6 +71,7 @@ export const pageParts = {
                 try {
                     picker.showPicker();
                 } catch {
+                    // the browser opens no calendar by itself: the field takes the date typed
                     picker.focus();
                 }
             };

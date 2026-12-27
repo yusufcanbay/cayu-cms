@@ -40,6 +40,7 @@ public class FormRepository implements RowDelete<Form> {
         if (ids.isEmpty()) {
             return Uni.createFrom().item(Set.of());
         }
+        // any order: a set of ids
         final Uni<List<Form>> forms = this.list("id in ?1", ids);
         return forms.map(found -> found.stream().map(Form::getId).collect(Collectors.toSet()));
     }

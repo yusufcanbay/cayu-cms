@@ -147,6 +147,13 @@ CaYuCms/
   einer Exception, die den gelesenen Wert zitieren kann. Ebenso in einer `Uni`-Kette: durch einen Wert ersetzt nur mit
   der Art des Fehlers (`.onFailure(NotFoundException.class).recoverWithNull()`), sonst mit Log oder Kommentar — eine kurz
   gestörte Datenbank ist kein „gibt es nicht“. Prüft `ArchitectureTest`
+- Listen aus einem Repository haben eine Reihenfolge (`order by`) oder einen Kommentar, warum jede recht ist
+  (`// any order: a set of ids`) — sonst antwortet die Datenbank, wie sie will. Prüft `ArchitectureTest`
+- Eine Methode hat höchstens 60 Zeilen; die wenigen längeren stehen mit ihrer Länge in `LONGER_FOR_NOW` und dürfen nur
+  kürzer werden. Prüft `ArchitectureTest`
+- admin-gui: kein Fehler verschwindet still — ein `catch` benutzt den Fehler oder sagt in einem Kommentar, warum er egal ist
+  (`silentErrors.test.js`). Ein Slice nimmt nur die neueste Antwort (`meta.requestId` vergleichen) oder sagt mit
+  `// a late answer …`, warum eine späte nicht schadet (`lateAnswers.test.js`)
 - Jackson 3 (seit Quarkus 4), ohne Kompatibilitätsmodus (kein `builderWithJackson2Defaults`, kein
   `fail-on-null-for-primitives=false`): ein Record, der aus JSON gelesen wird (Request, Datei, Vorlage), hat `Boolean`/`Integer`
   statt `boolean`/`int`, im kompakten Konstruktor auf `false`/`0` gesetzt, wenn es fehlt. Anleitung mit allen Fehlerbildern:

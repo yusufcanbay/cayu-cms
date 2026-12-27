@@ -54,6 +54,30 @@ beforeEach(async () => {
     await open('p1');
 });
 
+describe('two pages opened one after the other', () => {
+    it('showsTheReviewStateOfThePageOpenNow', async () => {
+        const [first, second] = [late(), late()];
+        const answer = apiGet.getMockImplementation();
+        const reviewed = async (url, by) => ({ data: { ...(await answer(url)).data, review: { enabled: true, waiting: { by } } } });
+        apiGet.mockImplementation(async (url) => {
+            if (url.endsWith('/p1')) {
+                await first.promise;
+                return reviewed(url, 'Ben');
+            }
+            await second.promise;
+            return reviewed(url, 'Ada');
+        });
+        const opening = [open('p1'), open('p2')];
+        second.resolve();
+        await opening[1];
+        // the page left is answered last
+        first.resolve();
+        await opening[0];
+        expect(editor().page.id).toBe('p2');
+        expect(store.getState().review.page.waiting.by).toBe('Ada');
+    });
+});
+
 describe('leaving a page while it is being saved', () => {
     it('theAnswerDoesNotReachThePageOpenNow', async () => {
         typeInPage('Neu');

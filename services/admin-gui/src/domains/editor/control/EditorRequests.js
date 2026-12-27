@@ -32,7 +32,7 @@ const request = (type, run) => createAsyncThunk(type, async (arg, api) => {
  * start page, the dates and the review state of the page go into their slices on the way. askedView: from a hint of the
  * overview (?view=de).
  */
-export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { dispatch, requestId, rejectWithValue }) => {
+export const openEditor = createAsyncThunk('editor/open', async ({ pageId, askedView }, { dispatch, getState, requestId, rejectWithValue }) => {
     try {
         // what is still being saved comes first: the page opened again (or the footer, the same on every page) must not be the one before
         await Promise.all([saving, footerSaves()]);
@@ -44,7 +44,11 @@ export const openEditor = createAsyncThunk('editor/open', async ({ pageId, asked
         // asked for with the page: an answer the list of dates still waits for is older
         dispatch(loadEvents.pending(requestId));
         dispatch(loadEvents.fulfilled({ events: data.events, categories: data.eventCategories, scope: data.eventScope }, requestId));
-        dispatch(loadPageReview.fulfilled(data.review, requestId, pageId));
+        // another page opened meanwhile: the review state belongs to that one
+        if (getState().editor.pageId === pageId) {
+            dispatch(loadPageReview.pending(requestId, pageId));
+            dispatch(loadPageReview.fulfilled(data.review, requestId, pageId));
+        }
         // the footer components only come for an admin: only an admin edits the footer (ticket #45)
         const schemas = Object.fromEntries([...data.components, ...extensionSchemas(data.extensionBlocks), ...data.footerComponents]
             .map(schema => [schema.type, schema]));

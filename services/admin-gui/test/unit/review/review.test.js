@@ -65,9 +65,34 @@ describe('review rules', () => {
     });
 });
 
+/** The page p1 open in the editor, with this review state. */
+const opened = (review) => reducer(reducer(undefined, loadPageReview.pending('r1', 'p1')), loadPageReview.fulfilled(review, 'r1', 'p1'));
+
 describe('ReviewSlice', () => {
+    it('dropsTheAnswerAboutThePageLeft', () => {
+        // p1 asked for, then p2 opened; p1 is answered last
+        let state = reducer(opened(TO_REVIEW), loadPageReview.pending('late', 'p1'));
+        state = reducer(state, loadPageReview.pending('r2', 'p2'));
+        state = reducer(state, loadPageReview.fulfilled(EDITOR, 'r2', 'p2'));
+        state = reducer(state, loadPageReview.fulfilled(TO_REVIEW, 'late', 'p1'));
+        expect(state.page).toEqual(EDITOR);
+        state = reducer(state, loadPageReview.rejected(null, 'late', 'p1', { code: 'errors.load' }));
+        expect(state.error).toBeNull();
+        state = reducer(state, submitPage.fulfilled({ ...EDITOR, waiting: WAITING }, 's1', 'p1'));
+        expect(state.page).toEqual(EDITOR);
+    });
+
+    it('saysAFailedRejectionAlsoAfterThePageWasLeft', () => {
+        let state = reducer(opened(TO_REVIEW), rejectOpened());
+        state = reducer(state, rejectPage.pending('j1', 'p1'));
+        state = reducer(state, loadPageReview.pending('r2', 'p2'));
+        state = reducer(state, rejectPage.rejected(null, 'j1', 'p1', { code: 'review.notWaiting' }));
+        expect(state.rejecting).toBeNull();
+        expect(state.error.code).toBe('review.notWaiting');
+    });
+
     it('forgetsThePageBeforeWhenLoading', () => {
-        let state = reducer(undefined, loadPageReview.fulfilled(TO_REVIEW, 'r1', 'p1'));
+        let state = opened(TO_REVIEW);
         state = reducer(state, rejectOpened());
         state = reducer(state, loadPageReview.pending('r2', 'p2'));
         expect(state.page).toBeNull();
@@ -75,12 +100,12 @@ describe('ReviewSlice', () => {
     });
 
     it('keepsTheStateAfterHandingIn', () => {
-        const state = reducer(undefined, submitPage.fulfilled({ ...EDITOR, waiting: WAITING }, 's1', 'p1'));
+        const state = reducer(opened(EDITOR), submitPage.fulfilled({ ...EDITOR, waiting: WAITING }, 's1', 'p1'));
         expect(state.page.waiting).toEqual(WAITING);
     });
 
     it('closesTheDialogAfterRejecting', () => {
-        let state = reducer(undefined, loadPageReview.fulfilled(TO_REVIEW, 'r1', 'p1'));
+        let state = opened(TO_REVIEW);
         state = reducer(state, rejectOpened());
         state = reducer(state, reasonTyped('Tippfehler'));
         expect(state.rejecting.reason).toBe('Tippfehler');
@@ -103,8 +128,10 @@ describe('ReviewSlice', () => {
     });
 
     it('showsNoBadgesWithoutTheOverview', () => {
-        let state = reducer(undefined, loadReviewOverview.fulfilled({ enabled: true, reviewer: true, waiting: ['p1'] }, 'o1'));
+        let state = reducer(undefined, loadReviewOverview.pending('o1'));
+        state = reducer(state, loadReviewOverview.fulfilled({ enabled: true, reviewer: true, waiting: ['p1'] }, 'o1'));
         expect(state.overview.waiting).toEqual(['p1']);
+        state = reducer(state, loadReviewOverview.pending('o2'));
         state = reducer(state, loadReviewOverview.rejected(null, 'o2'));
         expect(state.overview).toBeNull();
     });

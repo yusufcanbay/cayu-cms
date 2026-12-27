@@ -27,11 +27,13 @@ public class OidcLoginRepository implements RowDelete<OidcLogin> {
 
     /** The people whose way in is the login and no passkey, with the person — in one query. */
     public Uni<List<OidcLogin>> listWithoutPasskey() {
+        // any order: the names are sorted where they are shown (SignInWays)
         return this.find("from OidcLogin o join fetch o.user u where not exists (from WebAuthnCredential c where c.user = u)").list();
     }
 
     /** Everyone connected with the login — one query for the whole list of people. */
     public Uni<Set<UUID>> listUserIds() {
+        // any order: a set of ids
         return this.listAll().map(found -> found.stream().map(OidcLogin::getUserId).collect(Collectors.toSet()));
     }
 

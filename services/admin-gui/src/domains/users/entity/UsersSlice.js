@@ -98,6 +98,7 @@ const usersSlice = createSlice({
                     usersAdapter.setAll(state, users);
                 }
             })
+            // a late answer is the same: nothing on this page changes the menu
             .addCase(loadAreaMenu.fulfilled, (state, { payload: menu }) => {
                 state.menu = menu;
             })
@@ -137,6 +138,7 @@ const usersSlice = createSlice({
                 state.areas.saving = false;
                 failed(state, action);
             })
+            // a late answer is the same: nothing on this page changes the categories
             .addCase(loadDateCategories.fulfilled, (state, { payload: categories }) => {
                 state.categories = categories;
             })

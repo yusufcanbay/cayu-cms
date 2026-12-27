@@ -52,6 +52,7 @@ export function languageName(code) {
         const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
         return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
     } catch {
+        // not a language the browser knows: its code
         return code;
     }
 }

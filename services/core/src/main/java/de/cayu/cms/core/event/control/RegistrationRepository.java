@@ -45,6 +45,7 @@ public class RegistrationRepository implements RowDelete<EventRegistration> {
 
     /** The confirmed registrations of every date — one query for the whole website (places on its pages). */
     public Uni<List<EventRegistration>> listConfirmed() {
+        // any order: counted per date
         return this.find("status = ?1", RegistrationStatus.CONFIRMED).list();
     }
 

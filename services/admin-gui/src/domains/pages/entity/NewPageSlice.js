@@ -11,7 +11,7 @@ const SLUG_ERRORS = ['page.slugTaken', 'page.slugReserved'];
  * slugError: key of the text at the address, error: errorInfo.
  */
 const initialState = { draft: { type: null, title: '', slug: '', slugEdited: false, template: '', menu: 'main', areaPage: '' }, templates: [], mainMenu: [], parents: [],
-    saving: false, slugError: null, error: null };
+    saving: false, slugError: null, error: null, templatesRequest: null };
 
 const newPageSlice = createSlice({
     name: 'newPage',
@@ -41,12 +41,20 @@ const newPageSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(loadNewPageTemplates.fulfilled, (state, { payload: templates }) => {
-                state.templates = templates;
+            .addCase(loadNewPageTemplates.pending, (state, { meta }) => {
+                state.templatesRequest = meta.requestId;
             })
+            // an older list may still have the template deleted last
+            .addCase(loadNewPageTemplates.fulfilled, (state, { payload: templates, meta }) => {
+                if (meta.requestId === state.templatesRequest) {
+                    state.templates = templates;
+                }
+            })
+            // a late answer is the same: nothing in this dialog changes the menu before the page is made
             .addCase(loadNewPageMenu.fulfilled, (state, { payload: mainMenu }) => {
                 state.mainMenu = mainMenu;
             })
+            // a late answer is the same: nothing in this dialog changes the pages of the areas
             .addCase(loadNewPageParents.fulfilled, (state, { payload: pages }) => {
                 state.parents = pages;
                 state.draft.areaPage = state.draft.areaPage || (pages[0]?.id ?? '');

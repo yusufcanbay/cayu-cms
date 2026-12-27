@@ -16,6 +16,7 @@ export function loadWidths() {
             editor:  Number.isFinite(stored?.editor)  ? stored.editor  : null,
         };
     } catch {
+        // storage blocked or its content damaged: the widths of the start
         return { palette: null, editor: null };
     }
 }

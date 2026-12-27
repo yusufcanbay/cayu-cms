@@ -17,11 +17,11 @@ import { editorExtraReducers } from './EditorSliceMore.js';
  * schemas of the components, the forms, media, icons and addresses to choose from, the accessibility hints of the view,
  * the AI check, the versions (revisions, the one viewing) and the entry of this page in a menu (menuEdit). For an admin
  * also the footer of every page (FooterEdit.js), saved on its own: footerDirty — changed since its last save.
- * addressesAsked: the newest request for the addresses.
+ * addressesAsked, mediaAsked: the newest request for the addresses and for the media.
  */
 export const initialState = { pageId: null, loading: true, page: null, schemas: {}, forms: [], media: [], icons: {}, addresses: [], ai: { enabled: false },
     view: null, panel: null, selectedId: null, status: 'saved', dirty: false, savedAt: 0, message: null, error: null, hints: [], revisions: null,
-    viewing: null, menuEdit: null, insertedId: null, footer: null, footerDirty: false, addressesAsked: null };
+    viewing: null, menuEdit: null, insertedId: null, footer: null, footerDirty: false, addressesAsked: null, mediaAsked: null };
 
 /** Every change of the draft goes through here: unsaved until the next save — of the page, or of the footer when it is about it. */
 const edit = (change) => (state, action) => {
@@ -272,8 +272,14 @@ const editorSlice = createSlice({
                     state.error = refusal('editor.leftNotSaved', { title: Object.values(page.translations)[0].title });
                 }
             })
-            .addCase(loadEditorMedia.fulfilled, (state, { payload: media }) => {
-                state.media = media;
+            .addCase(loadEditorMedia.pending, (state, { meta }) => {
+                state.mediaAsked = meta.requestId;
+            })
+            // an older list may lack the file uploaded last
+            .addCase(loadEditorMedia.fulfilled, (state, { payload: media, meta }) => {
+                if (meta.requestId === state.mediaAsked) {
+                    state.media = media;
+                }
             })
             .addCase(refreshAddresses.pending, (state, { meta }) => {
                 state.addressesAsked = meta.requestId;

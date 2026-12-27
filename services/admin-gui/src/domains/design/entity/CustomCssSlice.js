@@ -75,6 +75,7 @@ const customCssSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            // a late answer is the same: the CSS is saved on another page than this is asked on
             .addCase(loadCustomCss.fulfilled, (state, { payload }) => {
                 state.saved = payload;
             })

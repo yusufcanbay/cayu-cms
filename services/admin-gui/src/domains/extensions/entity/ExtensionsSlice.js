@@ -8,6 +8,7 @@ const extensionsSlice = createSlice({
     reducers: {},
     extraReducers: (builder) => {
         builder
+            // a late answer cannot be: asked for once, when the admin opens
             .addCase(loadExtensions.fulfilled, (state, { payload }) => {
                 state.list = payload;
             })

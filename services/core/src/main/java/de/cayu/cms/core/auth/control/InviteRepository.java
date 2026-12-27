@@ -20,6 +20,7 @@ public class InviteRepository implements PanacheRepositoryBase<Invite, String> {
 
     /** The invitations not used and not expired yet, with their person — for the list of people (one query for all). */
     public Uni<List<Invite>> listOpen(final Instant now) {
+        // any order: a map by person
         return this.find("from Invite i join fetch i.user where i.usedAt is null and i.expiresAt > ?1", now).list();
     }
 

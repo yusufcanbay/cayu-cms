@@ -59,9 +59,9 @@ public class AppUserRepository implements RowDelete<AppUser> {
         return this.find("from AppUser u where ?1 member of u.roles", Role.OWNER).firstResult();
     }
 
-    /** Everybody with their roles — one query, not one per person. */
+    /** Everybody with their roles, always in the same order (two people of the same name keep their places) — one query, not one per person. */
     public Uni<List<AppUser>> listWithRoles() {
-        return this.list("select distinct u from AppUser u left join fetch u.roles");
+        return this.list("select distinct u from AppUser u left join fetch u.roles order by u.id");
     }
 
     /** The names of these people by id — who changed something (people deleted since are missing). */
@@ -69,6 +69,7 @@ public class AppUserRepository implements RowDelete<AppUser> {
         if (ids.isEmpty()) {
             return Uni.createFrom().item(Map.of());
         }
+        // any order: a map by id
         return this.list("id in ?1", ids).map(users -> users.stream().collect(Collectors.toMap(AppUser::getId, AppUser::getName)));
     }
 }

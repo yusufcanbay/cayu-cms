@@ -106,6 +106,7 @@ describe('the check before publishing', () => {
 
 describe('sending a page back', () => {
     it('saysInTheDialogWhyItDidNotWork', async () => {
+        store.dispatch(loadPageReview.pending('r', 'p1'));
         store.dispatch(loadPageReview.fulfilled({ enabled: true, reviewer: true, mayPublish: true, waiting: { by: 'Ben', at: '2026-12-01T10:00:00Z' } }, 'r', 'p1'));
         store.dispatch(rejectOpened());
         store.dispatch(reasonTyped('Bitte das Datum prüfen'));

@@ -96,6 +96,7 @@ export function updateToolbar(doc, toolbar) {
             try {
                 active = doc.queryCommandState(id);
             } catch {
+                // the browser does not know the state of this command: shown as off
                 active = false;
             }
             button.setAttribute('aria-pressed', String(active));

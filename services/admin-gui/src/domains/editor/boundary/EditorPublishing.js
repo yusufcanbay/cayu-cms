@@ -64,6 +64,7 @@ async function hintsBeforePublishing() {
         const found = await Promise.all(views.map(view => loadPageHints(page.id, view)));
         return views.map((view, index) => ({ view, hints: found[index] })).filter(group => group.hints.length > 0);
     } catch {
+        // the check is not reachable: it never blocks publishing
         return [];
     }
 }

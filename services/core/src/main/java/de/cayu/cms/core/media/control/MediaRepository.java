@@ -17,6 +17,7 @@ public class MediaRepository implements RowDelete<Media> {
 
     /** Alt texts per medium id ({@code {"de": "…"}}) — for the check that every image is described. */
     public Uni<Map<String, JsonNode>> altTexts() {
+        // any order: a map by id
         return this.listAll().map(media -> {
             final Map<String, JsonNode> result = new HashMap<>();
             media.forEach(medium -> result.put(medium.getId().toString(), medium.getAltTexts()));
