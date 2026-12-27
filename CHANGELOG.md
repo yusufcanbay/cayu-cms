@@ -5,6 +5,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 
 ## Noch nicht veröffentlicht
 
+- Baustein „Spenden“: das Spendenkonto mit Kontoinhaber, IBAN und Verwendungszweck, daneben ein QR-Code. Wer ihn mit der Bank-App
+  scannt, hat die Überweisung schon ausgefüllt und vertippt sich nicht. Den Betrag wählt jeder selbst, oder Sie geben einen vor. Am Handy
+  hilft der Knopf „IBAN kopieren“. Eine IBAN mit Tippfehler nimmt CaYu nicht an. Der Code gilt für Überweisungen in Euro (SEPA).
+  Eine eigene Website-Vorlage enthält die IBAN nicht, damit niemand aus Versehen für ein fremdes Konto sammelt.
 - Rechte der Redaktion bleiben erhalten: Wird die Seite eines Bereichs gelöscht, eine Website importiert oder eine neue Fassung
   begonnen, durfte eine Person mit Bereich danach die ganze Website ändern. Jetzt bleibt sie eingeschränkt, und kommt die Seite
   zurück, gilt ihr Bereich wieder. Ebenso bei Termin-Kategorien. **Bitte einmal nachsehen:** Bereiche, die schon vor diesem

@@ -37,6 +37,7 @@ import de.cayu.cms.core.publish.control.SiteConfig;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 
@@ -409,6 +410,41 @@ class ThemeKlarTest {
                 Map.of("type", "logos", "id", "l1", "data", Map.of("logos", List.of(Map.of("name", Map.of("de", ""), "image", mediaId))))));
 
         given().when().get(PAGES + "/" + id).then().statusCode(200).body("views.de.missing.field", contains("logos[0].name"));
+        given().when().post(PAGES + "/" + id + "/publish").then().statusCode(400);
+    }
+
+    @Test
+    void donationsShowTheAccountAsTextAndAsACodeForTheBankingApp() throws Throwable {
+        // typed with spaces and small letters; the usual German example, no real account
+        final String html = this.publishPage("klar-spenden", List.of(Map.of("type", "donation", "id", "d1", "data", Map.of(
+                "holder", "Förderverein Muster", "iban", "de02 1203 0000 0000 2020 51", "purpose", "Spende", "amount", 25))));
+
+        assertThat(html).contains(">Förderverein Muster</span></dd>").contains(">DE02 1203 0000 0000 2020 51</span></dd>")
+                .contains(">Spende</span></dd>").contains(">25,00\u00a0€</dd>");
+        assertThat(html).contains("role=\"img\" aria-label=\"QR-Code: Überweisung an Förderverein Muster\"><svg");
+        // the button is hidden until its script runs, and the script is on the website
+        assertThat(html).containsPattern("data-copy=\"DE02 1203 0000 0000 2020 51\"[^>]* hidden>IBAN kopieren</button>");
+        assertThat(html).contains("<script src=\"/assets/copy.js?v=");
+        assertThat(this.read("assets/copy.js")).contains("data-copy");
+        assertThat(html).doesNotContain("data-cayu-made");
+    }
+
+    @Test
+    void onlyPagesWithDonationsLoadTheirScriptAndAnEmptyAmountIsNotShown() throws Throwable {
+        final String without = this.publishPage("klar-ohne-spenden", List.of(Map.of("type", "divider", "id", "t1")));
+        assertThat(without).doesNotContain("copy.js");
+
+        final String open = this.publishPage("klar-spenden-offen", List.of(Map.of("type", "donation", "id", "d1", "data", Map.of(
+                "holder", "Förderverein Muster", "iban", "DE02120300000000202051"))));
+        assertThat(open).doesNotContain("Betrag</dt>").doesNotContain("Verwendungszweck</dt>").contains("<svg");
+    }
+
+    @Test
+    void donationsNeedHolderAndIbanBeforeThePageGoesOnline() throws Throwable {
+        final String id = this.createPage(Map.of("de", this.translation("klar-spenden-pflicht", "Spenden")), List.of(
+                Map.of("type", "donation", "id", "d1", "data", Map.of("purpose", "Spende"))));
+
+        given().when().get(PAGES + "/" + id).then().statusCode(200).body("views.de.missing.field", containsInAnyOrder("holder", "iban"));
         given().when().post(PAGES + "/" + id + "/publish").then().statusCode(400);
     }
 

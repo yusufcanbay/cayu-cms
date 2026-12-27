@@ -68,6 +68,20 @@ class ComponentValidationTest {
     }
 
     @Test
+    void anIbanIsCheckedAndStoredWithoutSpaces() {
+        // the usual German example, no real account
+        this.create("cv-iban", this.donation("de02 1203 0000 0000 2020 51"))
+                .then().statusCode(201).body("content.blocks[0].data.iban", is("DE02120300000000202051"));
+        // the last digit wrong
+        this.create("cv-iban-falsch", this.donation("DE02 1203 0000 0000 2020 52"))
+                .then().statusCode(400).body("code", is("block.invalidValue")).body("details.field", is("iban"));
+    }
+
+    private Map<String, Object> donation(final String iban) {
+        return Map.of("type", "donation", "id", "b1", "data", Map.of("holder", "Förderverein Muster", "iban", iban));
+    }
+
+    @Test
     void everyKindOfFieldOnlyTakesItsKindOfValue() {
         final Map<String, Map<String, Object>> wrong = new LinkedHashMap<>();
         wrong.put("data", Map.of("type", "heading", "id", "b1", "data", "nur Text"));

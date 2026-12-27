@@ -183,6 +183,37 @@ public interface SiteMessages {
     @Message
     String scanQr();
 
+    /** The bank account of a donation block: what each line is. */
+    @Message
+    String donationHolder();
+
+    @Message
+    String donationIban();
+
+    @Message
+    String donationPurpose();
+
+    @Message
+    String donationAmount();
+
+    /** Alt text of its QR code, e.g. "QR-Code: Überweisung an Förderverein Muster". */
+    @Message
+    String donationQrAlt(String holder);
+
+    /** Under the code: what to do with it. */
+    @Message
+    String donationScan();
+
+    /** The button that copies the IBAN, and what is said after it. */
+    @Message
+    String copyIban();
+
+    @Message
+    String ibanCopied();
+
+    @Message
+    String ibanNotCopied();
+
     /** Said after a link that opens a new tab (only for screen readers), e.g. "(öffnet in neuem Tab)". */
     String opensNewTab();
 

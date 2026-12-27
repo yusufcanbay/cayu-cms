@@ -102,6 +102,11 @@ public final class EditMarks {
         return this.mark("site", what);
     }
 
+    /** Something made from fields of the block (the QR code of a donation), their names with a space between: the editor takes it away once one is typed in. */
+    public RawString made(final String fields) {
+        return this.mark("made", fields);
+    }
+
     /** Stars of a rating (a choice 1–5): in the editor a click on a star sets it. */
     public RawString rating(final String name) {
         return this.mark("rating", name);

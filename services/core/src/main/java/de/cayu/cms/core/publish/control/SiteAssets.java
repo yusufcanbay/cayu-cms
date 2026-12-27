@@ -16,10 +16,12 @@ public final class SiteAssets {
     public static final String THEME_CSS = "theme.css";
     /** The own CSS of the experts (ticket #20), after the theme — only while switched on; the preview serves the stored one under the same name. */
     public static final String CUSTOM_CSS = "custom.css";
-    /** The only script of the public site, on the search page. */
+    /** The search, only on its page. */
     static final String SEARCH_SCRIPT = "search.js";
     /** Steps and conditions of forms — only on pages with such a form. */
     static final String FORMS_SCRIPT = "forms.js";
+    /** The button that copies the IBAN — only on pages with a donation block. */
+    static final String COPY_SCRIPT = "copy.js";
 
     private static final String ROOT = "site-assets/";
 

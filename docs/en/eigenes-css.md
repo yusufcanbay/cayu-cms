@@ -116,6 +116,7 @@ Blocks:
 | `cayu-events` | dates |
 | `cayu-post` | post in "Latest posts" |
 | `cayu-logos` | logos |
+| `cayu-donation` | donations |
 | `cayu-video` | video |
 | `cayu-divider__line` | divider |
 

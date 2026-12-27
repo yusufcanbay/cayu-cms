@@ -1,0 +1,15 @@
+{
+  "type": "donation",
+  "core": false,
+  "fields": {
+    "heading": { "kind": "text", "translatable": true, "maxLength": 200 },
+    "note": { "kind": "richtext", "translatable": true, "maxLength": 1000 },
+    "holder": { "kind": "text", "required": true, "maxLength": 70 },
+    "iban": { "kind": "iban", "required": true },
+    "purpose": { "kind": "text", "maxLength": 70 },
+    "amount": { "kind": "number", "min": 1, "max": 999999999 }
+  },
+  "options": {
+    "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
+  }
+}

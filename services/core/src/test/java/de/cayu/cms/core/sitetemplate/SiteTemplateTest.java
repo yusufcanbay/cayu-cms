@@ -524,7 +524,8 @@ class SiteTemplateTest {
     void savedTemplateTakesLinksPostsAndMenuDetailsAlongButNotWhatOnlyThisWebsiteHas() throws IOException {
         TestSettings.siteWithLanguages();
         this.emptied();
-        final String contact = this.page("PAGE", "kontakt", "Kontakt", List.of());
+        final String contact = this.page("PAGE", "kontakt", "Kontakt", List.of(
+                Map.of("type", "donation", "id", "s1", "data", Map.of("holder", "Förderverein Muster", "iban", "DE02120300000000202051"))));
         final String post = this.page("POST", "neue-sprechzeiten", "Neue Sprechzeiten", List.of());
         final String formId = given().contentType(ContentType.JSON).body(Map.of("name", "Kontakt", "recipientEmail", "praxis@example.org",
                         "definition", Map.of("fields", List.of(Map.of("id", "name", "type", "text", "label", Map.of("de", "Name"), "required", true,
@@ -567,6 +568,8 @@ class SiteTemplateTest {
         // the easy-language view is the website's own; the form's targets are its own addresses
         assertThat(site.getList("pages.find { it.key == 'start' }.blocks.type", String.class)).containsExactly("button", "text", "form");
         assertThat(site.getMap("pages.find { it.key == 'start' }.blocks.find { it.type == 'form' }.data")).doesNotContainKey("target");
+        // nobody who takes over the template collects donations for the account of this website
+        assertThat(site.getMap("pages.find { it.key == 'kontakt' }.blocks[0].data")).isEqualTo(Map.of("holder", "Förderverein Muster"));
         assertThat(site.getList("menus.MAIN.label", String.class)).containsExactly("Start", "Online-Termin", "Anrufen");
         assertThat(site.getInt("menus.MAIN[1].level")).isEqualTo(1);
         assertThat(site.getString("menus.MAIN[1].icon")).isEqualTo("phone");

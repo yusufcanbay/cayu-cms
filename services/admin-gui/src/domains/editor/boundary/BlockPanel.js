@@ -37,7 +37,7 @@ function panelFields(ctx, fields, prefix) {
         // depends on another field with another value: not shown
         .filter(([, field]) => appliesWith(field, siblings, fields))
         // what is typed or clicked in the page itself (texts, the stars of a rating) is not repeated here
-        .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email'].includes(field.kind)
+        .filter(([name, field]) => !['text', 'multiline', 'richtext', 'choice', 'phone', 'email', 'iban'].includes(field.kind)
             || !ctx.inlinePaths.has(prefix + name))
         .filter(([, field]) => field.kind !== FIELD_KIND.RICHTEXT);
 }

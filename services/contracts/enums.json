@@ -13,7 +13,7 @@
   "statementStatus": ["FULL", "PARTIAL", "NONE"],
   "addressOrder": ["POSTAL_CODE_FIRST", "CITY_FIRST"],
   "wordKind": ["vagueLinks", "emptyAlts"],
-  "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "time", "date", "media", "form", "target", "icon", "list", "posts", "address", "categories"],
+  "fieldKind": ["text", "multiline", "richtext", "number", "boolean", "choice", "url", "email", "phone", "iban", "time", "date", "media", "form", "target", "icon", "list", "posts", "address", "categories"],
   "mediaKind": ["image", "video", "captions", "map"],
   "importWarning": ["shortcodeRemoved", "embedRemoved", "embedRemovedFrom", "imageNotTaken", "tableAsText", "oldSiteLink", "pageNotTaken", "menuUnknown", "menuEntryTooMany", "menuEntryCategory", "menuEntryNoTarget", "menuHasEntries", "menuFailed", "socialHasEntries"]
 }

@@ -2179,6 +2179,73 @@ img.cayu-text-image__image {
     font: var(--md-sys-typescale-body-medium);
 }
 
+/* Donations: the account as text, beside it the QR code for the banking app */
+.cayu-donation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--pf-space-8);
+}
+
+.cayu-donation__note {
+    margin-block-end: var(--pf-space-6);
+}
+
+/* as wide as an IBAN needs, so the code stands near it on a large screen */
+.cayu-donation__account {
+    flex: 0 1 28rem;
+}
+
+.cayu-donation__data {
+    display: grid;
+    gap: var(--pf-space-4);
+    margin: 0;
+}
+
+.cayu-donation__data dt {
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-donation__data dd {
+    margin: 0;
+    font: var(--md-sys-typescale-title-large);
+    overflow-wrap: anywhere;
+}
+
+.cayu-donation__copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pf-space-3);
+    margin: var(--pf-space-4) 0 0;
+}
+
+.cayu-donation__copy [hidden] {
+    display: none;
+}
+
+/* a real button, not a link: without the frame of the browser */
+.cayu-donation__copy .cayu-button {
+    border: 0;
+    cursor: pointer;
+}
+
+/* large enough to scan from a screen or a printed page */
+.cayu-donation__scan {
+    flex: 0 1 14rem;
+}
+
+.cayu-donation__code svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+}
+
+.cayu-donation__hint {
+    margin: var(--pf-space-3) 0 0;
+    font: var(--md-sys-typescale-body-medium);
+}
+
 /* Call to action */
 .cayu-cta {
     padding-block: var(--pf-space-10);

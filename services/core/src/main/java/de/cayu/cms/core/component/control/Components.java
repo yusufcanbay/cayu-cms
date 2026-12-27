@@ -18,6 +18,8 @@ public final class Components {
     public static final String OPENING_HOURS = "opening-hours";
     public static final String EVENTS = "events";
     public static final String LATEST_POSTS = "latest-posts";
+    /** The bank account for donations. */
+    public static final String DONATION = "donation";
 
     // their fields
     /** The text of a text block, a heading or the hero. */

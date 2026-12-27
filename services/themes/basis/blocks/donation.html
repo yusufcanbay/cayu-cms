@@ -1,0 +1,42 @@
+{! the bank account for donations (ticket #54): its data as text, beside it the QR code banking apps read (Donation.java). The code is never the only way
+   (WCAG 1.1.1), and whoever reads the website on the phone itself cannot scan it — for them the IBAN is copied (copy.js shows the button).
+   The fields are a span in the dd: typed in, they become a textbox for screen readers, and a dl may only hold dt and dd.
+   edit.made: made from these fields, the editor takes it away once one of them is typed in. !}
+{#let heading=data.heading.or('').tr(view) note=data.note.or('').tr(view)}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{#if note || edit.active}
+    <div class="cayu-donation__note cayu-text"{edit.field('note')}>{note.raw}</div>
+{/if}
+    <div class="cayu-donation">
+      <div class="cayu-donation__account">
+        <dl class="cayu-donation__data">
+          <div><dt>{site:donationHolder}</dt><dd><span{edit.field('holder')}>{data.holder.or('')}</span></dd></div>
+          <div><dt>{site:donationIban}</dt><dd><span{edit.field('iban')}>{data.ibanShown}</span></dd></div>
+{#if data.purpose || edit.active}
+          <div><dt>{site:donationPurpose}</dt><dd><span{edit.field('purpose')}>{data.purpose.or('')}</span></dd></div>
+{/if}
+{#if data.amountShown}
+          <div><dt>{site:donationAmount}</dt><dd>{data.amountShown}</dd></div>
+{/if}
+        </dl>
+{#if data.code && !edit.active}
+        <p class="cayu-donation__copy">
+          <button class="cayu-button cayu-button--secondary" type="button" data-copy="{data.ibanShown}" data-copied="{site:ibanCopied}" data-not-copied="{site:ibanNotCopied}" hidden>{site:copyIban}</button>
+          <span role="status" data-copy-status></span>
+        </p>
+{/if}
+      </div>
+{#if data.code}
+      <div class="cayu-donation__scan"{edit.made('holder iban purpose')}>
+        <div class="cayu-donation__code" role="img" aria-label="{site:donationQrAlt(data.holder)}">{data.code.raw}</div>
+        <p class="cayu-donation__hint">{site:donationScan}</p>
+      </div>
+{/if}
+    </div>
+  </div>
+</section>
+{/let}

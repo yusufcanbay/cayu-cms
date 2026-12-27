@@ -51,7 +51,8 @@ test('adminPagesAndTheEditorPassAlfaAndIbm', async ({ page }) => {
     const setup = await createAllComponentsPage();
     try {
         await page.goto(`/admin/pages/${setup.page.id}`);
-        await expect(page.frameLocator('.cayu-editor__frame').locator('[data-cayu-block]').first()).toBeVisible();
+        // ready to type in, not only visible: the editor names fields and links once the preview is wholly loaded
+        await expect(page.frameLocator('.cayu-editor__frame').locator('main [contenteditable]').first()).toBeVisible();
         found.editor = await opinions(page);
     } finally {
         await removeAllComponentsPage(setup);

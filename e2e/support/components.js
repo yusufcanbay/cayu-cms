@@ -80,6 +80,11 @@ function samples({ image, video, captions, form }) {
                 options: { logoColor: 'gray', background: 'surface' } },
             { data: { logos: [{ name: de('Partner auf Akzentgrund'), image }] }, options: { showNames: true, background: 'accent' } },
         ],
+        'donation': [
+            { data: { heading: de('Spenden'), note: de('<p>Jeder Betrag hilft.</p>'), holder: 'Förderverein Muster e. V.', iban: 'DE02120300000000202051', purpose: 'Spende', amount: 25 },
+                options: { background: 'surface' } },
+            { data: { heading: de('Spenden auf Akzentgrund'), holder: 'Förderverein Muster e. V.', iban: 'DE02120300000000202051' }, options: { background: 'accent' } },
+        ],
         'latest-posts': [
             { data: { heading: de('Aktuelles') }, options: { count: 3, background: 'surface' } },
             { data: { heading: de('Beiträge auf Akzentgrund') }, options: { count: 3, background: 'accent' } },

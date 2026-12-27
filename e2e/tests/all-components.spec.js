@@ -1,5 +1,5 @@
 /*
- * Every component on one page (support/components.js): on the website nothing from other servers, no JavaScript,
+ * Every component on one page (support/components.js): on the website nothing from other servers, no JavaScript but the copy button of the donations,
  * no accessibility violations (desktop and phone); in the editor every block is there and accessible.
  */
 import { test, expect } from '@playwright/test';
@@ -48,7 +48,8 @@ test('everyComponentOnTheWebsiteIsAccessibleAndLoadsNothingFromOtherServers', as
 
     expect(found).toEqual({ desktop: [], phone: [] });
     expect(foreign).toEqual([]);
-    expect(scripts).toEqual([]);
+    // only the button that copies the IBAN needs one
+    expect(scripts.map(script => new URL(script).pathname)).toEqual(['/assets/copy.js']);
 });
 
 test('everyComponentInTheEditorIsAccessible', async ({ page }) => {

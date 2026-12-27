@@ -454,7 +454,8 @@ public class SiteLayout {
         final String theme = this.themes.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
                 this.themes.readAsset(SiteThemes.TOKENS_CSS), this.themes.themeCss(key),
-                this.themes.readAsset(SiteAssets.SEARCH_SCRIPT), this.themes.readAsset(SiteAssets.FORMS_SCRIPT)));
+                this.themes.readAsset(SiteAssets.SEARCH_SCRIPT), this.themes.readAsset(SiteAssets.FORMS_SCRIPT),
+                this.themes.readAsset(SiteAssets.COPY_SCRIPT)));
         final String custom = model.customCss() != null ? model.customCss() : "";
         return this.sha256(utf8(themeHash), utf8(this.designCss(model.design())), utf8(custom)).substring(0, 12);
     }

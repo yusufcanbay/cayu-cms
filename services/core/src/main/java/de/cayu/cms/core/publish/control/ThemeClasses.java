@@ -14,12 +14,12 @@ import java.lang.annotation.Target;
 public final class ThemeClasses {
 
     /** Formatted text of a block — the bold paragraph meant as a heading is looked for in it. */
-    @Templates({"blocks/text.html", "blocks/text-image.html", "blocks/hero.html", "blocks/cards.html", "blocks/team.html",
+    @Templates({"blocks/donation.html", "blocks/text.html", "blocks/text-image.html", "blocks/hero.html", "blocks/cards.html", "blocks/team.html",
             "blocks/faq.html", "blocks/events.html", "blocks/opening-hours.html", "blocks/contact-box.html",
             "blocks/call-to-action.html"})
     public static final String TEXT = "cayu-text";
     /** A button — one without a target is reported. */
-    @Templates({"blocks/button.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/form.html", "blocks/contact-box.html", "blocks/events.html",
+    @Templates({"blocks/button.html", "blocks/donation.html", "blocks/hero.html", "blocks/call-to-action.html", "blocks/form.html", "blocks/contact-box.html", "blocks/events.html",
             "blocks/events-month.html", "search.html", "registration.html", "footer/footer-button.html"})
     public static final String BUTTON = "cayu-button";
     /** The text inside a button. */

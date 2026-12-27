@@ -7,6 +7,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 
 ## Not yet released
 
+- Block "Donations": the bank account with holder, IBAN and reference, beside it a QR code. Whoever scans it with their banking app gets
+  the transfer already filled in, without typing errors. Everyone chooses the amount themselves, or you set one. On the phone the button
+  "Copy IBAN" helps. CaYu does not accept an IBAN with a typing error. The code is for transfers in euros (SEPA).
+  An own website template does not contain the IBAN, so nobody collects for the account of another by mistake.
 - Rights of the editorial team are kept: when the page of an area was deleted, a website imported or a new version started, a
   person with an area could afterwards change the whole website. Now they stay limited, and if the page comes back, their area
   counts again. The same for categories of dates. **Please check once:** areas already lost before this update cannot be

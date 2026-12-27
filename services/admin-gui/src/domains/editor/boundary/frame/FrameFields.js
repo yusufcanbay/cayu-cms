@@ -3,16 +3,18 @@ import { fieldLabel as nameOfField } from '../../entity/ComponentName.js';
 import { icon } from '../../../../shared/icons.js';
 import { pastePlain, pasteRich, shortcut } from '../../../../shared/utils/richText.js';
 import { FIELD_KIND } from '../../../../shared/contracts.js';
+import { isIban } from '../../../../shared/utils/iban.js';
 import { TOOLBAR_HIDE_DELAY } from './frameTiming.js';
 
 // the same rules as the server (ComponentValidator) — an empty field is allowed (the value is removed)
-const PATTERNS = {
-    phone: /^\+?[0-9 ()/.-]{3,30}$/,
-    email: /^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$/,
+const RULES = {
+    phone: (value) => /^\+?[0-9 ()/.-]{3,30}$/.test(value),
+    email: (value) => /^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s]{2,}$/.test(value),
+    iban: isIban,
 };
 
 function isValid(kind, value) {
-    return !PATTERNS[kind] || value === '' || PATTERNS[kind].test(value);
+    return !RULES[kind] || value === '' || RULES[kind](value);
 }
 
 /**
@@ -39,7 +41,7 @@ export const fieldParts = {
             this._prepareIcon(element, block, path);
             return;
         }
-        if (!field || !['text', 'multiline', 'richtext', 'phone', 'email'].includes(field.kind)) {
+        if (!field || !['text', 'multiline', 'richtext', 'phone', 'email', 'iban'].includes(field.kind)) {
             return;
         }
         const { view, label } = this.options;
@@ -61,7 +63,7 @@ export const fieldParts = {
             element.title = label('editor.borrowedText');
         }
 
-        const singleLine = ['text', 'phone', 'email'].includes(field.kind);
+        const singleLine = ['text', 'phone', 'email', 'iban'].includes(field.kind);
         element.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && singleLine) {
                 event.preventDefault();
@@ -82,7 +84,8 @@ export const fieldParts = {
             const value = field.kind === FIELD_KIND.RICHTEXT
                 ? element.innerHTML
                 : singleLine ? element.innerText.replace(/\n/g, ' ').trim() : element.innerText;
-            // a phone number or an e-mail address is only saved once it is one — until then the field says so
+            this._takeAwayMade(element, path);
+            // a phone number, an e-mail address or an IBAN is only saved once it is one — until then the field says so
             const valid = isValid(field.kind, value);
             element.classList.toggle('cayu-invalid', !valid);
             element.setAttribute('aria-invalid', String(!valid));
@@ -104,6 +107,14 @@ export const fieldParts = {
                     this._format(command);
                 }
             });
+        }
+    },
+
+    /** What the server made from the fields of the block (the QR code of a donation) no longer fits what is typed: said instead, until the preview is drawn anew. */
+    _takeAwayMade(element, path) {
+        const made = element.closest('[data-cayu-block]')?.querySelector('[data-cayu-made]');
+        if (made?.dataset.cayuMade.split(' ').includes(path)) {
+            made.textContent = this.options.label('editor.madeAnew');
         }
     },
 

@@ -6,7 +6,7 @@ export const COMPONENT_GROUPS = [
     { key: 'media', types: ['image', 'gallery', 'video', 'hero'] },
     { key: 'highlight', types: ['cards', 'logos', 'button', 'call-to-action'] },
     { key: 'people', types: ['team', 'quote', 'latest-posts'] },
-    { key: 'contact', types: ['contact-box', 'opening-hours', 'events', 'map', 'form'] },
+    { key: 'contact', types: ['contact-box', 'opening-hours', 'events', 'map', 'form', 'donation'] },
 ];
 
 /** The one group of the insert dialog of the footer (ticket #45): the components of components/footer/index.json. */

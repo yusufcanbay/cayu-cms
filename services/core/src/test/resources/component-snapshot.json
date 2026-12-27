@@ -137,6 +137,32 @@
         "choices" : [ "line", "space" ]
       }
     },
+    "donation" : {
+      "data.amount" : {
+        "kind" : "number"
+      },
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.holder" : {
+        "kind" : "text"
+      },
+      "data.iban" : {
+        "kind" : "iban"
+      },
+      "data.note" : {
+        "kind" : "richtext",
+        "translatable" : true
+      },
+      "data.purpose" : {
+        "kind" : "text"
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      }
+    },
     "events" : {
       "data.archive" : {
         "kind" : "boolean"

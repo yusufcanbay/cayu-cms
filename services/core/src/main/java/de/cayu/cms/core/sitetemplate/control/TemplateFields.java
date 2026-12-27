@@ -105,6 +105,8 @@ public class TemplateFields {
             case FORM -> this.reference(value, refs.forms.keySet(), refs.usedForms, TemplateJson.FORM_REF, id -> this.formKey(id, refs));
             // further targets of a form stay with the website (addresses, secrets); posts are chosen by hand by their id
             case TARGET, POSTS -> null;
+            // nobody who takes over a template may collect donations for the account of another
+            case IBAN -> null;
             case CATEGORIES -> this.categories(value, refs);
             case ADDRESS -> this.address(value, refs);
             case URL -> this.pageAddress(value, refs);

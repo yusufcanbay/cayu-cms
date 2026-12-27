@@ -52,6 +52,8 @@ const SKETCHES = {
     'opening-hours': () => svg`${[10, 22, 34, 46, 58].map((top, row) => svg`${line(10, top, 26)}${row === 4 ? line(70, top, 24) : line(70, top, 40)}`)}`,
     events: () => svg`${[8, 30, 52].map(top => svg`${soft(8, top, 20, 16)}${line(34, top + 2, 50, 3)}${line(34, top + 9, 70)}`)}`,
     'contact-box': () => svg`${soft(8, 8, 104, 56)}${[22, 36, 50].map(top => svg`${circle('strong', 22, top + 2, 4)}${line(32, top, 58)}`)}`,
+    donation: () => svg`${line(8, 14, 34, 3)}${line(8, 22, 50)}${line(8, 36, 24, 3)}${line(8, 44, 56)}${frame(76, 16, 36, 36, 3)}
+        ${strong(81, 21, 9, 9, 1)}${strong(98, 21, 9, 9, 1)}${strong(81, 38, 9, 9, 1)}${strong(99, 39, 7, 7, 1)}`,
     'call-to-action': () => svg`${strong(8, 12, 104, 48, 6)}${on(18, 22, 62, 7)}${on(18, 34, 46)}
         <rect class="cayu-sketch__soft" x="18" y="44" width="34" height="10" rx="5"/>`,
     form: () => svg`${line(10, 6, 30, 3)}${frame(10, 12, 100, 11)}${line(10, 29, 30, 3)}${frame(10, 35, 100, 11)}

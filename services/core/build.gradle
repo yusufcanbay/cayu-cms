@@ -132,6 +132,8 @@ pitest {
             'de.cayu.cms.core.setting.control.CustomCssRules',
             'de.cayu.cms.core.publish.control.AtomFeed',
             'de.cayu.cms.core.common.Urls',
+            'de.cayu.cms.core.common.Iban',
+            'de.cayu.cms.core.publish.control.Donation',
     ]
     targetTests = [
             'de.cayu.cms.core.event.control.EventRulesTest',
@@ -141,6 +143,8 @@ pitest {
             'de.cayu.cms.core.auth.control.SignInLimiterTest',
             'de.cayu.cms.core.auth.control.TotpTest',
             'de.cayu.cms.core.common.TextRulesTest',
+            'de.cayu.cms.core.common.IbanTest',
+            'de.cayu.cms.core.publish.control.DonationTest',
             'de.cayu.cms.core.health.control.*Test',
             'de.cayu.cms.core.extension.control.ExtensionsParseTest',
             'de.cayu.cms.core.content.control.PageContent*Test',

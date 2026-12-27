@@ -504,7 +504,8 @@ export default {
             remove: 'Delete row',
             done:   'Done',
         },
-        invalid: { phone: 'Not a valid phone number — saved once it is one', email: 'Not a valid e-mail address — saved once it is one' },
+        invalid: { phone: 'Not a valid phone number — saved once it is one', email: 'Not a valid e-mail address — saved once it is one', iban: 'Not a valid IBAN — saved once it is right' },
+        madeAnew: 'The QR code is made anew when the page is saved. You see it when you open the page again.',
         changeIcon: 'Change the icon',
         addIcon:    'Add an icon',
         changeLink: 'Change where the link leads',
@@ -691,7 +692,7 @@ export default {
     components: {
         heading: 'Heading', text: 'Text', image: 'Image', 'text-image': 'Text and image', cards: 'Cards',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Opening hours', events: 'Dates', 'contact-box': 'Contact box',
-        'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
+        donation: 'Donations', 'call-to-action': 'Call to action', form: 'Form', team: 'Team', faq: 'Questions and answers',
         quote: 'Quote', gallery: 'Gallery', divider: 'Divider', 'latest-posts': 'Latest posts', logos: 'Logos', video: 'Video', map: 'Map',
         'footer-text': 'Short text', 'footer-contact': 'Contact', 'footer-hours': 'Opening hours', 'footer-links': 'Links',
         'footer-social': 'Social Media', 'footer-image': 'Image', 'footer-button': 'Button',
@@ -700,7 +701,7 @@ export default {
         heading: 'Section heading', text: 'Paragraphs, lists, links', image: 'An image with caption',
         'text-image': 'Text next to an image', cards: 'Several boxes side by side', button: 'A prominent link',
         hero: 'Large opening at the top of the page', 'opening-hours': 'Weekdays with times', events: 'Date, time and place — past ones disappear by themselves',
-        'contact-box': 'Address, phone, email', 'call-to-action': 'Coloured box with a call to action', form: 'Contact or request form',
+        'contact-box': 'Address, phone, email', donation: 'Bank account for donations with a QR code for banking apps', 'call-to-action': 'Coloured box with a call to action', form: 'Contact or request form',
         team: 'People with photo and role', faq: 'Frequent questions that open on click', quote: 'Testimonial or review with stars',
         gallery: 'Several images in a grid', logos: 'Partners, sponsors or seals in a row', divider: 'Line or space between sections',
         'latest-posts': 'The most recent posts with their date', video: 'Own video with subtitles',
@@ -1037,12 +1038,14 @@ export default {
         transcript: 'Written version', address: 'Address', map: 'Map picture',
         logos: 'Logos', logoColor: 'Colour of the logos', showNames: 'Show names below the logos',
         events: 'Dates', date: 'Date', until: 'Until (last day)', place: 'Place',
+        holder: 'Account holder', iban: 'IBAN', purpose: 'Reference', amount: 'Amount in euros',
         links: 'Links', url: 'Address of the profile', platform: 'Platform', showName: 'Show the name of the website', span: 'Width',
     },
     blockFields: {
         events: { source: 'Dates', categories: 'Categories', count: 'How many', archive: 'Show past dates', month: 'Show month view', subscribe: 'Offer to subscribe', date: 'Date (for several days: first day)', from: 'Start (time on the first day)', to: 'End (time on the last day)' },
     },
     blockFieldHints: {
+        donation: { amount: 'Leave empty: everyone then chooses in their banking app how much to give.' },
         hero: {
             coverSize:  '“Full width and height” almost fills the screen – what follows is only seen after scrolling. For an important notice below, better choose “Flat”.',
             imageFocus: 'This part of the photo always stays in view – on a phone as on a large screen.',

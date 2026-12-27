@@ -21,7 +21,7 @@ public final class PreviewAssets {
      * "design-system/fonts/Roboto-Regular.woff2" ✓, "design-system/fonts/../x.woff2" ✗ ("/" not allowed in the name).
      */
     private static final Pattern DESIGN_SYSTEM_ASSET =
-            Pattern.compile("^(forms\\.js|design-system/(css/tokens\\.css|fonts/[A-Za-z0-9._-]+\\.woff2))$");
+            Pattern.compile("^((forms|copy)\\.js|design-system/(css/tokens\\.css|fonts/[A-Za-z0-9._-]+\\.woff2))$");
     private static final Map<String, String> CONTENT_TYPES = Map.of(
             "css", "text/css; charset=utf-8",
             "woff2", "font/woff2",
@@ -34,7 +34,7 @@ public final class PreviewAssets {
         return CONTENT_TYPES.get("css");
     }
 
-    /** {@code design-system/css/tokens.css}, one of its fonts or {@code forms.js}; 404 for anything else. */
+    /** {@code design-system/css/tokens.css}, one of its fonts, {@code forms.js} or {@code copy.js}; 404 for anything else. */
     public static Response asset(final String path) {
         if (!DESIGN_SYSTEM_ASSET.matcher(path).matches()) {
             throw new NotFoundException();

@@ -152,6 +152,7 @@ public class SiteRenderer {
         files.put(ASSETS + SiteAssets.THEME_CSS, this.themes.themeCss(theme));
         files.put(ASSETS + SiteAssets.SEARCH_SCRIPT, this.themes.readAsset(SiteAssets.SEARCH_SCRIPT));
         files.put(ASSETS + SiteAssets.FORMS_SCRIPT, this.themes.readAsset(SiteAssets.FORMS_SCRIPT));
+        files.put(ASSETS + SiteAssets.COPY_SCRIPT, this.themes.readAsset(SiteAssets.COPY_SCRIPT));
         final String designCss = this.layout.designCss(model.design());
         files.put(ASSETS + SiteAssets.DESIGN_CSS, this.utf8(designCss));
         if (model.customCss() != null) {
@@ -223,8 +224,6 @@ public class SiteRenderer {
         if (page.type() == PageType.POST && page.postDate() != null) {
             postDate = this.blockTemplates.dateData(page.postDate(), model.country().locale(page.htmlLang()));
         }
-        // the editor preview shows every step and field, so it needs no script
-        final boolean formScript = !mode.edit().isActive() && this.needsFormScript(model, page);
         return this.layout.layoutInstance(layout, model, page.view(), page.path(), mode)
                 .data(TemplateData.POST_DATE, postDate)
                 .data(TemplateData.HERO_FIRST, this.startsWithHero(page))
@@ -240,7 +239,7 @@ public class SiteRenderer {
                 .data(TemplateData.LANGUAGE_LINKS, page.languageLinks())
                 .data(TemplateData.EASY_HREF, page.easyHref())
                 .data(TemplateData.NORMAL_HREF, page.normalHref())
-                .data(TemplateData.SCRIPTS, formScript ? List.of(SiteAssets.FORMS_SCRIPT) : List.of())
+                .data(TemplateData.SCRIPTS, this.scriptsOf(model, page, mode))
                 .data(TemplateData.BLOCKS, blocks)
                 .render();
     }
@@ -253,6 +252,25 @@ public class SiteRenderer {
         final String easyHome = SiteViews.paths(model).home(page.view());
         final String note = SiteTexts.messages(Languages.base(page.view())).everydayLanguageNote();
         return EasyLinks.marked(html, easyHome, note);
+    }
+
+    /** The scripts the blocks of the page need — most pages none. */
+    private List<String> scriptsOf(final SiteModel model, final PageView page, final Mode mode) {
+        final List<String> scripts = new ArrayList<>();
+        if (mode.edit().isActive()) {
+            // the editor preview shows every step and field, and nothing is copied there
+            return scripts;
+        }
+        if (this.needsFormScript(model, page)) {
+            scripts.add(SiteAssets.FORMS_SCRIPT);
+        }
+        for (final JsonNode block : page.blocks()) {
+            if (Components.DONATION.equals(block.path(BlockJson.TYPE).asString())) {
+                scripts.add(SiteAssets.COPY_SCRIPT);
+                break;
+            }
+        }
+        return scripts;
     }
 
     /** A form on the page has several steps or conditions. */

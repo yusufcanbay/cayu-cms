@@ -22,6 +22,8 @@ public enum FieldKind {
     URL,
     EMAIL,
     PHONE,
+    /** A bank account ({@link de.cayu.cms.core.common.Iban}), stored without spaces. */
+    IBAN,
     /** {@code HH:MM}. */
     TIME,
     /** {@code YYYY-MM-DD}. */

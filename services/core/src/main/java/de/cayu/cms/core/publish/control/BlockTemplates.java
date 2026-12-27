@@ -49,12 +49,16 @@ public class BlockTemplates {
     SiteClock siteClock;
 
     /**
-     * The data of a block for its template; the dates of an events block in order, the past ones left out — from the calendar (ticket #32) when the
+     * The data of a block for its template; a donation block with its QR code;
+     * the dates of an events block in order, the past ones left out — from the calendar (ticket #32) when the
      * block says so, as many as it shows.
      */
     Map<String, Object> blockValues(final String type, final ObjectNode data, final SiteModel model, final String view, final Locale locale,
                                     final Mode mode) {
         final Map<String, Object> values = this.objectMapper.convertValue(data, MAP);
+        if (Components.DONATION.equals(type)) {
+            return Donation.shown(values, locale);
+        }
         if (!Components.EVENTS.equals(type)) {
             return values;
         }

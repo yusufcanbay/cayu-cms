@@ -504,7 +504,8 @@ export default {
             remove: 'Zeile löschen',
             done:   'Fertig',
         },
-        invalid: { phone: 'Keine gültige Telefonnummer — wird erst gespeichert, wenn sie stimmt', email: 'Keine gültige E-Mail-Adresse — wird erst gespeichert, wenn sie stimmt' },
+        invalid: { phone: 'Keine gültige Telefonnummer — wird erst gespeichert, wenn sie stimmt', email: 'Keine gültige E-Mail-Adresse — wird erst gespeichert, wenn sie stimmt', iban: 'Keine gültige IBAN — wird erst gespeichert, wenn sie stimmt' },
+        madeAnew: 'Der QR-Code wird beim Speichern neu gemacht. Sie sehen ihn, wenn Sie die Seite neu öffnen.',
         changeIcon: 'Symbol ändern',
         addIcon:    'Symbol hinzufügen',
         changeLink: 'Ziel des Links ändern',
@@ -691,7 +692,7 @@ export default {
     components: {
         heading: 'Überschrift', text: 'Text', image: 'Bild', 'text-image': 'Text und Bild', cards: 'Kacheln',
         button: 'Button', hero: 'Hero', 'opening-hours': 'Öffnungszeiten', events: 'Termine', 'contact-box': 'Kontakt-Box',
-        'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
+        donation: 'Spenden', 'call-to-action': 'Kontakt-Aufruf', form: 'Formular', team: 'Team', faq: 'Fragen und Antworten',
         quote: 'Zitat', gallery: 'Galerie', divider: 'Trennlinie', 'latest-posts': 'Neueste Beiträge', logos: 'Logos', video: 'Video', map: 'Landkarte',
         'footer-text': 'Kurzer Text', 'footer-contact': 'Kontakt', 'footer-hours': 'Öffnungszeiten', 'footer-links': 'Links',
         'footer-social': 'Social Media', 'footer-image': 'Bild', 'footer-button': 'Button',
@@ -700,7 +701,7 @@ export default {
         heading: 'Zwischenüberschrift', text: 'Absätze, Listen, Links', image: 'Ein Bild mit Bildunterschrift',
         'text-image': 'Text neben einem Bild', cards: 'Mehrere Kästen nebeneinander', button: 'Ein auffälliger Link',
         hero: 'Großer Einstieg oben auf der Seite', 'opening-hours': 'Wochentage mit Zeiten', events: 'Datum, Uhrzeit und Ort — Vergangenes verschwindet von selbst',
-        'contact-box': 'Adresse, Telefon, E-Mail', 'call-to-action': 'Farbiger Kasten mit Aufforderung', form: 'Kontakt- oder Anfrageformular',
+        'contact-box': 'Adresse, Telefon, E-Mail', donation: 'Spendenkonto mit QR-Code für die Bank-App', 'call-to-action': 'Farbiger Kasten mit Aufforderung', form: 'Kontakt- oder Anfrageformular',
         team: 'Personen mit Foto und Aufgabe', faq: 'Häufige Fragen zum Aufklappen', quote: 'Stimme oder Bewertung mit Sternen',
         gallery: 'Mehrere Bilder im Raster', logos: 'Partner, Förderer oder Siegel in einer Reihe', divider: 'Linie oder Abstand zwischen Abschnitten',
         'latest-posts': 'Die letzten Beiträge mit Datum', video: 'Eigenes Video mit Untertiteln',
@@ -1037,12 +1038,14 @@ export default {
         transcript: 'Textfassung', address: 'Adresse', map: 'Kartenbild',
         logos: 'Logos', logoColor: 'Farbe der Logos', showNames: 'Namen unter den Logos zeigen',
         events: 'Termine', date: 'Datum', until: 'Bis (letzter Tag)', place: 'Ort',
+        holder: 'Kontoinhaber', iban: 'IBAN', purpose: 'Verwendungszweck', amount: 'Betrag in Euro',
         links: 'Links', url: 'Adresse des Profils', platform: 'Plattform', showName: 'Namen der Website zeigen', span: 'Breite',
     },
     blockFields: {
         events: { source: 'Termine', categories: 'Kategorien', count: 'Wie viele', archive: 'Vergangene Termine zeigen', month: 'Monatsansicht zeigen', subscribe: 'Zum Abonnieren anbieten', date: 'Datum (bei mehreren Tagen: erster Tag)', from: 'Beginn (Uhrzeit am ersten Tag)', to: 'Ende (Uhrzeit am letzten Tag)' },
     },
     blockFieldHints: {
+        donation: { amount: 'Leer lassen: Dann wählt jeder in der Bank-App selbst, wie viel er gibt.' },
         hero: {
             coverSize:  '„Ganze Breite und Höhe“ füllt fast den Bildschirm – was darunter steht, sieht man erst nach dem Scrollen. Für einen wichtigen Hinweis darunter lieber „Flach“.',
             imageFocus: 'Diese Stelle des Fotos bleibt immer sichtbar – am Handy wie am großen Bildschirm.',

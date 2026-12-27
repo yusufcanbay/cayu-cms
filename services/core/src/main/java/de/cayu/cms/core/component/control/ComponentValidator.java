@@ -20,6 +20,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import de.cayu.cms.core.common.ApiErrors;
 import de.cayu.cms.core.common.ErrorDto;
+import de.cayu.cms.core.common.Iban;
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.common.TextRules;
 import de.cayu.cms.core.common.Urls;
@@ -189,6 +190,13 @@ public class ComponentValidator {
             case URL -> this.matching(blockId, path, value, TextRules.URL_LENGTH, text -> Urls.isSafe(text) || Urls.isPageLink(text) || Urls.isSiteContact(text));
             case EMAIL -> this.matching(blockId, path, value, TextRules.EMAIL_LENGTH, text -> TextRules.EMAIL_PATTERN.matcher(text).matches());
             case PHONE -> this.matching(blockId, path, value, TextRules.PHONE_LENGTH, text -> TextRules.PHONE_PATTERN.matcher(text).matches());
+            case IBAN -> {
+                final JsonNode typed = this.matching(blockId, path, value, Iban.TYPED_LENGTH, Iban::isValid);
+                if (typed == null) {
+                    yield null;
+                }
+                yield StringNode.valueOf(Iban.normalized(typed.asString()));
+            }
             case TIME -> this.matching(blockId, path, value, TIME_LENGTH, this::isTime);
             case DATE -> this.matching(blockId, path, value, DATE_LENGTH, TextRules::isDate);
             case MEDIA, FORM, TARGET, ADDRESS -> this.matching(blockId, path, value, UUID_LENGTH, TextRules::isUuid);

@@ -119,7 +119,7 @@ public class BlockFields {
             case ADDRESS -> this.resolveAddress(data, name, value.asString(), shown.model());
             // stay as they are: plain values; a form's further target only the server reads when the form is sent; posts are
             // added by postsFor
-            case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, TIME, DATE, TARGET, POSTS -> {
+            case TEXT, MULTILINE, NUMBER, BOOLEAN, CHOICE, EMAIL, PHONE, IBAN, TIME, DATE, TARGET, POSTS -> {
             }
         }
     }
