@@ -139,12 +139,11 @@ class ArchitectureTest {
     }
 
     /**
-     * A method fits on a screen: at most {@link #MAX_METHOD_LINES} lines, split where a part has a name of its own. The longer ones of today are in the list with their
-     * length: they may only become shorter.
+     * A method fits on a screen: at most {@link #MAX_METHOD_LINES} lines, split where a part has a name of its own.
      */
     @Test
     void methodsStayShort() {
-        final Map<String, Integer> tooLong = new HashMap<>();
+        final List<String> found = new ArrayList<>();
         for (final Path file : javaFiles()) {
             final List<String> lines = read(file).lines().toList();
             for (int i = 0; i < lines.size(); i++) {
@@ -153,26 +152,17 @@ class ArchitectureTest {
                     final int length = lines.subList(i, lines.size()).indexOf("    }") + 1;
                     // the name of the method, the only part in brackets
                     final int name = 1;
-                    final String method = file.getFileName() + " " + start.group(name);
                     if (length > MAX_METHOD_LINES) {
-                        tooLong.merge(method, length, Math::max);
+                        found.add(file.getFileName() + " " + start.group(name) + ": " + length + " lines");
                     }
                 }
             }
         }
-        final List<String> found = tooLong.entrySet().stream()
-                .filter(entry -> entry.getValue() > LONGER_FOR_NOW.getOrDefault(entry.getKey(), MAX_METHOD_LINES))
-                .map(entry -> entry.getKey() + ": " + entry.getValue() + " lines")
-                .sorted()
-                .toList();
-        assertThat(found).as("methods longer than " + MAX_METHOD_LINES + " lines (or longer than they were)").isEmpty();
-        assertThat(tooLong.keySet()).as("short enough now: remove from LONGER_FOR_NOW").containsAll(LONGER_FOR_NOW.keySet());
+        assertThat(found).as("methods longer than " + MAX_METHOD_LINES + " lines").isEmpty();
     }
 
     /** Most lines of a method with its head and closing bracket — about one screen; the rule of this project, not of a standard. */
     private static final int MAX_METHOD_LINES = 60;
-    /** The longer methods when the rule came, with their length. */
-    private static final Map<String, Integer> LONGER_FOR_NOW = Map.of("ImportPlan.java keptSettings", 62, "ImportPlan.java pages", 62, "SiteLayout.java layoutInstance", 61);
     /** The head of a method of a class: {@code     public Uni<Void> save(final Page page) {} ✓, {@code     private static final int MAX = count();} ✗, {@code         if (on) {} ✗. */
     private static final java.util.regex.Pattern METHOD_START = java.util.regex.Pattern.compile("^ {4}(?! )(?!return |new )[^=;(@]* ([a-z]\\w*)\\([^;]*$");
 

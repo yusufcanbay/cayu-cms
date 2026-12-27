@@ -149,8 +149,7 @@ CaYuCms/
   gestörte Datenbank ist kein „gibt es nicht“. Prüft `ArchitectureTest`
 - Listen aus einem Repository haben eine Reihenfolge (`order by`) oder einen Kommentar, warum jede recht ist
   (`// any order: a set of ids`) — sonst antwortet die Datenbank, wie sie will. Prüft `ArchitectureTest`
-- Eine Methode hat höchstens 60 Zeilen; die wenigen längeren stehen mit ihrer Länge in `LONGER_FOR_NOW` und dürfen nur
-  kürzer werden. Prüft `ArchitectureTest`
+- Eine Methode hat höchstens 60 Zeilen, geteilt wird dort, wo ein Teil einen eigenen Namen hat. Prüft `ArchitectureTest`
 - admin-gui: kein Fehler verschwindet still — ein `catch` benutzt den Fehler oder sagt in einem Kommentar, warum er egal ist
   (`silentErrors.test.js`). Ein Slice nimmt nur die neueste Antwort (`meta.requestId` vergleichen) oder sagt mit
   `// a late answer …`, warum eine späte nicht schadet (`lateAnswers.test.js`)

@@ -209,62 +209,82 @@ public class ImportPlan {
         // an address once per kind and language view, as the editor keeps it
         final Set<String> addresses = new HashSet<>();
         for (final JsonNode node : list) {
-            final UUID id = this.id(node);
-            final PageType type = this.enumOf(PageType.class, node.path(ExportJson.TYPE).asString());
-            final PageStatus status = this.enumOf(PageStatus.class, node.path(ExportJson.STATUS).asString());
-            final Map<String, TranslationDto> translations = new LinkedHashMap<>();
-            final Map<String, TranslationDto> published = new LinkedHashMap<>();
-            node.path(ExportJson.TRANSLATIONS).properties().forEach(view -> {
-                final JsonNode texts = view.getValue();
-                translations.put(view.getKey(), this.valid(new TranslationDto(texts.path(ExportJson.SLUG).asString(null), texts.path(ExportJson.TITLE).asString(null),
-                        texts.path(ExportJson.DESCRIPTION).asString(null))));
-                if (texts.hasNonNull(ExportJson.PUBLISHED_TITLE)) {
-                    published.put(view.getKey(), this.valid(new TranslationDto(null, texts.path(ExportJson.PUBLISHED_TITLE).asString(),
-                            texts.path(ExportJson.PUBLISHED_DESCRIPTION).asString(null))));
-                }
-            });
-            // the view of each translation like a saved one: a language key ("de", "en-GB", "de-x-easy"), nothing else
-            if (translations.isEmpty() || !translations.keySet().stream().allMatch(key -> key.matches(Languages.KEY_PATTERN))) {
-                throw this.bad();
-            }
-            this.pageService.checkTranslationRules(type, translations, languages, translations.keySet());
-            for (final Map.Entry<String, TranslationDto> translation : translations.entrySet()) {
-                if (translation.getValue().slug() != null && !addresses.add(type + " " + translation.getKey() + " " + translation.getValue().slug())) {
-                    throw ApiErrors.conflict("page.slugTaken");
-                }
-            }
-            final Set<String> views = this.viewsOf(languages, translations.keySet());
-            final Page page = new Page();
-            page.setId(id);
-            page.setType(type);
-            page.setStatus(status);
-            page.setContent(this.blocks("page", id, node.path(ExportJson.CONTENT), contentVersion, views));
-            if (node.hasNonNull(ExportJson.PUBLISHED_CONTENT)) {
-                page.setPublishedContent(this.blocks("published page", id, node.path(ExportJson.PUBLISHED_CONTENT), contentVersion, views));
-            } else if (status == PageStatus.PUBLISHED) {
-                // online without anything online: the website could not be built
-                throw this.bad();
-            }
-            page.setPublishedAt(this.instant(node.path(ExportJson.PUBLISHED_AT)));
-            if (type == PageType.POST) {
-                page.setPostDate(this.date(node.path(ExportJson.POST_DATE)));
-            }
-            translations.forEach((view, texts) -> {
-                final PageTranslation translation = new PageTranslation();
-                translation.setSlug(texts.slug());
-                translation.setTitle(texts.title().strip());
-                translation.setDescription(texts.description());
-                final TranslationDto online = published.get(view);
-                if (online != null) {
-                    translation.restorePublished(online.title(), online.description());
-                }
-                page.getTranslations().put(view, translation);
-            });
-            if (pages.put(id, page) != null) {
+            final Page page = this.page(node, languages, contentVersion, addresses);
+            if (pages.put(page.getId(), page) != null) {
                 throw this.bad();
             }
         }
         return pages;
+    }
+
+    /** One page with its texts and content; its addresses join those taken by the pages before it. */
+    private Page page(final JsonNode node, final SiteLanguages languages, final ContentVersion contentVersion, final Set<String> addresses) {
+        final Page page = new Page();
+        page.setId(this.id(node));
+        page.setType(this.enumOf(PageType.class, node.path(ExportJson.TYPE).asString()));
+        page.setStatus(this.enumOf(PageStatus.class, node.path(ExportJson.STATUS).asString()));
+        final PageTexts texts = this.pageTexts(node.path(ExportJson.TRANSLATIONS));
+        this.pageService.checkTranslationRules(page.getType(), texts.draft(), languages, texts.draft().keySet());
+        takeAddresses(page.getType(), texts.draft(), addresses);
+        this.readContent(page, node, contentVersion, this.viewsOf(languages, texts.draft().keySet()));
+        page.setPublishedAt(this.instant(node.path(ExportJson.PUBLISHED_AT)));
+        if (page.getType() == PageType.POST) {
+            page.setPostDate(this.date(node.path(ExportJson.POST_DATE)));
+        }
+        texts.draft().forEach((view, draft) -> page.getTranslations().put(view, translation(draft, texts.published().get(view))));
+        return page;
+    }
+
+    /** The texts of a page per language view: as in the draft, and as online (only the views that are). */
+    private record PageTexts(Map<String, TranslationDto> draft, Map<String, TranslationDto> published) {
+    }
+
+    private PageTexts pageTexts(final JsonNode translations) {
+        final PageTexts result = new PageTexts(new LinkedHashMap<>(), new LinkedHashMap<>());
+        translations.properties().forEach(view -> {
+            final JsonNode texts = view.getValue();
+            result.draft().put(view.getKey(), this.valid(new TranslationDto(texts.path(ExportJson.SLUG).asString(null), texts.path(ExportJson.TITLE).asString(null),
+                    texts.path(ExportJson.DESCRIPTION).asString(null))));
+            if (texts.hasNonNull(ExportJson.PUBLISHED_TITLE)) {
+                result.published().put(view.getKey(), this.valid(new TranslationDto(null, texts.path(ExportJson.PUBLISHED_TITLE).asString(),
+                        texts.path(ExportJson.PUBLISHED_DESCRIPTION).asString(null))));
+            }
+        });
+        // the view of each translation like a saved one: a language key ("de", "en-GB", "de-x-easy"), nothing else
+        if (result.draft().isEmpty() || !result.draft().keySet().stream().allMatch(key -> key.matches(Languages.KEY_PATTERN))) {
+            throw this.bad();
+        }
+        return result;
+    }
+
+    private static void takeAddresses(final PageType type, final Map<String, TranslationDto> translations, final Set<String> addresses) {
+        translations.forEach((view, texts) -> {
+            if (texts.slug() != null && !addresses.add(type + " " + view + " " + texts.slug())) {
+                throw ApiErrors.conflict("page.slugTaken");
+            }
+        });
+    }
+
+    private void readContent(final Page page, final JsonNode node, final ContentVersion contentVersion, final Set<String> views) {
+        page.setContent(this.blocks("page", page.getId(), node.path(ExportJson.CONTENT), contentVersion, views));
+        if (node.hasNonNull(ExportJson.PUBLISHED_CONTENT)) {
+            page.setPublishedContent(this.blocks("published page", page.getId(), node.path(ExportJson.PUBLISHED_CONTENT), contentVersion, views));
+        } else if (page.getStatus() == PageStatus.PUBLISHED) {
+            // online without anything online: the website could not be built
+            throw this.bad();
+        }
+    }
+
+    /** {@code online}: the texts of the view on the website, null when it is not there. */
+    private static PageTranslation translation(final TranslationDto draft, final TranslationDto online) {
+        final PageTranslation translation = new PageTranslation();
+        translation.setSlug(draft.slug());
+        translation.setTitle(draft.title().strip());
+        translation.setDescription(draft.description());
+        if (online != null) {
+            translation.restorePublished(online.title(), online.description());
+        }
+        return translation;
     }
 
     private List<Revision> revisions(final JsonNode list, final Map<UUID, Page> pages, final SiteLanguages languages, final ContentVersion contentVersion) {
@@ -457,27 +477,10 @@ public class ImportPlan {
     private Map<String, JsonNode> keptSettings(final JsonNode settings, final Set<UUID> pages, final Set<UUID> forms, final SiteLanguages languages,
                                                final ContentVersion contentVersion, final int formatVersion) {
         final Map<String, JsonNode> kept = new LinkedHashMap<>();
-        for (final String key : List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE)) {
-            final JsonNode value = settings.path(key);
-            // left out, or null in a file written by hand: none chosen
-            if (value.isMissingNode() || value.isNull()) {
-                continue;
-            }
-            final HomePageDto page = this.read(value, HomePageDto.class);
-            if (page.pageId() != null && pages.contains(page.pageId())) {
-                kept.put(key, value);
-            }
-        }
+        this.keepChosenPages(kept, settings, pages);
         final JsonNode launch = settings.path(SiteLaunch.KEY);
         if (!launch.isMissingNode()) {
-            final ObjectNode reminder = this.objectMapper.createObjectNode();
-            final ArrayNode legal = reminder.putArray(LEGAL);
-            for (final JsonNode id : launch.path(LEGAL)) {
-                if (pages.contains(TextRules.uuidOrNull(id.asString()))) {
-                    legal.add(id.asString());
-                }
-            }
-            kept.put(SiteLaunch.KEY, reminder);
+            kept.put(SiteLaunch.KEY, this.legalReminder(launch, pages));
         }
         final JsonNode template = settings.path(CurrentTemplate.KEY);
         if (!template.isMissingNode()) {
@@ -503,18 +506,49 @@ public class ImportPlan {
                 kept.put(key, this.footer(footer, pages, languages));
             }
         }
-        // own CSS for experts (ticket #20): checked like one saved in the admin — a file from CaYu always passes, a hand-made one may not
+        this.keepCustomCss(kept, settings, formatVersion);
+        // after all blocks: older ones bring theirs along
+        if (!contentVersion.addresses().list().isEmpty()) {
+            kept.put(AddressService.KEY, AddressBook.stored(contentVersion.addresses().list()));
+        }
+        return kept;
+    }
+
+    /** The home page and the page in sign language, each only if the page is in the file. */
+    private void keepChosenPages(final Map<String, JsonNode> kept, final JsonNode settings, final Set<UUID> pages) {
+        for (final String key : List.of(SiteSettingsService.HOME_PAGE, SiteSettingsService.SIGN_LANGUAGE)) {
+            final JsonNode value = settings.path(key);
+            // left out, or null in a file written by hand: none chosen
+            if (value.isMissingNode() || value.isNull()) {
+                continue;
+            }
+            final HomePageDto page = this.read(value, HomePageDto.class);
+            if (page.pageId() != null && pages.contains(page.pageId())) {
+                kept.put(key, value);
+            }
+        }
+    }
+
+    /** The legal pages still to be checked after a template was taken — those in the file. */
+    private ObjectNode legalReminder(final JsonNode launch, final Set<UUID> pages) {
+        final ObjectNode reminder = this.objectMapper.createObjectNode();
+        final ArrayNode legal = reminder.putArray(LEGAL);
+        for (final JsonNode id : launch.path(LEGAL)) {
+            if (pages.contains(TextRules.uuidOrNull(id.asString()))) {
+                legal.add(id.asString());
+            }
+        }
+        return reminder;
+    }
+
+    /** Own CSS for experts (ticket #20): checked like one saved in the admin — a file from CaYu always passes, a hand-made one may not. */
+    private void keepCustomCss(final Map<String, JsonNode> kept, final JsonNode settings, final int formatVersion) {
         if (settings.hasNonNull(CustomCss.KEY)) {
             kept.put(CustomCss.KEY, this.customCss(settings.get(CustomCss.KEY)));
         } else if (formatVersion > ExportService.WITHOUT_CUSTOM_CSS) {
             // the website of the export had none: the own CSS of this one would change how the imported one looks — kept empty and off
             kept.put(CustomCss.KEY, this.customCssRules.stored(new CustomCssDto("", false)));
         }
-        // after all blocks: older ones bring theirs along
-        if (!contentVersion.addresses().list().isEmpty()) {
-            kept.put(AddressService.KEY, AddressBook.stored(contentVersion.addresses().list()));
-        }
-        return kept;
     }
 
     /** The own CSS of the export, checked as when saved (CustomCssRules.problem) — breaking a rule refuses the file. */

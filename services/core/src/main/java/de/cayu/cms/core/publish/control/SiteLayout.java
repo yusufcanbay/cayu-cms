@@ -124,8 +124,15 @@ public class SiteLayout {
                 .data(TemplateData.FOOTER_EDIT, footerEdit(mode))
                 .data(TemplateData.COUNTRY, model.country())
                 .data(TemplateData.CONTACT_BAR, this.contactBar(model, view))
-                .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view))
-                // what a page sets; the callers only override what they have (a later data() wins)
+                .data(TemplateData.SIGN_HREF, this.signLanguageHref(model, view));
+        withoutPage(instance);
+        instance.setLocale(Locale.forLanguageTag(language));
+        return instance;
+    }
+
+    /** What a page sets, all still empty; the callers only override what they have (a later data() wins). */
+    private static void withoutPage(final TemplateInstance instance) {
+        instance
                 .data(TemplateData.NOTICE, null)
                 .data(TemplateData.POST_DATE, null)
                 .data(TemplateData.HERO_FIRST, false)
@@ -142,9 +149,8 @@ public class SiteLayout {
                 .data(TemplateData.EASY_HREF, null)
                 .data(TemplateData.NORMAL_HREF, null)
                 .data(TemplateData.BLOCKS, List.of());
-        instance.setLocale(Locale.forLanguageTag(language));
-        return instance;
     }
+
     /** The page in German Sign Language, once it is online (in any view — it is the same video for every language). */
     private String signLanguageHref(final SiteModel model, final String view) {
         if (model.signLanguagePageId() == null) {
