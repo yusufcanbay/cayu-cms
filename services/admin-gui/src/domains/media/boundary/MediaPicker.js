@@ -9,6 +9,10 @@ import { dropZone, fileDrop, uploadErrorText } from './UploadButton.js';
 import { openDialog } from '../../../shared/components/Dialog.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
+import { icon } from '../../../shared/icons.js';
+
+// the x icon in the dialog header reads at 20 px like the other header icons of the admin
+const CLOSE_ICON_SIZE = 20;
 
 /**
  * Choose a medium of one kind (image, video, captions — see MEDIA_KINDS) from the library, or upload a new one right
@@ -58,6 +62,8 @@ export function pickMedia({ language, kind = 'image' }) {
                     @dragenter="${drop.enter}" @dragover="${drop.over}" @dragleave="${drop.leave}" @drop="${drop.drop}">
                     <div class="pf-dialog__header">
                         <h2 class="pf-dialog__title" id="cayu-picker-title">${get(`media.pick.${kind}`)}</h2>
+                        <button type="button" class="pf-icon-btn" aria-label="${get('common.close')}" title="${get('common.close')}"
+                            @click="${() => close(null)}">${icon('x', CLOSE_ICON_SIZE)}</button>
                     </div>
                     ${dropZone({ id: 'cayu-picker-upload', accept, active: dragging, hint: get(`media.drop.hints.${kind}`), onFiles: upload })}
                     <div aria-live="polite">${busy ? html`<div class="pf-banner pf-banner--info">${get('media.uploading')}</div>` : ''}</div>
