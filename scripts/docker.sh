@@ -604,6 +604,8 @@ edge_add_site() {
         # HSTS here: the Caddy of the installation only sees HTTP. One year, as docker/Caddyfile sends it when alone
         echo '	header Strict-Transport-Security "max-age=31536000; includeSubDomains"'
         echo '	header -Server'
+        # reverse_proxy adds a "Via: 1.1 Caddy" header that names the proxy in front (ZAP "Proxy Disclosure") — drop it like the Server header
+        echo '	header -Via'
         echo "	reverse_proxy $INSTANCE:80"
         echo "}"
     } > "$EDGE_DIR/sites/$INSTANCE.caddy"
