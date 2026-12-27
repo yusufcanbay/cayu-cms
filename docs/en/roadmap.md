@@ -182,7 +182,7 @@ As of: 2026-10-24, last checked off 2026-12-23
 - [ ] Second place for the images — #53
 - [x] README, installation guide, public repo (Codeberg, public since 2026-11-25), `CONTRIBUTING.md` with DCO,
       `SECURITY.md`, `CHANGELOG.md`, issue templates; open tasks have been tickets on Codeberg since 2026-11-28
-- [x] Publish v0.1 — #18 (2026-12-18; 0.3.0 since 12-23)
+- [x] Publish v0.1 — #18 (2026-12-18; latest 0.4.0 on 12-27)
 
 ## Later
 

@@ -3,7 +3,7 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Noch nicht veröffentlicht
+## 0.4.0 — 27.12.2026
 
 - Baustein „Spenden“: das Spendenkonto mit Kontoinhaber, IBAN und Verwendungszweck, daneben ein QR-Code. Wer ihn mit der Bank-App
   scannt, hat die Überweisung schon ausgefüllt und vertippt sich nicht. Den Betrag wählt jeder selbst, oder Sie geben einen vor. Am Handy

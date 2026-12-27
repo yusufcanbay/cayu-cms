@@ -5,7 +5,7 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
-## Not yet released
+## 0.4.0 — 2026-12-27
 
 - Block "Donations": the bank account with holder, IBAN and reference, beside it a QR code. Whoever scans it with their banking app gets
   the transfer already filled in, without typing errors. Everyone chooses the amount themselves, or you set one. On the phone the button

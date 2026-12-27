@@ -180,7 +180,7 @@ Stand: 2026-10-24, zuletzt abgehakt 2026-12-23
 - [ ] Zweiter Ablageort für die Images — #53
 - [x] README, Installationsanleitung, öffentliches Repo (Codeberg, öffentlich seit 25.11.2026), `CONTRIBUTING.md` mit DCO,
       `SECURITY.md`, `CHANGELOG.md`, Ticket-Vorlagen; offene Aufgaben stehen seit 28.11.2026 als Tickets auf Codeberg
-- [x] v0.1 veröffentlichen — #18 (18.12.2026; seit 23.12. läuft 0.3.0)
+- [x] v0.1 veröffentlichen — #18 (18.12.2026; zuletzt 0.4.0 am 27.12.)
 
 ## Später
 
