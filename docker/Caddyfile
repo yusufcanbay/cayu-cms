@@ -31,6 +31,12 @@
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# Cross-origin isolation (ZAP "Cross-Origin-*-Policy Header Missing"): a window may not share a process with another origin
+		# (COOP), a resource may not be loaded into another origin (CORP), and only own or explicitly allowed resources may be
+		# embedded (COEP). The whole site serves only its own resources (CSP 'self'), so require-corp blocks nothing that is used here
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
 		-Server
 	}
 }
@@ -61,6 +67,13 @@
 		not path /assets/* /media/* /admin /admin/* /api/* /q/*
 	}
 	header @pages Cache-Control "no-cache"
+
+	# TRACE and TRACK fingerprint the proxy in front (ZAP "Proxy Disclosure") and are never needed here — refuse them everywhere,
+	# before any reverse_proxy or file_server can answer (handle blocks are mutually exclusive, in source order, so this one wins first)
+	@traceMethods method TRACE TRACK
+	handle @traceMethods {
+		respond 405
+	}
 
 	# Admin only from the allowed networks (default: this machine, LAN, VPN) — on top of the passkey login.
 	# scripts/docker.sh admin-access on|off switches CAYU_ADMIN_FROM.
