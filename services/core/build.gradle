@@ -76,10 +76,11 @@ quarkusDev {
 }
 
 // At least 96 % of the lines covered by the tests: checked after a full test run (not when only some tests run via
-// --tests), from the report quarkus-jacoco writes at the end of the tests. Below it, the build fails.
+// --tests), from the report of jacocoTestReport. Below it, the build fails.
 def minimumLineCoverage = 0.96
 tasks.register('checkCoverage') {
     description = 'Fails below the minimum line coverage of the tests.'
+    dependsOn 'jacocoTestReport'
     def report = layout.buildDirectory.file('jacoco-report/jacoco.xml')
     onlyIf { tasks.named('test').get().filter.commandLineIncludePatterns.isEmpty() }
     doLast {
@@ -102,8 +103,6 @@ tasks.register('checkCoverage') {
     }
 }
 tasks.named('test') {
-    // the report belongs to the test run: a result from the build cache brings its own report along
-    outputs.dir(layout.buildDirectory.dir('jacoco-report'))
     finalizedBy 'checkCoverage'
     // Gradle's default of 512 MB ran out once the Keycloak profile (OidcFlowTest) added another Quarkus start: every test profile is a
     // new application in the same test JVM, and the classes of the earlier ones are only freed late

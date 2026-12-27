@@ -29,16 +29,26 @@ java {
 test {
     systemProperty "java.util.logging.manager", "org.jboss.logmanager.LogManager"
     jvmArgs "--add-opens", "java.base/java.lang=ALL-UNNAMED", "--enable-native-access=ALL-UNNAMED"
-    // Coverage: quarkus-jacoco instruments @QuarkusTest, the Gradle agent the plain unit tests —
-    // both write into the same file, quarkus-jacoco renders build/jacoco-report/
+    // Coverage: quarkus-jacoco measures @QuarkusTest (jacoco-quarkus.exec), the Gradle agent the plain unit tests (jacoco-plain.exec) — each its own file.
+    // Both write while the test JVM ends. The report of quarkus-jacoco is made in that moment, too, and sometimes read a file not yet complete
+    // (EOFException, no report): it is off (%test.quarkus.jacoco.report in application.properties), jacocoTestReport makes the report once the JVM is gone.
     jacoco {
         excludeClassLoaders = ["*QuarkusClassLoader"]
-        destinationFile = layout.buildDirectory.file("jacoco-quarkus.exec").get().asFile
+        destinationFile = layout.buildDirectory.file("jacoco-plain.exec").get().asFile
     }
+    // part of the result: from the build cache it brings the measured data along (the file of the agent is an output already)
+    outputs.file(layout.buildDirectory.file("jacoco-quarkus.exec")).optional()
 }
 
-// Report comes from quarkus-jacoco
-jacocoTestReport.enabled = false
+// build/jacoco-report/: index.html to read, jacoco.xml for the lower limit (services/core/build.gradle)
+jacocoTestReport {
+    executionData.from(layout.buildDirectory.file("jacoco-quarkus.exec"))
+    reports {
+        html.outputLocation = layout.buildDirectory.dir("jacoco-report")
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file("jacoco-report/jacoco.xml")
+    }
+}
 
 compileJava {
     options.encoding = 'UTF-8'
