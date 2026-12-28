@@ -42,7 +42,7 @@ right away. `main` (demo, development, every installation from before): every ne
 (`0.1.0` → `0.1.2`, never `0.2.0`), with the whole safe process below. If a version does not work (not built, not
 ready, not signed: ends with 3), it goes to `docker/update-failed` and is not tried again at night — `scripts/docker.sh update` by
 hand still works. If it was not even tried (no network, files changed by hand), it comes again the next night. Log:
-`backups/update.log`.
+`backups/update.log`. If Codeberg does not answer at night, the run tries four times, 10 minutes apart (2026-12-28).
 
 **One command at a time (2026-12-25):** `up`, `update`, `backup`, `restore`, `db-password`, `reset` and `fresh` exclude each other
 (`flock` on `docker/command.lock`; the lock ends with the command, also when it breaks off). By hand there is a message, the
@@ -51,10 +51,11 @@ commands of the night wait for each other up to an hour, a wish from the admin s
 
 **Notice in the admin (2026-12-21, part 4 of #25):** After each update, each night and each `up`, `docker.sh`
 (`publish_update_status`, channel `release` only) writes plain text files to `/srv/state/update/`: the running version, the
-newest newer version, its CHANGELOG part (de + en), failed versions. core reads them (`UpdateState`) and shows under
+newest newer version, its CHANGELOG part (de + en), failed versions and when the list of versions was last fetched
+(`docker/update-checked`; older than 27 hours: the admin no longer says "newest version"). core reads them (`UpdateState`) and shows under
 Settings → "Version" what runs and what is new. An admin starts new features with "Update now" (passkey confirmation): core
 only writes `/srv/state/update-wanted` and runs nothing itself; `docker.sh update-requested` looks every 5 minutes (crontab,
-`update-requests on|off`, turned on by `install.sh`), checks the version once more and starts the safe update. `UpdateNotice`
+`update-requests on|off`, turned on by `install.sh`), checks the version once more and starts the safe update (Codeberg does not answer: the wish stays). `UpdateNotice`
 mails to the address for warnings, once each: a version with new features and a failed update (noted in
 `/srv/state/update-mailed`). A fix that worked gets no mail.
 

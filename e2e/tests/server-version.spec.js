@@ -8,7 +8,10 @@ import { violations } from '../support/axe.js';
 
 const UPDATE = '**/api/admin/update';
 const CHANGES_DE = '## 0.2.0 — 22.12.2026\n\n- Neu: Kalender als Monat\n- Fehlerkorrekturen kommen nachts\n';
-const OFFER = { known: true, running: 'v0.1.1', available: 'v0.2.0', newFeatures: true, changesDe: CHANGES_DE, changesEn: '', failed: null, requested: null };
+const OFFER = { known: true, running: 'v0.1.1', available: 'v0.2.0', newFeatures: true, changesDe: CHANGES_DE, changesEn: '', failed: null, requested: null,
+    checkedAt: '2026-12-22T03:15:00Z' };
+/** Longer than a night and its reserve (CHECK_VALID_HOURS in versionCheck.js). */
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
 function answer(route, body) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -46,6 +49,21 @@ test('aFixComesTonightAndAFailedUpdateIsSaid', async ({ page }) => {
     await expect(section.getByRole('alert')).toContainText('Das Update auf v0.1.2 hat nicht geklappt.');
     await expect(section.getByText('Fehlerkorrektur v0.1.3 ist da und wird heute Nacht automatisch eingespielt.')).toBeVisible();
     await expect(section.getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
+    expect(await violations(page)).toEqual([]);
+});
+
+test('theNewestVersionIsOnlySaidWhenTheServerLookedLately', async ({ page }) => {
+    let checkedAt = new Date().toISOString();
+    await page.route(UPDATE, route => answer(route, { ...OFFER, available: null, newFeatures: false, changesDe: null, checkedAt }));
+    await page.goto('/admin/settings');
+    const section = page.getByRole('region', { name: 'Version' });
+    await expect(section.getByText('Das ist die neueste Version.')).toBeVisible();
+    await expect(section.getByText('Zuletzt nachgesehen:', { exact: false })).toBeVisible();
+
+    checkedAt = new Date(Date.now() - TWO_DAYS_MS).toISOString();
+    await page.reload();
+    await expect(section.getByText('Ob es seitdem eine neuere gibt, ist nicht bekannt.', { exact: false })).toBeVisible();
+    await expect(section.getByText('Das ist die neueste Version.')).toHaveCount(0);
     expect(await violations(page)).toEqual([]);
 });
 

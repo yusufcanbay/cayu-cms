@@ -296,6 +296,12 @@ current_version() {
 # Automatic updates at night (scripts/docker.sh auto-update): only fixes of the version running here — v0.1.0 → v0.1.2, never v0.2.0 (new
 # features need a person, project_md/update-strategie.md §4). A version whose update failed is written to this file and not tried again.
 UPDATE_FAILED=docker/update-failed
+# when the list of released versions was last fetched (UTC, e.g. 2026-12-28T03:15:07Z) — the admin shows it, so "newest version" is not said
+# from an old list
+UPDATE_CHECKED=docker/update-checked
+# At night Codeberg may be away for a moment (504 …): the nightly run tries the fetch this often, with this pause in seconds — half an hour in all
+FETCH_TRIES=4
+FETCH_PAUSE=600
 # how update ends when the new version itself did not work (not built, not ready, not signed) — any other end: not even tried (no network …)
 DID_NOT_WORK=3
 # 4:15 every night: after the nightly backup at 3:30 (install.sh), when hardly anyone edits
@@ -303,6 +309,26 @@ AUTO_UPDATE_TIME="15 4 * * *"
 # the crontab line of this folder (other websites of the server keep theirs)
 auto_update_line() {
     echo "$AUTO_UPDATE_TIME cd '$PWD' && scripts/docker.sh auto-update >> backups/update.log 2>&1"
+}
+
+# fetches the released versions and notes when; 1 = origin did not answer (git says why)
+fetch_versions() {
+    # --force: a tag moved on the server (should not happen) is taken as it is there
+    git fetch --quiet --tags --force origin || return 1
+    date -u +%Y-%m-%dT%H:%M:%SZ > "$UPDATE_CHECKED"
+}
+
+# the same for the nightly run, which nobody watches: tries again after a pause
+fetch_versions_patiently() {
+    local try
+    for ((try = 1; try <= FETCH_TRIES; try++)); do
+        if fetch_versions; then return 0; fi
+        if [ "$try" -lt "$FETCH_TRIES" ]; then
+            echo "Neue Versionen nicht zu holen (Versuch $try von $FETCH_TRIES) — noch einmal in $((FETCH_PAUSE / 60)) Minuten." >&2
+            sleep "$FETCH_PAUSE"
+        fi
+    done
+    return 1
 }
 
 # update_not_done VERSION RESULT — after an automatic update that failed: a version that did not work is not tried again by itself (a person looks
@@ -332,8 +358,9 @@ patch_release() {
 }
 
 # What core shows the admin (Settings → Version, UpdateState in core): plain files in /srv/state/update/ — the version running here, the newest
-# released one newer than it with what is new (CHANGELOG, German and English) and the versions whose update failed. Plain text, no JSON: the
-# server needs no tool for it. Written after each update and each night; only in channel release (main has no versions to offer).
+# released one newer than it with what is new (CHANGELOG, German and English), the versions whose update failed and when the versions were last
+# fetched. Plain text, no JSON: the server needs no tool for it. Written after each update and each night; only in channel
+# release (main has no versions to offer).
 UPDATE_STATE=/srv/state/update
 # A person in the admin asked for an update (UpdateAdminResource writes the version there); update-requested takes it up
 UPDATE_WANTED=/srv/state/update-wanted
@@ -368,6 +395,7 @@ publish_update_status() {
         changes_between "$newest" "$newest" "$base" docs/en/CHANGELOG.md > "$dir/changes.en.md"
     fi
     cp "$UPDATE_FAILED" "$dir/failed" 2> /dev/null || : > "$dir/failed"
+    cp "$UPDATE_CHECKED" "$dir/checked" 2> /dev/null || : > "$dir/checked"
     chmod 644 "$dir"/*
     # through a one-off container, as lock_admin: also when core does not run
     tar -C "$dir" -c . | "${COMPOSE[@]}" run --rm --no-deps -T --entrypoint sh core -c "mkdir -p $UPDATE_STATE && tar -x -C $UPDATE_STATE" \
@@ -692,8 +720,7 @@ case "${1:-up}" in
                     target=$(git rev-parse '@{u}')
                     ;;
                 release)
-                    # --force: a tag moved on the server (should not happen) is taken as it is there
-                    git fetch --quiet --tags --force origin
+                    fetch_versions
                     # auto-update names the version (a fix only), else the newest
                     release=${CAYU_UPDATE_TO:-$(newest_release)}
                     if [ -z "$release" ]; then
@@ -860,7 +887,10 @@ case "${1:-up}" in
             echo "Kanal $(channel): automatische Updates nur im Kanal release — nichts zu tun."
             exit 0
         fi
-        git fetch --quiet --tags --force origin
+        if ! fetch_versions_patiently; then
+            echo "Neue Versionen nicht zu holen, Grund siehe oben — nichts geändert, in der nächsten Nacht wieder." >&2
+            exit 1
+        fi
         fix=$(patch_release)
         if [ -z "$fix" ]; then
             echo "Keine neue Fehlerkorrektur für $(current_version)."
@@ -892,14 +922,18 @@ case "${1:-up}" in
         [ -n "$wanted" ] || exit 0
         # another command runs (the nightly backup): the wish stays, the next look in 5 minutes takes it
         alone || exit 0
-        "${COMPOSE[@]}" exec -T core rm -f "$UPDATE_WANTED" > /dev/null 2>&1 || true
         echo "== $(date '+%Y-%m-%d %H:%M') Update aus der Verwaltung: $wanted"
+        # before the wish is taken away: without an answer it stays, the next look in 5 minutes tries again
+        if ! fetch_versions; then
+            echo "Neue Versionen nicht zu holen, Grund siehe oben — der Wunsch bleibt, in 5 Minuten wieder." >&2
+            exit 1
+        fi
+        "${COMPOSE[@]}" exec -T core rm -f "$UPDATE_WANTED" > /dev/null 2>&1 || true
         # a version as release.sh names it (✓ v0.2.0 ✗ v0.2, ✗ main, ✗ anything else)
         if ! [[ "$wanted" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$(channel)" != release ]; then
             echo "Keine freigegebene Version oder nicht im Kanal release — nichts getan." >&2
             exit 1
         fi
-        git fetch --quiet --tags --force origin
         if ! git rev-parse --verify --quiet "$wanted^{commit}" > /dev/null || ! git merge-base --is-ancestor HEAD "$wanted^{commit}" \
             || [ "$(git rev-parse "$wanted^{commit}")" = "$(git rev-parse HEAD)" ]; then
             echo "$wanted ist keine neuere Version als $(current_version) — nichts getan." >&2

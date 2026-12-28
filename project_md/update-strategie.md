@@ -41,6 +41,7 @@ Fehlerkorrekturen der laufenden Version (`0.1.0` → `0.1.2`, nie `0.2.0`), mit 
 Version nicht (nicht gebaut, nicht bereit, nicht signiert: Ende mit 3), kommt sie nach `docker/update-failed` und wird nachts
 nicht noch einmal versucht — von Hand geht `scripts/docker.sh update` weiter. Wurde sie gar nicht erst versucht (kein Netz, von
 Hand geänderte Dateien), kommt sie in der nächsten Nacht wieder. Protokoll: `backups/update.log`.
+Antwortet Codeberg nachts nicht, versucht es der Lauf viermal im Abstand von 10 Minuten (28.12.2026).
 
 **Immer nur ein Vorgang (25.12.2026):** `up`, `update`, `backup`, `restore`, `db-password`, `reset` und `fresh` schließen sich
 gegenseitig aus (`flock` auf `docker/command.lock`; die Sperre endet mit dem Vorgang, auch wenn er abbricht). Von Hand kommt ein
@@ -49,11 +50,12 @@ Nachsehen liegen. Prüfung ohne Docker: `scripts/docker-sh-test.sh`.
 
 **Hinweis in der Verwaltung (21.12.2026, Teil 4 von #25):** Nach jedem Update, jeder Nacht und jedem `up` schreibt
 `docker.sh` (`publish_update_status`, nur Kanal `release`) einfache Textdateien nach `/srv/state/update/`: laufende
-Version, neueste neuere Version, ihr CHANGELOG-Abschnitt (de + en), fehlgeschlagene Versionen. core liest sie
+Version, neueste neuere Version, ihr CHANGELOG-Abschnitt (de + en), fehlgeschlagene Versionen und wann die Liste der Versionen
+zuletzt geholt wurde (`docker/update-checked`; älter als 27 Stunden: die Verwaltung sagt nicht mehr „neueste Version“). core liest sie
 (`UpdateState`) und zeigt unter Einstellungen → „Version“, was läuft und was neu ist. Neue Funktionen startet eine
 Admin-Person mit „Jetzt aktualisieren“ (Passkey-Bestätigung): core legt nur `/srv/state/update-wanted` ab, führt selbst
 nichts aus; `docker.sh update-requested` schaut alle 5 Minuten nach (crontab, `update-requests on|off`, `install.sh`
-schaltet es ein), prüft die Version noch einmal und startet das sichere Update. `UpdateNotice` mailt an die Adresse für
+schaltet es ein), prüft die Version noch einmal und startet das sichere Update (Codeberg antwortet nicht: der Wunsch bleibt liegen). `UpdateNotice` mailt an die Adresse für
 Warnungen, je einmal: eine Version mit neuen Funktionen und ein fehlgeschlagenes Update (gemerkt in
 `/srv/state/update-mailed`). Eine geglückte Fehlerkorrektur bekommt keine Mail.
 

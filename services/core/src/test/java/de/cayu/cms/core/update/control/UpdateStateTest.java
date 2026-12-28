@@ -3,6 +3,7 @@ package de.cayu.cms.core.update.control;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,27 @@ class UpdateStateTest {
         assertThat(read.running()).isEqualTo("v0.1.1");
         assertThat(read.available()).isNull();
         assertThat(read.failed()).isNull();
+    }
+
+    @Test
+    void whenTheVersionsWereLastFetchedIsReadWithAndWithoutAnOffer() throws IOException {
+        this.write(UpdateState.RUNNING, "v0.1.1");
+        this.write(UpdateState.CHECKED, "2026-12-28T03:15:07Z\n");
+        final Instant fetched = Instant.parse("2026-12-28T03:15:07Z");
+        assertThat(this.updateState.read().checkedAt()).isEqualTo(fetched);
+        this.write(UpdateState.AVAILABLE, "v0.1.2");
+        assertThat(this.updateState.read().checkedAt()).isEqualTo(fetched);
+    }
+
+    @Test
+    void withoutATimeTheRestIsStillShown() throws IOException {
+        this.write(UpdateState.RUNNING, "v0.1.1");
+        // the server fetched nothing yet: an empty file
+        this.write(UpdateState.CHECKED, "");
+        assertThat(this.updateState.read().checkedAt()).isNull();
+        this.write(UpdateState.CHECKED, "yesterday");
+        assertThat(this.updateState.read().checkedAt()).isNull();
+        assertThat(this.updateState.read().running()).isEqualTo("v0.1.1");
     }
 
     @Test

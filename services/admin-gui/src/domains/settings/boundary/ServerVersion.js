@@ -3,17 +3,19 @@ import BaseElement from '../../../BaseElement.js';
 import { get } from '../../../App.js';
 import { icon } from '../../../shared/icons.js';
 import { errorBanner } from '../../../shared/components/PageParts.js';
+import { formatDateTime } from '../../../shared/utils/dates.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../../shared/components/Accordion/CayuAccordion.js';
 import store from '../../../store/Store.js';
 import { checkVersion, requestUpdate } from '../control/VersionRequests.js';
 import { changeSections, changesFor } from '../entity/changeLog.js';
+import { checkOutdated } from '../entity/versionCheck.js';
 
 /**
  * <cayu-server-version>: which version of CaYu runs and what is new (scripts/docker.sh writes it each night and after each update, core reads
  * it: UpdateState). Fixes come at night by themselves; a version with new features waits for a person — "Jetzt aktualisieren" asks the server,
- * which starts the safe update within a few minutes (backup, way back). A failed update says so. Nothing written by the server (channel main,
- * a developer's computer): the card stays away. The state lives in the store (entity/VersionSlice.js).
+ * which starts the safe update within a few minutes (backup, way back). A failed update says so, and so does a server that could not look for new
+ * versions lately. Nothing written by the server (channel main, a developer's computer): the card stays away. The state lives in the store (entity/VersionSlice.js).
  */
 class ServerVersion extends BaseElement {
     extractState(state) {
@@ -39,9 +41,19 @@ class ServerVersion extends BaseElement {
             </cayu-accordion>`;
     }
 
+    _noOffer(version) {
+        const time = version.checkedAt ? formatDateTime(version.checkedAt) : '';
+        if (checkOutdated(version.checkedAt, Date.now())) {
+            return html`<p class="pf-banner pf-banner--info" role="status">${get('settings.version.checkOutdated', { time })}</p>`;
+        }
+        return html`
+            <p class="pf-banner pf-banner--success" role="status">${get('settings.version.current')}</p>
+            ${time ? html`<p class="pf-hint">${get('settings.version.checkedAt', { time })}</p>` : ''}`;
+    }
+
     _offer(version, asking) {
         if (!version.available) {
-            return html`<p class="pf-banner pf-banner--success" role="status">${get('settings.version.current')}</p>`;
+            return this._noOffer(version);
         }
         if (version.requested === version.available) {
             return html`

@@ -31,6 +31,7 @@ backups/
 docker/secrets/
 # versions whose automatic update failed (scripts/docker.sh auto-update)
 docker/update-failed
+docker/update-checked
 # one command at a time (scripts/docker.sh, alone)
 docker/command.lock
 

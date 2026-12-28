@@ -1228,6 +1228,8 @@ export default {
             title: 'Version',
             running: 'Hier läuft CaYu {{version}}.',
             current: 'Das ist die neueste Version.',
+            checkedAt: 'Zuletzt nachgesehen: {{time}}',
+            checkOutdated: 'Zuletzt hat der Server am {{time}} nach neuen Versionen gesehen. Ob es seitdem eine neuere gibt, ist nicht bekannt. Bleibt das so, sagen Sie bitte der Person Bescheid, die den Server betreut.',
             available: 'Version {{version}} mit neuen Funktionen ist da.',
             howItGoes: 'Neue Funktionen kommen erst, wenn Sie es hier bestätigen. Der Server sichert vorher alles, spielt die neue Version ein und geht von selbst zurück, wenn sie nicht läuft. Das beginnt innerhalb von 5 Minuten und dauert einige Minuten; so lange geht Ansehen, Ändern erst danach.',
             loadFailed: 'Ob es eine neue Version gibt, lässt sich gerade nicht feststellen. Bitte laden Sie die Seite später neu.',

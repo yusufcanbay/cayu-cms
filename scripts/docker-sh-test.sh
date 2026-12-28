@@ -44,7 +44,13 @@ cat > "$work/bin/crontab" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1" = -l ]; then cat "$STUB_DIR/crontab"; else cat > "$STUB_DIR/crontab.new" && mv "$STUB_DIR/crontab.new" "$STUB_DIR/crontab"; fi
 STUB
-chmod +x "$work/bin/docker" "$work/bin/crontab"
+# waits for nothing; after pause number $STUB_HEAL origin answers again
+cat > "$work/bin/sleep" <<'STUB'
+#!/usr/bin/env bash
+echo "$1" >> "$STUB_DIR/pauses"
+if [ "$(wc -l < "$STUB_DIR/pauses" | tr -d ' ')" = "${STUB_HEAL:-}" ]; then git remote set-url origin "$STUB_DIR/origin"; fi
+STUB
+chmod +x "$work/bin/docker" "$work/bin/crontab" "$work/bin/sleep"
 export STUB_DIR="$work" PATH="$work/bin:$PATH"
 
 # --- an installation at v1.0.0, whose origin has the fix v1.0.1, signed with a key of its own ---
@@ -84,7 +90,9 @@ run() {
 fresh_installation() {
     git checkout -q --force --detach v1.0.0
     git rev-parse HEAD > "$work/running"
-    rm -rf docker/update-failed backups "$work/wanted"
+    git remote set-url origin "$work/origin"
+    rm -rf docker/update-failed docker/update-checked backups "$work/wanted"
+    : > "$work/pauses"
     : > "$work/docker.log"
 }
 
@@ -120,6 +128,31 @@ run auto-update
 check "klappt" "$result" 0
 check "die Fehlerkorrektur ist da" "$(git describe --tags)" v1.0.1
 check "die Sicherung davor auch" "$(ls backups/cayu-*.tar.gz | wc -l | tr -d ' ')" 1
+
+echo "Versionen nicht zu holen …"
+# as when Codeberg does not answer
+origin_away() { git remote set-url origin "$work/nowhere"; }
+pauses() { wc -l < "$work/pauses" | tr -d ' '; }
+fresh_installation
+origin_away
+STUB_HEAL=3 run auto-update
+check "antwortet erst beim vierten Versuch: Update klappt" "$result $(git describe --tags) $(pauses)" "0 v1.0.1 3"
+check "… und der Zeitpunkt steht da" "$(grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' docker/update-checked)" 1
+fresh_installation
+echo 2026-12-27T03:15:00Z > docker/update-checked
+origin_away
+run auto-update
+check "antwortet nie: nach vier Versuchen Schluss" "$result $(git describe --tags) $(pauses)" "1 v1.0.0 3"
+check "… gilt nicht als fehlgeschlagen" "$(cat docker/update-failed 2> /dev/null)" ""
+check "… und der Zeitpunkt bleibt der alte" "$(cat docker/update-checked)" 2026-12-27T03:15:00Z
+fresh_installation
+echo v1.0.1 > "$work/wanted"
+origin_away
+run update-requested
+check "Wunsch aus der Verwaltung: bleibt liegen" "$result $(cat "$work/wanted" 2> /dev/null)" "1 v1.0.1"
+git remote set-url origin "$work/origin"
+run update-requested
+check "… und wird beim nächsten Nachsehen erfüllt" "$result $(git describe --tags) $(cat "$work/wanted" 2> /dev/null)" "0 v1.0.1 "
 
 echo "Images nicht zu holen …"
 fresh_installation

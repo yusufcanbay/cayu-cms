@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,7 +20,8 @@ import de.cayu.cms.core.update.boundary.UpdateDto;
 
 /**
  * What the server tells about versions (scripts/docker.sh publish_update_status, after each update and each night): plain files in
- * {@value #FOLDER}/ of the state folder — {@value #RUNNING}, {@value #AVAILABLE}, {@value #CHANGES_DE}, {@value #CHANGES_EN}, {@value #FAILED}.
+ * {@value #FOLDER}/ of the state folder — {@value #RUNNING}, {@value #AVAILABLE}, {@value #CHANGES_DE}, {@value #CHANGES_EN}, {@value #FAILED},
+ * {@value #CHECKED}.
  * The other way, a person asks for an update with {@value #WANTED} (the version in it); scripts/docker.sh update-requested looks for it every
  * 5 minutes, checks it once more and removes it. core itself runs nothing on the server.
  */
@@ -31,6 +34,8 @@ public class UpdateState {
     static final String CHANGES_DE = "changes.de.md";
     static final String CHANGES_EN = "changes.en.md";
     static final String FAILED = "failed";
+    /** When the server last fetched the list of versions, e.g. "2026-12-28T03:15:07Z". */
+    static final String CHECKED = "checked";
     static final String WANTED = "update-wanted";
 
     @Inject
@@ -50,11 +55,12 @@ public class UpdateState {
         final List<String> failed = failedText == null ? List.of() : failedText.lines().toList();
         final Release failedNewer = newestFailed(failed, now);
         final String requested = this.text(this.stateConfig.dir().resolve(WANTED));
+        final Instant checkedAt = this.checkedAt(folder);
         if (available == null) {
-            return new UpdateDto(true, running, null, false, null, null, string(failedNewer), requested);
+            return new UpdateDto(true, running, null, false, null, null, string(failedNewer), requested, checkedAt);
         }
         return new UpdateDto(true, running, available.toString(), newFeatures(now, available), this.text(folder.resolve(CHANGES_DE)),
-                this.text(folder.resolve(CHANGES_EN)), string(failedNewer), requested);
+                this.text(folder.resolve(CHANGES_EN)), string(failedNewer), requested, checkedAt);
     }
 
     /**
@@ -101,6 +107,20 @@ public class UpdateState {
             return null;
         }
         return release.toString();
+    }
+
+    /** Null when the server noted no time (not fetched since the version that notes it) or something that is none. */
+    private Instant checkedAt(final Path folder) {
+        final String text = this.text(folder.resolve(CHECKED));
+        if (text == null) {
+            return null;
+        }
+        try {
+            return Instant.parse(text);
+        } catch (final DateTimeParseException _) {
+            Log.warnf("update state %s is not a time", CHECKED);
+            return null;
+        }
     }
 
     /** The text of a file, stripped; null when it is missing or empty. */

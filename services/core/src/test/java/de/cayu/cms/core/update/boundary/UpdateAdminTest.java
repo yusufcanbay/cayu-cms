@@ -30,7 +30,7 @@ class UpdateAdminTest {
     @AfterEach
     void back() throws IOException {
         Files.deleteIfExists(WANTED);
-        for (final String name : new String[] {"running", "available"}) {
+        for (final String name : new String[] {"running", "available", "checked"}) {
             Files.deleteIfExists(FOLDER.resolve(name));
         }
     }
@@ -46,7 +46,9 @@ class UpdateAdminTest {
         Files.createDirectories(FOLDER);
         Files.writeString(FOLDER.resolve("running"), "v0.1.1");
         Files.writeString(FOLDER.resolve("available"), "v0.2.0");
-        given().when().get(UPDATE).then().statusCode(200).body("running", is("v0.1.1")).body("available", is("v0.2.0")).body("newFeatures", is(true));
+        Files.writeString(FOLDER.resolve("checked"), "2026-12-28T03:15:07Z");
+        given().when().get(UPDATE).then().statusCode(200).body("running", is("v0.1.1")).body("available", is("v0.2.0")).body("newFeatures", is(true))
+                .body("checkedAt", is("2026-12-28T03:15:07Z"));
         this.ask("v0.3.0").statusCode(409);
         this.ask("v0.2.0").statusCode(200).body("requested", is("v0.2.0"));
         assertThat(WANTED).hasContent("v0.2.0");

@@ -5,6 +5,16 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## 0.4.1 — 2026-12-28
+
+- Security: the part that cleans formatted texts of harmful code is up to date (CVE-2025-66021). Also stricter rules for the
+  browser, and the server refuses two kinds of requests a website never needs.
+- Updates: if Codeberg does not answer at night, the server tries three more times instead of waiting for the next night. A click on
+  "Update now" is no longer lost then.
+- Settings, "Version": it now says when the server last looked for new versions. If that is too long ago, it no longer says
+  "This is the newest version".
+- Choosing a picture: the dialog has a button to close it at the top.
+
 ## 0.4.0 — 2026-12-27
 
 - Block "Donations": the bank account with holder, IBAN and reference, beside it a QR code. Whoever scans it with their banking app gets

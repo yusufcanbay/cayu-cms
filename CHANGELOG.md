@@ -3,6 +3,16 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## 0.4.1 — 28.12.2026
+
+- Sicherheit: Der Baustein, der formatierte Texte von schädlichem Code säubert, ist auf dem neuesten Stand (CVE-2025-66021). Dazu
+  strengere Vorgaben für den Browser, und der Server lehnt zwei Arten von Anfragen ab, die eine Website nie braucht.
+- Updates: Antwortet Codeberg nachts nicht, versucht es der Server noch dreimal, statt bis zur nächsten Nacht zu warten. Ein Klick auf
+  „Jetzt aktualisieren“ geht dabei nicht mehr verloren.
+- Einstellungen, „Version“: Dort steht jetzt, wann der Server zuletzt nach neuen Versionen gesehen hat. Ist das zu lange her, heißt es
+  nicht mehr „Das ist die neueste Version“.
+- Bild auswählen: Der Dialog hat oben einen Knopf zum Schließen.
+
 ## 0.4.0 — 27.12.2026
 
 - Baustein „Spenden“: das Spendenkonto mit Kontoinhaber, IBAN und Verwendungszweck, daneben ein QR-Code. Wer ihn mit der Bank-App
