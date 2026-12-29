@@ -137,6 +137,16 @@ public final class EditMarks {
         return this.mark("event-add", "");
     }
 
+    /** A note of the pinboard (ticket #55): in the editor a click opens it in the dialog of notes. */
+    public RawString pinboardNote(final String noteId) {
+        return this.mark("pinboard-note", noteId);
+    }
+
+    /** The place for "put up a note" below a pinboard block: the new note goes onto the pinboard, not into the page. */
+    public RawString pinboardNoteAdd() {
+        return this.mark("pinboard-note-add", "");
+    }
+
     /** The place below a form shown in the page: in the editor a button opens that form in the form builder. */
     public RawString formEdit(final String formId) {
         return this.mark("form-edit", formId);

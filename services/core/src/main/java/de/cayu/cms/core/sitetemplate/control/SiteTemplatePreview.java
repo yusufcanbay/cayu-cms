@@ -68,6 +68,9 @@ public class SiteTemplatePreview {
     TemplateCalendar templateCalendar;
 
     @Inject
+    TemplatePinboard templatePinboard;
+
+    @Inject
     SiteTemplates siteTemplates;
 
     @Inject
@@ -192,6 +195,7 @@ public class SiteTemplatePreview {
                 .setCountry(country)
                 .setAddresses(book)
                 .setEvents(events)
+                .setPinboard(this.templatePinboard.preview(template, language, ids))
                 .setRegistration(RegistrationSettings.DEFAULTS)
                 .setFooter(this.footer(template, design, footerMenu, pages, ids))
                 .setFooterColumns(this.footerColumns(template))

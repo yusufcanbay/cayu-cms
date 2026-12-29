@@ -60,6 +60,11 @@ public record FieldSchema(
         searchable = Boolean.TRUE.equals(searchable);
     }
 
+    /** A field of this kind and nothing more — for values that are no fields of a component but are resolved like them. */
+    public static FieldSchema of(final FieldKind kind) {
+        return new FieldSchema(kind, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
     /** The field and value another field depends on: {@code {"field": "mode", "is": "category"}}. */
     public record When(String field, JsonNode is) {
     }

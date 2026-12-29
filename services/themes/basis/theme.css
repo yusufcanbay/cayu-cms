@@ -2100,6 +2100,45 @@ img.cayu-text-image__image {
     margin: var(--pf-space-4) 0 0;
 }
 
+/* The pinboard (ticket #55): short notes side by side, as many as fit — it grows with what hangs there */
+.cayu-pinboard {
+    display: grid;
+    gap: var(--pf-space-4);
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* line breaks as typed: a note is plain text */
+.cayu-pinboard__text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* at the bottom of every note, however long its text is */
+.cayu-pinboard__until {
+    margin: auto 0 0;
+    font: var(--md-sys-typescale-label-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.cayu-pinboard__note > .cayu-card__link {
+    margin-top: 0;
+}
+
+/* A note not released yet (editor preview only): dashed frame + label */
+.cayu-pinboard__note--draft {
+    border: var(--pf-border-dashed-wide);
+}
+
+.cayu-pinboard__draft {
+    margin: 0;
+    font: var(--md-sys-typescale-label-medium);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
 /* Contact box */
 .cayu-contact {
     display: grid;

@@ -85,6 +85,11 @@ function samples({ image, video, captions, form }) {
                 options: { background: 'surface' } },
             { data: { heading: de('Spenden auf Akzentgrund'), holder: 'Förderverein Muster e. V.', iban: 'DE02120300000000202051' }, options: { background: 'accent' } },
         ],
+        // the notes themselves come from the pinboard (pinboard.spec); without any it says so
+        'pinboard': [
+            { data: { heading: de('Schwarzes Brett'), shown: 'all' }, options: { background: 'surface' } },
+            { data: { heading: de('Schwarzes Brett auf Akzentgrund'), shown: 'all' }, options: { background: 'accent' } },
+        ],
         'latest-posts': [
             { data: { heading: de('Aktuelles') }, options: { count: 3, background: 'surface' } },
             { data: { heading: de('Beiträge auf Akzentgrund') }, options: { count: 3, background: 'accent' } },

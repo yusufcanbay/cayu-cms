@@ -51,11 +51,13 @@ kümmert sich CaYu.
 ## Bearbeiten, wo man es sieht
 
 - **Direkt in der Seite:** Man klickt auf einen Text und schreibt. Keine versteckten Felder, keine Formulare.
-- **22 Bausteine:** Text, Überschrift, Bild, Text mit Bild, großer Einstieg, Karten, Knopf, Öffnungszeiten,
+- **23 Bausteine:** Text, Überschrift, Bild, Text mit Bild, großer Einstieg, Karten, Knopf, Öffnungszeiten,
   Termine, Kontakt, Spenden (Konto mit QR-Code für die Bank-App), Aufruf, Formular, Team, Häufige Fragen, Zitat, Galerie, Logos (Partner, Förderer, Siegel), Video, Karte (Anfahrt), neueste Beiträge,
-  Trennlinie.
+  Pinnwand, Trennlinie.
 - **Termine:** nach Zeit sortiert; Vergangenes verschwindet nachts von selbst von der Website. Termine über mehrere
   Tage werden eindeutig angezeigt.
+- **Aushänge:** kurze Zettel für die Pinnwand, zum Beispiel „Pullover gefunden“ oder „Helfer gesucht“, mit Foto und Link, wenn man möchte.
+  Nach ihrem letzten Tag verschwinden sie von selbst und lassen sich mit einem Klick wieder aufhängen.
 - **Fotos einfach hochladen:** direkt vom Handy oder von der Kamera, bis 50 MB. CaYu macht sie automatisch fit für
   das Web – richtig herum gedreht, verkleinert, in mehreren Größen und im sparsamen Format WebP. Jedes Gerät lädt nur
   die Größe, die es braucht; die Website bleibt auch im Mobilfunknetz schnell.

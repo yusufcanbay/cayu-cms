@@ -3,6 +3,15 @@
 Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-Historie, offene Aufgaben in den
 [Tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## Noch nicht veröffentlicht
+
+- Neuer Bereich „Aushänge“ und Baustein „Pinnwand“: kurze Zettel wie „Pullover gefunden“ oder „Helfer gesucht“, mit Titel, Text und
+  „Sichtbar bis“, dazu ein Foto und ein Link, wenn Sie möchten. Vorgeschlagen sind vier Wochen, Sie können jeden Tag wählen. Nach dem
+  letzten Tag verschwindet der Zettel von selbst von der Website. In der Verwaltung bleibt er stehen und lässt sich wieder aufhängen.
+  Die Pinnwand zeigt alle Zettel auf einer eigenen Seite oder die neuesten drei, zum Beispiel auf der Startseite.
+  Ändern und einzeln löschen geht auch direkt in der Seite. Aufhängen können nur Ihre eigenen Leute, das Vier-Augen-Prinzip gilt
+  auch hier.
+
 ## 0.4.1 — 28.12.2026
 
 - Sicherheit: Der Baustein, der formatierte Texte von schädlichem Code säubert, ist auf dem neuesten Stand (CVE-2025-66021). Dazu

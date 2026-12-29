@@ -47,6 +47,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 /**
@@ -108,6 +109,9 @@ class SiteTemplateTest {
     private static final int DEADLINE_DAYS_BEFORE = 7;
     private static final String EVENTS = "/api/admin/events/";
     private static final String CATEGORIES = "/api/admin/event-categories/";
+    private static final String NOTES = "/api/admin/pinboard-notes/";
+    /** Size of the picture of a note (pixels) — small, the content does not matter. */
+    private static final int NOTE_IMAGE_SIZE = 20;
 
     @Test
     void everyTemplateMakesAWebsiteWhoseStartPageIsOnlineAtOnce() throws IOException {
@@ -666,6 +670,63 @@ class SiteTemplateTest {
         given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
         this.emptied();
         this.calendarEmptied();
+    }
+
+    @Test
+    void savedTemplateTakesTheNotesAlongAsDraftsOntoAnEmptyPinboard() throws IOException {
+        TestSettings.siteWithLanguages();
+        this.emptied();
+        this.pinboardEmptied();
+        final LocalDate today = this.siteClock.today();
+        this.page("PAGE", "kontakt", "Kontakt", List.of(Map.of("type", "pinboard", "id", "p1", "data", Map.of("shown", "all"))));
+        final String contact = given().when().get("/api/admin/pages").then().extract().path("[0].id");
+        final String image = given().multiPart("file", "pullover.png", TestImages.png(TestImages.redBlue(NOTE_IMAGE_SIZE, NOTE_IMAGE_SIZE))).when().post("/api/admin/media")
+                .then().statusCode(201).extract().path("id");
+        given().contentType(ContentType.JSON).body(Map.of("visibleUntil", today.plusDays(COMING_IN_DAYS).toString(), "status", "PUBLISHED", "imageId", image,
+                        "texts", Map.of("de", Map.of("title", "Pullover gefunden", "text", "Blau."), "en", Map.of("title", "Jumper found", "text", "Blue."))))
+                .when().post(NOTES).then().statusCode(201);
+        given().contentType(ContentType.JSON).body(Map.of("visibleUntil", today.toString(), "status", "PUBLISHED", "link", "page:" + contact,
+                        "texts", Map.of("de", Map.of("title", "Helfer gesucht", "text", "Für das Fest."))))
+                .when().post(NOTES).then().statusCode(201);
+
+        final String key = given().contentType(ContentType.JSON).body(Map.of("name", "Schule mit Pinnwand"))
+                .when().post("/api/admin/site-templates").then().statusCode(200).extract().path("key");
+        final JsonPath site = new JsonPath(Files.readString(this.mediaConfig.dir().toAbsolutePath().resolve("site-templates/" + key + "/site.json")));
+        // the newest first; the last day counted from today, today itself too
+        assertThat(site.getString("pinboard[0].until")).isEqualTo("$date:+0");
+        assertThat(site.getString("pinboard[1].until")).isEqualTo("$date:+" + COMING_IN_DAYS);
+        // a page by its address, as the links of blocks: its id is of this website only
+        assertThat(site.getString("pinboard[0].link")).isEqualTo("/kontakt/");
+        final String pinboard = new String(given().when().get("/api/admin/site-templates/" + key + "/preview?path=/").then().statusCode(200)
+                .extract().asByteArray(), StandardCharsets.UTF_8);
+        assertThat(pinboard).containsSubsequence("Helfer gesucht", "Pullover gefunden");
+
+        // somebody else gets them as drafts in the same order, with the picture and the link to the page; going online puts them online
+        this.emptied();
+        this.pinboardEmptied();
+        final Map<String, String> basics = Map.of("name", "Schule am Hang", "street", "Am Hang 9", "postalCode", "54321",
+                "city", "Anderswo", "phone", "040 987654", "email", "schule@example.org");
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        given().when().get(NOTES).then().statusCode(200).body("status", is(List.of("DRAFT", "DRAFT")))
+                .body("texts.de.title", is(List.of("Helfer gesucht", "Pullover gefunden"))).body("[1].texts.en.text", is("Blue."))
+                .body("[0].visibleUntil", is(today.toString())).body("[0].link", is("/kontakt/")).body("[0].imageId", nullValue())
+                .body("[1].imageId", notNullValue());
+        given().when().post("/api/admin/site-templates/launch").then().statusCode(200);
+        given().when().get(NOTES).then().body("status", is(List.of("PUBLISHED", "PUBLISHED")));
+
+        // a pinboard with notes keeps them among themselves
+        this.emptied();
+        given().contentType(ContentType.JSON).body(basics).when().post("/api/admin/site-templates/" + key + "/apply").then().statusCode(200);
+        given().when().get(NOTES).then().body("size()", is(2));
+
+        given().when().delete("/api/admin/site-templates/" + key).then().statusCode(204);
+        this.emptied();
+        this.pinboardEmptied();
+    }
+
+    private void pinboardEmptied() {
+        final List<String> notes = given().when().get(NOTES).then().extract().path("id");
+        notes.forEach(id -> given().when().delete(NOTES + id).then().statusCode(204));
     }
 
     /** No date and no category left. */

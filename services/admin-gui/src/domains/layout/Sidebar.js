@@ -19,7 +19,7 @@ class Sidebar extends BaseElement {
 
     /** The pages in the store: how many are not (completely) online is the red number at "Seiten". */
     extractState(state) {
-        return { notOnline: notOnlineCount(state.pages.list), extensions: state.extensions.list };
+        return { notOnline: notOnlineCount(state.pages.list), extensions: state.extensions.list, limited: !state.session.area.whole };
     }
 
     connectedCallback() {
@@ -77,6 +77,8 @@ class Sidebar extends BaseElement {
             { href: '/media', icon: 'photo',     label: get('nav.media') },
             { href: '/events', icon: 'calendar', label: get('nav.events') },
             { href: '/registrations', icon: 'clipboard-list', label: get('nav.registrations') },
+            // the pinboard belongs to the whole website: the server refuses it to people limited to areas
+            ...(this.state.limited ? [] : [{ href: '/pinboard', icon: 'pin', label: get('nav.pinboard') }]),
             { href: '/accessibility', icon: 'accessible', label: get('nav.accessibility') },
             ...(isAdmin() ? [
                 { href: '/menu',     icon: 'list',     label: get('nav.menus') },

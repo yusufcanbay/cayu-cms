@@ -20,6 +20,7 @@ export const MENU = named(ENUMS.menu);
 export const PAGE_TYPE = named(ENUMS.pageType);
 export const PAGE_STATUS = named(ENUMS.pageStatus);
 export const EVENT_STATUS = named(ENUMS.eventStatus);
+export const PINBOARD_NOTE_STATUS = named(ENUMS.pinboardNoteStatus);
 export const REGISTRATION_STATUS = named(ENUMS.registrationStatus);
 export const REPEAT_EVERY = named(ENUMS.repeatEvery);
 export const ROLE = named(ENUMS.role);

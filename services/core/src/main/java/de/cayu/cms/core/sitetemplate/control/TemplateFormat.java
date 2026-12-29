@@ -25,7 +25,7 @@ public final class TemplateFormat {
 
     public static final String FORMAT = "cayu-site-template";
     /** The edition of the file format (not how many versions are kept): a template file says which one it is written in. */
-    public static final int VERSION = 14;
+    public static final int VERSION = 15;
     /** How version 4 marked an entry below the main entry before it. */
     private static final String OLD_SUB = "sub";
 
@@ -34,7 +34,7 @@ public final class TemplateFormat {
             TemplateFormat::withDaysFromToday, TemplateFormat::withContentVersion, TemplateFormat::withMenuLevels, TemplateFormat::withAddresses,
             TemplateFormat::withConsentField, TemplateFormat::withLanguagesAndVideos, TemplateFormat::withCalendar,
             TemplateFormat::withRegistration, TemplateFormat::withSocial, TemplateFormat::withFooter,
-            TemplateFormat::withWaitlist, TemplateFormat::withCalendarLanguages);
+            TemplateFormat::withWaitlist, TemplateFormat::withCalendarLanguages, TemplateFormat::withPinboard);
 
     private TemplateFormat() {
     }
@@ -251,6 +251,14 @@ public final class TemplateFormat {
      * read as the main language, nothing to change; an older CaYu refuses the new ones instead of dropping the other languages.
      */
     private static ObjectNode withCalendarLanguages(final ObjectNode template) {
+        return template;
+    }
+
+    /**
+     * 14 → 15: a template may bring notes of the pinboard ({@code "pinboard"}; ticket #55) and the block that shows them. Older templates have none —
+     * nothing to change; an older CaYu refuses the new ones instead of dropping the notes.
+     */
+    private static ObjectNode withPinboard(final ObjectNode template) {
         return template;
     }
 

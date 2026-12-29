@@ -508,6 +508,20 @@
         "translatable" : true
       }
     },
+    "pinboard" : {
+      "data.heading" : {
+        "kind" : "text",
+        "translatable" : true
+      },
+      "data.shown" : {
+        "kind" : "choice",
+        "choices" : [ "all", "latest" ]
+      },
+      "options.background" : {
+        "kind" : "choice",
+        "choices" : [ "surface", "accent" ]
+      }
+    },
     "quote" : {
       "data.author" : {
         "kind" : "text",

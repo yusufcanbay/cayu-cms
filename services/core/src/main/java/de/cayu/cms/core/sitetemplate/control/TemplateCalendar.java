@@ -176,7 +176,7 @@ public class TemplateCalendar {
     }
 
     /** {@code $date:+21} — the day counted from today, as TemplateContent reads it back. */
-    private static String relative(final LocalDate day, final LocalDate today) {
+    static String relative(final LocalDate day, final LocalDate today) {
         final long days = ChronoUnit.DAYS.between(today, day);
         if (days < 0) {
             return DAYS_FROM_TODAY + days;

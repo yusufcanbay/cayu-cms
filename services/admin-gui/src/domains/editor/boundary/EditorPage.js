@@ -11,6 +11,7 @@ import { errorInfo } from '../../../shared/services/Action.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import '../../events/boundary/EventDialog.js';
+import '../../pinboard/boundary/PinboardNoteDialog.js';
 import { loadPreview, loadRevisionPreview } from '../../pages/control/PageControl.js';
 import { PAGE_STATUS } from '../../../shared/contracts.js';
 import { loadHints, openEditor, refreshAddresses, saveSiteName } from '../control/EditorRequests.js';
@@ -59,7 +60,8 @@ class EditorPage extends BaseElement {
     }
 
     extractState(state) {
-        return { ...state.editor, site: state.site.site, review: state.review.page, eventDialog: state.events.dialog };
+        return { ...state.editor, site: state.site.site, review: state.review.page, eventDialog: state.events.dialog,
+            noteDialog: state.pinboard.dialog };
     }
 
     /** Vaadin Router lifecycle: the page id from /admin/pages/:id */
@@ -355,7 +357,7 @@ class EditorPage extends BaseElement {
     }
 
     view() {
-        const { loading, page, site, view, panel, message, error, viewing, eventDialog } = this.state;
+        const { loading, page, site, view, panel, message, error, viewing, eventDialog, noteDialog } = this.state;
         if (loading) {
             return spinner();
         }
@@ -381,6 +383,7 @@ class EditorPage extends BaseElement {
                 </div>
             </div>
             ${eventDialog ? html`<cayu-event-dialog></cayu-event-dialog>` : ''}
+            ${noteDialog ? html`<cayu-pinboard-note-dialog></cayu-pinboard-note-dialog>` : ''}
         `;
     }
 }

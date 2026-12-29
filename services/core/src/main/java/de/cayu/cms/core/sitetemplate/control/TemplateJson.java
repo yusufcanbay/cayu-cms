@@ -118,6 +118,15 @@ public final class TemplateJson {
     public static final String WAITLIST = "waitlist";
     public static final String LAST_DAY = "lastDay";
 
+    /**
+     * The notes of the pinboard (from version 15), the newest first: the last day on the website ({@link #UNTIL}, {@code "$date:+28"}), {@link #TITLE} and
+     * text per language, the photo ({@code $media:m1}) and the link where a note has one.
+     */
+    public static final String PINBOARD = "pinboard";
+    public static final String TEXT = "text";
+    public static final String IMAGE = "image";
+    public static final String LINK = "link";
+
     // values that stand for something of the new website
     /** {@code $media:m1} — the photo with key m1. */
     public static final String MEDIA_REF = "$media:";

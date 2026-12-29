@@ -70,6 +70,11 @@ class ImportTest {
     /** The last version of the export without the footer of blocks (ExportService.WITHOUT_FOOTER). */
     private static final int WITHOUT_FOOTER = 7;
     private static final String FOOTER = "/api/admin/footer";
+    /** The last version of the export without the pinboard (ExportService.WITHOUT_PINBOARD). */
+    private static final int WITHOUT_PINBOARD = 11;
+    private static final String NOTES = "/api/admin/pinboard-notes/";
+    /** A day long over: an export of last year brings its notes too, they can be put up again. */
+    private static final String LONG_OVER = "2020-01-10";
     /** The last version of the export without own CSS (ExportService.WITHOUT_CUSTOM_CSS). */
     private static final int WITHOUT_CUSTOM_CSS = 9;
     private static final String CUSTOM_CSS = "/api/admin/settings/custom-css";
@@ -460,6 +465,55 @@ class ImportTest {
         this.imported(this.changed(export, content -> content.put("version", WITHOUT_CALENDAR))).statusCode(200);
         given().when().get(EVENTS).then().statusCode(200).body("size()", is(0));
         given().when().get(CATEGORIES).then().statusCode(200).body("size()", is(0));
+    }
+
+    @Test
+    @TestSecurity(user = "test-admin", roles = "ADMIN")
+    void thePinboardComesBackInItsOrderAnOlderExportHasNone() throws IOException {
+        this.imported(this.changed(this.exported(""), content -> content.put("version", WITHOUT_PINBOARD))).statusCode(200);
+        final String image = given().multiPart("file", "pullover.png", TestImages.png(TestImages.redBlue(IMAGE_SIZE, IMAGE_SIZE))).when().post("/api/admin/media")
+                .then().statusCode(201).extract().path("id");
+        final Map<String, Object> note = new HashMap<>(Map.of("visibleUntil", FIRST_DAY, "status", "PUBLISHED", "imageId", image, "link", "https://example.org",
+                "texts", Map.of("de", Map.of("title", "Pullover gefunden", "text", "Blau."), "en", Map.of("title", "Jumper found", "text", "Blue."))));
+        final String first = given().contentType(ContentType.JSON).body(note).when().post(NOTES).then().statusCode(201).extract().path("id");
+        note.put("texts", Map.of("de", Map.of("title", "Helfer gesucht", "text", "Für das Fest.")));
+        note.remove("imageId");
+        final String second = given().contentType(ContentType.JSON).body(note).when().post(NOTES).then().statusCode(201).extract().path("id");
+        final byte[] export = this.exported("");
+
+        // afterwards one is gone and another one there: the import brings back the pinboard of the export
+        given().when().delete(NOTES + first).then().statusCode(204);
+        given().contentType(ContentType.JSON).body(note).when().post(NOTES).then().statusCode(201);
+        this.imported(export).statusCode(200);
+        given().when().get(NOTES).then().statusCode(200).body("id", contains(second, first)).body("[1].imageId", is(image))
+                .body("[1].texts.en.title", is("Jumper found")).body("[1].link", is("https://example.org")).body("[1].status", is("PUBLISHED"));
+
+        // one over meanwhile comes too; a picture the export does not bring is left out
+        this.imported(this.changed(export, content -> this.firstNote(content).put("visibleUntil", LONG_OVER).put("imageId", UUID.randomUUID().toString())))
+                .statusCode(200);
+        given().when().get(NOTES).then().body("[0].visibleUntil", is(LONG_OVER)).body("[0].imageId", nullValue());
+
+        // against the rules, twice or without what only the server knows: refused, nothing changes
+        final List<Change> bad = List.of(
+                content -> this.firstNote(content).put("link", "javascript:alert(1)"),
+                content -> this.firstNote(content).putObject("texts"),
+                content -> this.firstNote(content).put("visibleUntil", "bald"),
+                content -> this.firstNote(content).remove("postedAt"),
+                content -> this.firstNote(content).remove("id"),
+                content -> this.firstNote(content).putObject("texts").putObject("fr").put("title", "Pull").put("text", "Bleu."),
+                content -> content.withArray("/pinboard").add(this.firstNote(content).deepCopy()));
+        for (final Change change : bad) {
+            this.imported(this.changed(export, change)).statusCode(400).body("code", is("import.badExport"));
+        }
+        given().when().get(NOTES).then().body("size()", is(2));
+
+        // written before the pinboard: the website it came from had none
+        this.imported(this.changed(export, content -> content.put("version", WITHOUT_PINBOARD))).statusCode(200);
+        given().when().get(NOTES).then().body("size()", is(0));
+    }
+
+    private ObjectNode firstNote(final ObjectNode content) {
+        return (ObjectNode) content.path("pinboard").get(0);
     }
 
     /** People signed up are no content of an export: they stay with a date that comes back and go only with one the export does not have. */

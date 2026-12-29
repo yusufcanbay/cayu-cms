@@ -118,6 +118,7 @@ Bausteine:
 | `cayu-post` | Beitrag in „Neueste Beiträge“ |
 | `cayu-logos` | Logos |
 | `cayu-donation` | Spenden |
+| `cayu-pinboard`, `cayu-pinboard__note` | Pinnwand |
 | `cayu-video` | Video |
 | `cayu-divider__line` | Trennlinie |
 

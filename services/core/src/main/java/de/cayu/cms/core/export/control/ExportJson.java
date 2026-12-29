@@ -25,6 +25,8 @@ public final class ExportJson {
     public static final String CALENDAR = "calendar";
     public static final String CATEGORIES = "categories";
     public static final String EVENTS = "events";
+    /** The notes of the pinboard (from version 12, ExportPinboard). */
+    public static final String PINBOARD = "pinboard";
     /** The name of a category per view. */
     public static final String NAMES = "names";
 

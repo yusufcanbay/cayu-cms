@@ -51,6 +51,8 @@ public final class SiteModel {
     private Map<String, String> legalPages = Map.of();
     /** The dates of the calendar (ticket #32), the earliest first: those online — in the editor preview the drafts too. */
     private List<CalendarEvents.CalendarEvent> events = List.of();
+    /** The notes of the pinboard (ticket #55), the newest first, also those over: those online — in the editor preview the drafts too. */
+    private List<PinboardNotes.Note> pinboard = List.of();
     /** The settings of the registration for dates (ticket #31): how long the people are kept and the privacy page the form links to. */
     private RegistrationSettingsDto registration;
     /** The HTML of the blocks of programs next to CaYu (ExtensionContent), cleaned, by block and view (ExtensionContent.key) — empty while the frame for other programs is off; a block without HTML here is left out. */
@@ -239,6 +241,15 @@ public final class SiteModel {
         return this;
     }
 
+    public List<PinboardNotes.Note> pinboard() {
+        return this.pinboard;
+    }
+
+    public SiteModel setPinboard(final List<PinboardNotes.Note> pinboard) {
+        this.pinboard = pinboard;
+        return this;
+    }
+
     public List<CalendarEvents.CalendarEvent> events() {
         return this.events;
     }
@@ -343,6 +354,7 @@ public final class SiteModel {
         copy.frames = this.frames;
         copy.legalPages = this.legalPages;
         copy.events = this.events;
+        copy.pinboard = this.pinboard;
         copy.registration = this.registration;
         copy.extensions = this.extensions;
         copy.extensionLinks = this.extensionLinks;

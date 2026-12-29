@@ -45,6 +45,7 @@ import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.component.control.ComponentRegistry;
 import de.cayu.cms.core.component.control.ContactField;
 import de.cayu.cms.core.content.control.BlockJson;
+import de.cayu.cms.core.export.control.ExportPinboard;
 import de.cayu.cms.core.extension.control.ExtensionBlocks;
 import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.entity.Page;
@@ -63,6 +64,7 @@ import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.control.MenuService;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.pinboard.entity.PinboardNote;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
@@ -132,6 +134,12 @@ public class SiteTemplateExport {
     TemplateCalendar templateCalendar;
 
     @Inject
+    ExportPinboard exportPinboard;
+
+    @Inject
+    TemplatePinboard templatePinboard;
+
+    @Inject
     TemplateFields templateFields;
 
     @Inject
@@ -153,7 +161,7 @@ public class SiteTemplateExport {
     /** Everything the template is made of, loaded in one session. */
     record Website(SiteSettingsDto site, DesignDto design, HomePageDto home, List<Page> pages,
                            List<MenuItemDto> main, List<MenuItemDto> footer, List<FormDto> forms, List<MediaDto> media, SiteSetting addresses,
-                           ExportCalendar.Calendar calendar, List<SocialLinkDto> social, JsonNode footerOnline) {
+                           ExportCalendar.Calendar calendar, List<PinboardNote> pinboard, List<SocialLinkDto> social, JsonNode footerOnline) {
     }
 
     /** The template and its photos (file name → bytes), before they are written. */
@@ -206,13 +214,14 @@ public class SiteTemplateExport {
         final Uni<SiteSetting> social = this.siteSettingsService.find(SocialService.KEY);
         // the footer online (ticket #45): an own template carries it whole
         final Uni<SiteSetting> online = this.siteSettingsService.find(FooterJson.PUBLISHED);
-        return online.flatMap(footerOnline -> social.flatMap(links -> calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(),
+        final Uni<List<PinboardNote>> pinboard = this.exportPinboard.load();
+        return pinboard.flatMap(notes -> online.flatMap(footerOnline -> social.flatMap(links -> calendar.flatMap(found -> Uni.combine().all().unis(this.siteSettingsService.getSite(),
                         this.siteSettingsService.getDesign(), this.siteSettingsService.getHomePage(), this.pageRepository.findAllOldestFirst(),
                         this.menuService.find(Menu.MAIN), this.menuService.find(Menu.FOOTER), this.formService.findAll(), this.mediaService.findAll(),
                         this.siteSettingsService.find(AddressService.KEY))
                 .usingConcurrencyOf(1)
                 .with((site, design, home, pages, main, footer, forms, media, addresses) -> new Website(site, design, home, pages, main, footer, forms, media,
-                        addresses, found, SocialService.links(links), footerOnline == null ? null : footerOnline.getValue())))));
+                        addresses, found, notes, SocialService.links(links), footerOnline == null ? null : footerOnline.getValue()))))));
     }
 
     /** The photos of the template from the media (file name → bytes). */
@@ -321,8 +330,10 @@ public class SiteTemplateExport {
         return template;
     }
 
-    /** What the pages and the footer show: addresses, social media links, the design, photos, forms and the calendar. */
+    /** What the pages and the footer show: addresses, social media links, the design, photos, forms, the calendar and the pinboard. */
     private void putShown(final ObjectNode template, final Website website, final Map<UUID, String> pageKeys, final TemplateFields.Refs refs) {
+        // before the photos: a note may show one too
+        final ArrayNode pinboard = this.templatePinboard.written(website.pinboard(), refs);
         final ArrayNode media = this.media(refs);
         // before the addresses: a form may name some too
         final ArrayNode forms = this.forms(refs, pageKeys);
@@ -338,6 +349,9 @@ public class SiteTemplateExport {
         final ObjectNode calendar = this.templateCalendar.written(website.calendar(), refs.language, refs.categoryKeys);
         if (calendar != null) {
             template.set(TemplateJson.CALENDAR, calendar);
+        }
+        if (!pinboard.isEmpty()) {
+            template.set(TemplateJson.PINBOARD, pinboard);
         }
     }
 

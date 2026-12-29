@@ -76,6 +76,18 @@ public interface SiteMessages {
     @Message
     String eventDraft();
 
+    /** Pinboard block without a note. */
+    @Message
+    String noPinboardNotes();
+
+    /** How long a note of the pinboard shows, before its date. */
+    @Message
+    String pinboardUntil();
+
+    /** The link of a note. */
+    @Message
+    String pinboardMore();
+
     /** URL segment of the easy-language variant, e.g. "leichte-sprache". */
     @Message
     String easyLanguagePath();

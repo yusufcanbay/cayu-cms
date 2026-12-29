@@ -137,8 +137,11 @@ export class FrameEditor {
         element.querySelectorAll('[data-cayu-form-edit]').forEach(place => this._prepareFormEdit(place, block));
         element.querySelectorAll('[data-cayu-item]').forEach(item => this._prepareItem(item, block));
         element.querySelectorAll('[data-cayu-item-add]').forEach(place => this._prepareItemAdd(place, block));
-        element.querySelectorAll('[data-cayu-event]').forEach(item => this._prepareEvent(item, block));
-        element.querySelectorAll('[data-cayu-event-add]').forEach(place => this._prepareEventAdd(place, block));
+        element.querySelectorAll('[data-cayu-event]').forEach(item => this._prepareOwned(item, block, 'event', item.dataset.cayuEvent));
+        element.querySelectorAll('[data-cayu-pinboard-note]').forEach(item => this._prepareOwned(item, block, 'pinboard-note', item.dataset.cayuPinboardNote));
+        element.querySelectorAll('[data-cayu-pinboard-note]').forEach(item => this._prepareNoteRemove(item, block));
+        element.querySelectorAll('[data-cayu-pinboard-note-add]').forEach(place => this._prepareOwnedAdd(place, block, 'pinboard-note-add', 'editor.item.add.pinboard'));
+        element.querySelectorAll('[data-cayu-event-add]').forEach(place => this._prepareOwnedAdd(place, block, 'event-add', 'editor.item.add.calendar'));
         const entries = [...element.querySelectorAll('[data-cayu-entry]')];
         entries.forEach((entry, index) => this._prepareEntry(entry, block, index, entries.length));
         element.querySelectorAll('[data-cayu-entry-add]').forEach(place => this._prepareEntryAdd(place, block));

@@ -2,7 +2,7 @@ import { html } from '../../../libs/lit-html.js';
 import { get } from '../../../App.js';
 import { readValue } from '../entity/EditorModel.js';
 import { icon } from '../../../shared/icons.js';
-import { parseLink } from '../../../shared/utils/linkTarget.js';
+import { linkSummary } from '../../../shared/components/LinkTargetDialog.js';
 import { pageTitle } from '../../../shared/utils/views.js';
 import { ADDRESS_FIELDS, PAGE_STATUS } from '../../../shared/contracts.js';
 
@@ -81,27 +81,12 @@ export function linkControl(ctx, id, label, field, value, set) {
     return html`
         <div class="pf-field">
             <span class="pf-field__label" id="${id}-label">${label}</span>
-            <span class="cayu-panel__file" id="${id}-target">${linkSummary(ctx, value)}</span>
+            <span class="cayu-panel__file" id="${id}-target">${linkSummary(value, ctx)}</span>
             <div class="cayu-panel__actions">
                 <button type="button" class="pf-btn pf-btn--outlined" aria-describedby="${id}-label ${id}-target" @click="${choose}">
                     ${get(value ? 'linkTarget.change' : 'linkTarget.choose')}</button>
             </div>
         </div>`;
-}
-
-function linkSummary(ctx, value) {
-    if (!value) {
-        return get('linkTarget.summary.none');
-    }
-    const target = parseLink(value, ctx.pages ?? [], ctx.pathOf);
-    if (target.kind === 'page') {
-        const page = (ctx.pages ?? []).find(candidate => candidate.id === target.pageId);
-        return page ? get('linkTarget.summary.page', { title: pageTitle(page, ctx.language) }) : get('linkTarget.pageGone');
-    }
-    if (target.site) {
-        return get(`linkTarget.summary.own.${target.kind}`);
-    }
-    return get(`linkTarget.summary.${target.kind}`, { text: target.text });
 }
 
 /** A number in steps (e.g. the image width): a slider, the value beside it; saved when let go. */

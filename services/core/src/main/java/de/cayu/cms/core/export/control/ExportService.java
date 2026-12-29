@@ -41,6 +41,7 @@ import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.media.entity.Media;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.MenuItem;
+import de.cayu.cms.core.pinboard.entity.PinboardNote;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
 import de.cayu.cms.core.setting.entity.SiteSetting;
 import de.cayu.cms.core.template.control.PageTemplateRepository;
@@ -61,13 +62,16 @@ public class ExportService {
      * The edition of the format of content.json (ExportJson; described in the README below) — a name changed → raise it. 9: the registration of a date
      * may have {@code "waitlist"} (ticket #42); older versions read as without one (RegistrationDto) — nothing to change. 10: the setting
      * {@code "customCss"} (own CSS for experts, ticket #20); older versions have none — nothing to change. 11: only settings that are content
-     * (ContentSettings), and of a webhook only {@code "webhook": true} instead of its address ({@code "webhookUrl"}, still read in older versions).
+     * (ContentSettings), and of a webhook only {@code "webhook": true} instead of its address ({@code "webhookUrl"}, still read in older versions). 12: the
+     * notes of the pinboard ({@code "pinboard"}, ticket #55).
      */
-    static final int FORMAT_VERSION = 11;
+    static final int FORMAT_VERSION = 12;
     /** The last version whose forms had no consent field (the form block asked for it below the fields): their forms get it at the end. */
     static final int WITHOUT_CONSENT_FIELD = 4;
     /** The last version without the calendar: such an export brings none. */
     static final int WITHOUT_CALENDAR = 5;
+    /** The last version without the pinboard: such an export brings no notes. */
+    static final int WITHOUT_PINBOARD = 11;
     /**
      * The last version without the footer of blocks (ticket #45, settings "footer" and "footerPublished"): such an export brings none — the footer is
      * made from its footer menu, short text and social media links, as on the website it came from. Nothing else to change.
@@ -102,6 +106,9 @@ public class ExportService {
                              WEEKLY/MONTHLY und until, ggf. registration mit places, personsMax, daysSelectable
                              und lastDay (ab Version 7), titles/places/notes je Sprache, categories als Ids,
                              status DRAFT oder PUBLISHED)
+              pinboard       Aushänge der Pinnwand, die neuesten zuerst: visibleUntil = letzter Tag auf der Website, texts =
+                             Titel und Text je Sprache, imageId = Id eines Mediums, link = Adresse oder page:<Seiten-Id>,
+                             status DRAFT oder PUBLISHED (ab Version 12)
 
             media/<id>/<datei> — die Originaldateien.
 
@@ -145,6 +152,9 @@ public class ExportService {
     ExportCalendar exportCalendar;
 
     @Inject
+    ExportPinboard exportPinboard;
+
+    @Inject
     ObjectMapper objectMapper;
 
     /** The forms with their further targets; {@code withWebhook}: the ids of those with a webhook of their own. */
@@ -152,7 +162,8 @@ public class ExportService {
     }
 
     record Data(List<Page> pages, List<MenuItem> menuItems, Forms forms, List<SiteSetting> settings,
-                List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions, ExportCalendar.Calendar calendar) {
+                List<PageTemplate> templates, List<Media> media, List<PageRevision> revisions, ExportCalendar.Calendar calendar,
+                List<PinboardNote> pinboard) {
     }
 
     /** Writes the export into a temporary file (the caller sends and deletes it); {@code revisions}: with the earlier versions of the pages. */
@@ -174,7 +185,7 @@ public class ExportService {
         // one after another (concurrency 1): all queries share one database session, which takes no two at once
         return Uni.combine().all().unis(this.pageRepository.findAllSorted(null), this.menuItemRepository.listWithPages(), this.loadForms(),
                         this.siteSettingRepository.listAll(), this.pageTemplateRepository.listAll(),
-                        this.mediaRepository.listAll(), earlier, this.exportCalendar.load())
+                        this.mediaRepository.listAll(), earlier, this.exportCalendar.load(), this.exportPinboard.load())
                 .usingConcurrencyOf(1)
                 .with(Data::new);
     }
@@ -230,6 +241,7 @@ public class ExportService {
         root.set(ExportJson.PAGE_TEMPLATES, this.pageTemplates(data.templates()));
         root.set(ExportJson.MEDIA, this.media(data.media()));
         root.set(ExportJson.CALENDAR, this.exportCalendar.written(data.calendar()));
+        root.set(ExportJson.PINBOARD, this.exportPinboard.written(data.pinboard()));
         return root;
     }
 

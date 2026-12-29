@@ -37,6 +37,7 @@ import de.cayu.cms.core.footer.control.FooterJson;
 import de.cayu.cms.core.media.boundary.MediaDto;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.media.entity.Media;
+import de.cayu.cms.core.pinboard.control.PinboardNoteRepository;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.control.SiteSettingsService;
 import de.cayu.cms.core.setting.entity.SiteSetting;
@@ -58,6 +59,9 @@ public class MediaService {
 
     @Inject
     PageRepository pageRepository;
+
+    @Inject
+    PinboardNoteRepository pinboardNoteRepository;
 
     @Inject
     SiteSettingsService siteSettingsService;
@@ -172,7 +176,7 @@ public class MediaService {
     }
 
     /**
-     * Whether the website shows this medium, so another description or file name is there at once: in a page online, as the logo or in the footer online.
+     * Whether the website shows this medium, so another description or file name is there at once: in a page online, on the pinboard, as the logo or in the footer online.
      * One only drafts show is not.
      */
     @WithSession
@@ -182,7 +186,13 @@ public class MediaService {
             if (shown) {
                 return Uni.createFrom().item(true);
             }
-            return this.isLogoOrInFooter(id, List.of(FooterJson.PUBLISHED));
+            final Uni<Long> notes = this.pinboardNoteRepository.countOnlineWithImage(id);
+            return notes.flatMap(count -> {
+                if (count > 0) {
+                    return Uni.createFrom().item(true);
+                }
+                return this.isLogoOrInFooter(id, List.of(FooterJson.PUBLISHED));
+            });
         });
     }
 
@@ -232,16 +242,26 @@ public class MediaService {
                 .map(this::toDto);
     }
 
-    /** Refused while a page or the footer (draft or published state) still uses the medium, or it is the logo. */
+    /** Refused while a page, the footer (draft or published state) or a note of the pinboard still uses the medium, or it is the logo. */
     @WithTransaction
     public Uni<Void> delete(final UUID id) {
         return this.find(id)
                 .call(_ -> this.pageRepository.refuseWhileMentioned(id, IN_USE))
                 .call(_ -> this.refuseLogoAndFooter(id))
+                .call(_ -> this.refusePinboard(id))
                 .call(_ -> this.mediaRepository.deleteRow(id))
                 .call(media -> this.auditService.record(AuditAction.DELETED, AuditEntity.MEDIA, id, media.getFileName()))
                 .invoke(_ -> Log.infof("medium %s deleted", id))
                 .replaceWithVoid();
+    }
+
+    private Uni<Void> refusePinboard(final UUID id) {
+        final Uni<Long> notes = this.pinboardNoteRepository.countWithImage(id);
+        return notes.invoke(count -> {
+            if (count > 0) {
+                throw ApiErrors.conflict(IN_USE);
+            }
+        }).replaceWithVoid();
     }
 
     private Uni<Void> refuseLogoAndFooter(final UUID id) {

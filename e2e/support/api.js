@@ -223,6 +223,13 @@ export const createEventCategory = (name) => call('POST', '/api/admin/event-cate
 
 export const createEvent = (event) => call('POST', '/api/admin/events', event);
 
+/** The notes of the pinboard (ticket #55). */
+export const loadNotes = () => call('GET', '/api/admin/pinboard-notes');
+
+export const createNote = (note) => call('POST', '/api/admin/pinboard-notes', note);
+
+export const deleteNote = (id) => call('DELETE', `/api/admin/pinboard-notes/${id}`);
+
 /** The settings of the registration for dates: { keepDays, notifyEmail, adminsOnly, privacyPage }. */
 export const loadRegistrationSettings = () => call('GET', '/api/admin/registrations/settings');
 

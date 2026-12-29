@@ -113,6 +113,9 @@ public class SiteRenderer {
     ContactCards contactCards;
 
     @Inject
+    PinboardNotes pinboardNotes;
+
+    @Inject
     ObjectMapper objectMapper;
 
     @Inject
@@ -327,7 +330,11 @@ public class SiteRenderer {
             }
             try {
                 final ObjectNode data = this.componentValidator.prepareData(schema.get(), block.get(BlockJson.DATA));
-                this.blockFields.resolve(schema.get().fields(), data, new BlockFields.Shown(page.view(), model, usedMedia, mode));
+                final BlockFields.Shown shown = new BlockFields.Shown(page.view(), model, usedMedia, mode);
+                this.blockFields.resolve(schema.get().fields(), data, shown);
+                if (Components.PINBOARD.equals(type)) {
+                    this.pinboardNotes.addTo(data, shown, model.country().locale(page.htmlLang()));
+                }
                 this.contactCards.addTo(data, block, model, page, mode);
                 final Map<String, Object> values = this.blockTemplates.blockValues(type, data, model, page.view(), model.country().locale(page.htmlLang()), mode);
                 this.linkOwnPages(values, model, page, block);

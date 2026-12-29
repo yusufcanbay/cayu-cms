@@ -50,6 +50,7 @@ const SKETCHES = {
     hero: () => svg`${strong(4, 4, 112, 64, 4)}${on(16, 20, 70, 8)}${on(16, 34, 52)}
         <rect class="cayu-sketch__soft" x="16" y="46" width="32" height="12" rx="6"/>`,
     'opening-hours': () => svg`${[10, 22, 34, 46, 58].map((top, row) => svg`${line(10, top, 26)}${row === 4 ? line(70, top, 24) : line(70, top, 40)}`)}`,
+    pinboard: () => svg`${[8, 44, 80].map(left => svg`${soft(left, 14, 32, 44)}${circle('strong', left + 16, 14, 3)}${line(left + 5, 26, 22, 3)}${line(left + 5, 34, 18, 3)}${line(left + 5, 42, 20, 3)}`)}`,
     events: () => svg`${[8, 30, 52].map(top => svg`${soft(8, top, 20, 16)}${line(34, top + 2, 50, 3)}${line(34, top + 9, 70)}`)}`,
     'contact-box': () => svg`${soft(8, 8, 104, 56)}${[22, 36, 50].map(top => svg`${circle('strong', 22, top + 2, 4)}${line(32, top, 58)}`)}`,
     donation: () => svg`${line(8, 14, 34, 3)}${line(8, 22, 50)}${line(8, 36, 24, 3)}${line(8, 44, 56)}${frame(76, 16, 36, 36, 3)}

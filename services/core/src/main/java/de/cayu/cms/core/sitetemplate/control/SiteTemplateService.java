@@ -116,6 +116,9 @@ public class SiteTemplateService {
     @Inject
     TemplateCalendar templateCalendar;
 
+    @Inject
+    TemplatePinboard templatePinboard;
+
     /** What came of it: the pages, and those that stay offline until their {@code [[…]]} are filled in. */
     public record Applied(int pages, List<String> toFillIn) {
     }
@@ -172,6 +175,7 @@ public class SiteTemplateService {
                 .chain(() -> forms)
                 // the categories before the pages, whose blocks name them
                 .chain(() -> this.templateCalendar.created(template, from, language, others, ids))
+                .chain(() -> this.templatePinboard.created(template, from, language, others, ids))
                 .chain(() -> created)
                 .chain(() -> this.formPageLinks(template, ids, pages, language))
                 .chain(() -> this.menu(Menu.MAIN, template, pages, texts))

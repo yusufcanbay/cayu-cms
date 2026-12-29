@@ -150,8 +150,8 @@ test('aPreviewThatCannotBeLoadedIsSaid', async ({ page: browserPage }) => {
     await expect(browserPage.getByRole('alert')).toBeVisible();
 });
 
-/** CaYu's own components in the insert dialog — the entries of components/index.json (22 since the donation block). */
-const OWN_COMPONENTS = 22;
+/** CaYu's own components in the insert dialog — the entries of components/index.json (23 since the pinboard). */
+const OWN_COMPONENTS = 23;
 
 test('insertDialogShowsEveryComponentWithASketchByGroup', async ({ page: browserPage }) => {
     const frame = await openEditor(browserPage, { de: { title: 'Editor' } }, [HERO]);

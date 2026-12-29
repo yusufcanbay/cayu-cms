@@ -5,6 +5,14 @@
 What is new in CaYu CMS, in everyday language. The details are in the Git history, open tasks in the
 [tickets](https://codeberg.org/cayu-cms/cayu-cms/issues).
 
+## Not yet released
+
+- New area "Notices" and block "Pinboard": short notes such as "Jumper found" or "Helpers wanted", with title, text and "Visible until",
+  plus a photo and a link if you like. Four weeks are suggested, you can choose any day. After its last day the note disappears from the
+  website by itself. It stays in the admin area and can be put up again. The pinboard shows all notes on a page of its own, or the latest
+  three, for example on the home page. Notes can also be changed and deleted one by one right in the page.
+  Only your own people can put up notes, and the four-eyes principle applies here too.
+
 ## 0.4.1 — 2026-12-28
 
 - Security: the part that cleans formatted texts of harmful code is up to date (CVE-2025-66021). Also stricter rules for the

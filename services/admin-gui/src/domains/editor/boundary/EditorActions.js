@@ -8,10 +8,14 @@ import store from '../../../store/Store.js';
 import { confirmDialog } from '../../../shared/components/ConfirmDialog.js';
 import { iconDialog } from '../../../shared/components/IconDialog.js';
 import { linkTargetDialog, richTextLinkDialog } from '../../../shared/components/LinkTargetDialog.js';
-import { baseLanguage, publicPath } from '../../../shared/utils/views.js';
+import { baseLanguage } from '../../../shared/utils/views.js';
 import { focusInAdmin } from '../../../shared/utils/focus.js';
 import { pickMedia } from '../../media/boundary/MediaPicker.js';
 import { LOGO_KIND } from '../../media/entity/MediaFiles.js';
+import { siteLinks } from '../../pages/control/SiteLinks.js';
+import { loadNotes } from '../../pinboard/control/PinboardRequests.js';
+import { removeNoteAsked } from '../../pinboard/boundary/NoteRemoval.js';
+import { noteDialogOpened } from '../../pinboard/entity/PinboardSlice.js';
 import { newPageDialog } from '../../pages/boundary/NewPageDialog.js';
 import { COMPONENT_PLACE, MEDIA_KIND, PAGE_TYPE } from '../../../shared/contracts.js';
 import { chooseLogo, loadEditorMedia, makeMap } from '../control/EditorRequests.js';
@@ -36,20 +40,14 @@ import { frameEditor, inEditor, refreshPreview, saveAndRefresh } from './EditorH
 
 const editor = () => store.getState().editor;
 
-/** The links of the website: its pages, and the path each has. */
-function linkSetting() {
-    const { site, homePageId } = store.getState().site;
-    return { pages: store.getState().pages.list, language: site.defaultLanguage, pathOf: (page) => publicPath(page, site.defaultLanguage, homePageId) };
-}
-
 /** A link in formatted text: the same dialog as for buttons, in the language of the text. */
-export const richTextLink = (current) => richTextLinkDialog({ current, ...linkSetting(), viewLanguage: baseLanguage(editor().view) });
+export const richTextLink = (current) => richTextLinkDialog({ current, ...siteLinks(), viewLanguage: baseLanguage(editor().view) });
 
 /** The dialog for a link target: the value to store, '' when removed, null when cancelled. */
 export function linkTarget(current, removable) {
     // phone and mail may be the website's own (of its main address): the button follows when they change
     const main = editor().addresses.find(address => address.main);
-    return linkTargetDialog({ current, removable, ...linkSetting(), website: { phone: main?.phone ?? null, email: main?.email ?? null } });
+    return linkTargetDialog({ current, removable, ...siteLinks(), website: { phone: main?.phone ?? null, email: main?.email ?? null } });
 }
 
 /** The logo clicked in the header (or "+ Logo"): another image from the media, for the whole website. */
@@ -274,6 +272,10 @@ export async function onAction(action, blockId, path) {
         // a date of the calendar (ticket #32): changed in the dialog of dates, the page shows it anew afterwards
         event: () => openCalendarEvent(block, path),
         'event-add': () => openCalendarEvent(block, null),
+        // a note of the pinboard (ticket #55), like the dates
+        'pinboard-note': () => openPinboardNote(path),
+        'pinboard-note-add': () => openPinboardNote(null),
+        'pinboard-note-remove': () => removePinboardNote(path),
         // a post in "latest posts": its texts belong to the post, so it is opened
         post: () => leaveTo(`/admin/pages/${path}`),
     };
@@ -299,9 +301,53 @@ async function openCalendarEvent(block, id) {
         const categories = (block.data?.categories ?? []).filter(category => choosable.includes(category));
         store.dispatch(draftChanged({ categories }));
     }
+    await refreshedOnceClosed('events');
+}
+
+/** The notes of the pinboard as they are now — null when refused, the reason shows in the editor. */
+async function currentNotes() {
+    const loaded = await store.dispatch(loadNotes());
+    if (loaded.error) {
+        // e.g. somebody limited to areas: the pinboard belongs to the whole website
+        store.dispatch(editorRefused(loaded.payload));
+        return null;
+    }
+    return loaded.payload;
+}
+
+/** The bin of a note in the page: deleted after asking, the preview shows the pinboard without it. */
+async function removePinboardNote(id) {
+    const note = (await currentNotes())?.find(candidate => candidate.id === id);
+    if (note) {
+        const removed = await removeNoteAsked(note);
+        if (!removed) {
+            return;
+        }
+        if (removed.error) {
+            store.dispatch(editorRefused(removed.payload));
+            return;
+        }
+    }
+    // also when somebody else deleted it meanwhile: it goes from the page
+    await refreshPreview();
+}
+
+/** The dialog of a note over the editor: one of the pinboard, or (id null) a new one. */
+async function openPinboardNote(id) {
+    const notes = await currentNotes();
+    if (!notes) {
+        return;
+    }
+    const note = notes.find(candidate => candidate.id === id) ?? null;
+    store.dispatch(noteDialogOpened({ note, views: siteViews(store.getState().site.site), now: new Date() }));
+    await refreshedOnceClosed('pinboard');
+}
+
+/** Waits until the dialog of this part of the store (events, pinboard) is closed, then makes the preview anew: what was saved shows at once. */
+async function refreshedOnceClosed(part) {
     await new Promise((resolve) => {
         const stop = store.subscribe(() => {
-            if (!store.getState().events.dialog) {
+            if (!store.getState()[part].dialog) {
                 stop();
                 resolve();
             }

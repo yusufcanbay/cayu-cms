@@ -29,6 +29,7 @@ const TEXTS = [
     ['users.roles.*', ENUMS.role],
     ['events.status.*', ENUMS.eventStatus],
     ['registrations.status.*', ENUMS.registrationStatus],
+    ['pinboard.status.*', ENUMS.pinboardNoteStatus],
     ['events.repeatEvery.*', ENUMS.repeatEvery],
     ['pages.type.*', ENUMS.pageType],
     ['menu.*', ENUMS.menu],

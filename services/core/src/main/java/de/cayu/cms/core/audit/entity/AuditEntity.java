@@ -19,6 +19,7 @@ public enum AuditEntity {
     EVENT_CATEGORY("EventCategory"),
     /** Somebody signed up for a date, signed off by the people running the website — the entry names the date, never the person. */
     REGISTRATION("Registration"),
+    PINBOARD_NOTE("PinboardNote"),
     MEDIA("Media"),
     MENU("Menu"),
     FORM("Form"),

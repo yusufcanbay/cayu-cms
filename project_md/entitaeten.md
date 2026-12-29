@@ -1,7 +1,7 @@
 # Entitäten — Übersicht
 
-Stand 26.12.2026, Quelle: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst),
-`V2__rights_outlast_their_page.sql` und `V3__form_webhook.sql`.
+Stand 29.12.2026, Quelle: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (bis 18.12. V1 bis V13, vor Version 0.1 zu einer Datei zusammengefasst),
+`V2__rights_outlast_their_page.sql`, `V3__form_webhook.sql` und `V4__pinboard.sql`.
 Durchgezogene Linie = Fremdschlüssel in der Datenbank. Gestrichelte Linie = Verweis nur im JSON (Inhalt der Seite,
 Formular-Definition, Einstellungen), ohne Fremdschlüssel. Die prüft die Anwendung selbst.
 
@@ -32,6 +32,10 @@ erDiagram
     event ||--o{ event_in_category : "in Kategorien"
     event_category ||--o{ event_in_category : "hat Termine"
     event_category ||--|{ event_category_translation : "Name je Sprache"
+    pinboard_note ||--|{ pinboard_note_translation : "Titel und Text je Sprache"
+    pinboard_note ||--o| pinboard_note_image : "mit Foto"
+    pinboard_note ||--o| pinboard_note_link : "mit Link"
+    media ||--o{ pinboard_note_image : "auf der Pinnwand"
     app_user ||--o{ user_event_category : "Kategorien (Redaktion)"
     event_category ||--o{ user_event_category : "betreut von"
     media ||--o| media_uploader : "hochgeladen von"
@@ -170,6 +174,26 @@ erDiagram
         UUID user_id PK, FK
         UUID category_id PK "ohne Fremdschlüssel (V2): nur Termine dieser Kategorien (#32)"
     }
+    pinboard_note {
+        UUID id PK
+        date visible_until "letzter Tag, zählt mit"
+        string status "DRAFT | PUBLISHED (keine eigene Online-Fassung)"
+        timestamptz posted_at "aufgehängt (auch wieder): neueste zuerst"
+    }
+    pinboard_note_translation {
+        UUID note_id PK, FK
+        string language PK
+        string title
+        string text
+    }
+    pinboard_note_image {
+        UUID note_id PK, FK
+        UUID media_id FK
+    }
+    pinboard_note_link {
+        UUID note_id PK, FK
+        string url "Adresse oder page:<id>"
+    }
     media_uploader {
         UUID media_id PK, FK
         UUID user_id FK "wer hochgeladen hat — nur sie ändert/löscht mit Bereich"
@@ -298,6 +322,7 @@ Beim Start (gleich nach Flyway) bringt `ContentMigration` die Inhalte auf die Ve
 |---|---|
 | Person (`app_user`) | Passkeys, Passwort + Code, OIDC-Verbindung, Notfall-Codes, Einladungen, Bereiche, Kategorien, Mail und offene Freigaben weg; Versionen und Protokoll bleiben, `user_id` wird leer |
 | Termin (`event`) | Titel, Ende, Uhrzeiten, Ort, Hinweis, Wiederholung und Kategorie-Zuordnung weg |
+| Aushang (`pinboard_note`) | Titel, Text, Foto-Verweis und Link weg; das Foto selbst bleibt in der Mediathek |
 | Kategorie (`event_category`) | nur ohne Termine (sonst 409); Namen weg, die Zuordnung zur Redaktion bleibt: wer nur diese hatte, darf keine Termine ändern, nicht plötzlich alle |
 | Seite (`page`) | Übersetzungen, Versionen und Menüpunkte zur Seite weg; Unterpunkte werden Hauptpunkte; Bereiche der Redaktion bleiben: die Person bleibt eingeschränkt, und kommt die Seite unter ihrer Id zurück (Import, neue Fassung beiseite), gilt der Bereich wieder |
 | Formular (`form`) | weitere Ziele und Spam-Zahlen weg |

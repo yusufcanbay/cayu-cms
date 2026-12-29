@@ -51,11 +51,13 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 ## Edit where you see it
 
 - **Directly in the page:** You click on a text and write. No hidden fields, no forms.
-- **22 blocks:** text, heading, image, text with image, large intro (hero), cards, button, opening hours,
+- **23 blocks:** text, heading, image, text with image, large intro (hero), cards, button, opening hours,
   events, contact, donations (bank account with a QR code for banking apps), call to action, form, team, FAQ, quote, gallery, logos (partners, sponsors, seals), video, map (directions), latest posts,
-  divider.
+  pinboard, divider.
 - **Events:** sorted by time; past ones disappear from the website by themselves overnight. Events spanning several
   days are shown unambiguously.
+- **Notices:** short notes for the pinboard, for example “Jumper found” or “Helpers wanted”, with a photo and a link if you like. After their
+  last day they disappear by themselves and can be put up again with one click.
 - **Simply upload photos:** straight from the phone or camera, up to 50 MB. CaYu automatically makes them fit for
   the web – rotated the right way, resized, in several sizes and in the economical WebP format. Every device loads only
   the size it needs; the website stays fast even on mobile networks.

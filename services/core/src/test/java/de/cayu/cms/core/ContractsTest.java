@@ -51,6 +51,7 @@ import de.cayu.cms.core.health.control.HealthProblem;
 import de.cayu.cms.core.mail.boundary.MailSettingsDto;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.pinboard.entity.PinboardNoteStatus;
 import de.cayu.cms.core.publish.control.SitePaths;
 import de.cayu.cms.core.wordpress.control.ImportWarning;
 
@@ -90,6 +91,7 @@ class ContractsTest {
         enums.put("pageStatus", this.json(PageStatus.values()));
         enums.put("eventStatus", this.json(EventStatus.values()));
         enums.put("registrationStatus", this.json(RegistrationStatus.values()));
+        enums.put("pinboardNoteStatus", this.json(PinboardNoteStatus.values()));
         enums.put("repeatEvery", this.json(RepeatEvery.values()));
         enums.put("role", this.json(Role.values()));
         enums.put("auditEntity", this.json(AuditEntity.values()));

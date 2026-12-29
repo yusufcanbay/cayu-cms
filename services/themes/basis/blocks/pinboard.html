@@ -1,0 +1,45 @@
+{! the pinboard (ticket #55): short notes, the newest first, those over left out (PinboardNotes.java) — the site is made anew every night. Showing only the
+   latest (home page), the whole block is left out while there is none; showing all (a page of its own), it says so. !}
+{#let heading=data.heading.or('').tr(view) latest=(data.shown.or('all') == 'latest')}
+{#if !data.notes.isEmpty || !latest || edit.active}
+<section class="cayu-block cayu-bg-{options.background}"{#if heading} aria-label="{heading}"{/if}>
+  <div class="cayu-container">
+{#if heading || edit.active}
+    <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
+{/if}
+{#if data.notes.isEmpty}
+    <p class="cayu-pinboard__none">{site:noPinboardNotes}</p>
+{#else}
+    <ul class="cayu-pinboard" role="list">
+{#for note in data.notes}
+      <li class="cayu-card cayu-pinboard__note{#if note.draft} cayu-pinboard__note--draft{/if}"{edit.pinboardNote(note.id)}>
+{#if heading}
+        <h3 class="cayu-card__title">{note.title}</h3>
+{#else}
+        <h2 class="cayu-card__title">{note.title}</h2>
+{/if}
+{#if note.image}
+        <picture>{#if note.image.webp}<source type="image/webp" srcset="{note.image.webp}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw">{/if}<img class="cayu-card__image" src="{note.image.src}" srcset="{note.image.srcset}" sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 50vw, 100vw" alt="{note.image.alt}"{#if note.image.width} width="{note.image.width}" height="{note.image.height}"{/if} loading="lazy"></picture>
+{/if}
+        <p class="cayu-pinboard__text">{note.text}</p>
+{! the name of each link says which note it belongs to: "Find out more" alone would be the same words for all of them !}
+{#if note.link}
+        <a class="cayu-card__link" href="{note.link}">{site:pinboardMore}<span class="cayu-visually-hidden">: {note.title}</span></a>
+{/if}
+        <p class="cayu-pinboard__until">{site:pinboardUntil} <time datetime="{note.until.iso}">{note.until.label}</time></p>
+{! only the editor preview gets notes not released yet: marked by frame and words, not by colour alone !}
+{#if note.draft}
+        <p class="cayu-pinboard__draft">{site:eventDraft}</p>
+{/if}
+      </li>
+{/for}
+    </ul>
+{/if}
+{! in the editor: a click on a note opens it, below the list a note is put up — on the pinboard, not in the page !}
+{#if edit.active}
+    <p{edit.pinboardNoteAdd}></p>
+{/if}
+  </div>
+</section>
+{/if}
+{/let}

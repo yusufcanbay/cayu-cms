@@ -55,6 +55,8 @@ import de.cayu.cms.core.media.entity.Media;
 import de.cayu.cms.core.navigation.control.MenuItemRepository;
 import de.cayu.cms.core.navigation.entity.Menu;
 import de.cayu.cms.core.navigation.entity.MenuItem;
+import de.cayu.cms.core.pinboard.control.PinboardNoteRepository;
+import de.cayu.cms.core.pinboard.entity.PinboardNote;
 import de.cayu.cms.core.publish.control.SiteModel.Alternate;
 import de.cayu.cms.core.publish.control.SiteModel.FooterPart;
 import de.cayu.cms.core.publish.control.SiteModel.FormData;
@@ -94,6 +96,9 @@ public class SiteModelLoader {
 
     @Inject
     RegistrationRepository registrationRepository;
+
+    @Inject
+    PinboardNoteRepository pinboardNoteRepository;
 
     @Inject
     PageRevisionRepository pageRevisionRepository;
@@ -147,7 +152,14 @@ public class SiteModelLoader {
     Uni<SiteModel> load(final long sequence, final boolean drafts) {
         // the own CSS of the experts (ticket #20) first, as far as it is switched on — in the editor preview too, as on the website
         final Uni<SiteSetting> customCss = this.siteSettingsService.find(CustomCss.KEY);
-        return customCss.flatMap(setting -> this.loadWith(sequence, drafts, CustomCss.active(setting)));
+        // so are the notes of the pinboard: a combination takes at most nine
+        return customCss.flatMap(setting -> this.loadWith(sequence, drafts, CustomCss.active(setting)))
+                .flatMap(model -> this.pinboardNoteRepository.listNewestFirst().map(notes -> model.setPinboard(pinboard(notes, drafts))));
+    }
+
+    /** The notes the website gets: those online — with {@code drafts} (editor preview) all. */
+    private static List<PinboardNotes.Note> pinboard(final List<PinboardNote> notes, final boolean drafts) {
+        return notes.stream().filter(note -> drafts || note.isPublished()).map(PinboardNotes.Note::of).toList();
     }
 
     private Uni<SiteModel> loadWith(final long sequence, final boolean drafts, final String customCss) {

@@ -3,6 +3,7 @@ import '../domains/pages/boundary/PagesPage.js';
 import '../domains/editor/boundary/EditorPage.js';
 import '../domains/media/boundary/MediaPage.js';
 import '../domains/events/boundary/EventsPage.js';
+import '../domains/pinboard/boundary/PinboardPage.js';
 import '../domains/registrations/boundary/RegistrationsPage.js';
 import '../domains/menu/boundary/MenuPage.js';
 import '../domains/settings/boundary/SettingsPage.js';
@@ -29,6 +30,7 @@ export class CayuRouter extends Router {
             { path: '/admin/pages/:id', component: 'cayu-editor-page' },
             { path: '/admin/media',     component: 'cayu-media-page' },
             { path: '/admin/events',    component: 'cayu-events-page' },
+            { path: '/admin/pinboard',  component: 'cayu-pinboard-page' },
             { path: '/admin/registrations', component: 'cayu-registrations-page' },
             { path: '/admin/accessibility', component: 'cayu-accessibility-page' },
             { path: '/admin/account',   component: 'cayu-account-page' },

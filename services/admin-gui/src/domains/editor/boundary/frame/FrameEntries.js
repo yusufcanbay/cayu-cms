@@ -75,8 +75,8 @@ export const entryParts = {
         });
     },
 
-    /** A date of the calendar in an events block (ticket #32): a click opens it in the dialog of dates — it belongs to the calendar, not the page. */
-    _prepareEvent(item, block) {
+    /** Something a block only shows — a date of the calendar (ticket #32), a note of the pinboard (#55): a click opens it in its own dialog. */
+    _prepareOwned(item, block, action, id) {
         const name = item.textContent.replace(/\s+/g, ' ').trim();
         const text = this.options.label('editor.item.edit', { name });
         item.classList.add('cayu-edit-item');
@@ -90,13 +90,30 @@ export const entryParts = {
         item.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
-            this.options.onAction('event', block.id, item.dataset.cayuEvent);
+            this.options.onAction(action, block.id, id);
         });
     },
 
-    /** Below an events block showing the calendar: a button that makes a new date in the calendar. */
-    _prepareEventAdd(place, block) {
-        this._addButton(place, this.options.label('editor.item.add.calendar'), () => this.options.onAction('event-add', block.id, null));
+    /** The bin of a note, beside its pencil: the note itself is deleted (after asking), not the pinboard. */
+    _prepareNoteRemove(item, block) {
+        const button = this.doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cayu-edit-item__button';
+        button.setAttribute('aria-label', this.options.label('pinboard.removeOf', { title: item.querySelector('h2, h3').textContent.trim() }));
+        button.title = button.getAttribute('aria-label');
+        button.appendChild(this.doc.importNode(icon('trash', 18), true));
+        (item.lastElementChild ?? item).appendChild(button);
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            // not the click on the note, which opens it
+            event.stopPropagation();
+            this.options.onAction('pinboard-note-remove', block.id, item.dataset.cayuPinboardNote);
+        });
+    },
+
+    /** Below such a block: a button that makes a new date in the calendar or a new note on the pinboard. */
+    _prepareOwnedAdd(place, block, action, labelKey) {
+        this._addButton(place, this.options.label(labelKey), () => this.options.onAction(action, block.id, null));
     },
 
     /** Below a list shown in the page: a button that adds an entry and opens it. */

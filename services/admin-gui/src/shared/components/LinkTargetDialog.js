@@ -5,6 +5,22 @@ import { focusInAdmin } from '../utils/focus.js';
 import { pageTitle } from '../utils/views.js';
 import { LINK_KINDS, formatLink, parseLink } from '../utils/linkTarget.js';
 
+/** Where a stored link leads, in words: "Seite: Kontakt", "Anrufen: +49…" or "Noch kein Ziel". */
+export function linkSummary(link, { pages = [], language, pathOf }) {
+    if (!link) {
+        return get('linkTarget.summary.none');
+    }
+    const target = parseLink(link, pages, pathOf);
+    if (target.kind === 'page') {
+        const page = pages.find(candidate => candidate.id === target.pageId);
+        return page ? get('linkTarget.summary.page', { title: pageTitle(page, language) }) : get('linkTarget.pageGone');
+    }
+    if (target.site) {
+        return get(`linkTarget.summary.own.${target.kind}`);
+    }
+    return get(`linkTarget.summary.${target.kind}`, { text: target.text });
+}
+
 /**
  * Where a link leads — a page of the website (from a list, nobody types "/kontakt/"), a phone number, an e-mail address
  * or another website. Resolves the value to store, '' when the link is removed (only where it may be left out), or null

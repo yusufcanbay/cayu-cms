@@ -6,6 +6,7 @@ import country from '../domains/settings/entity/CountrySlice.js';
 import design from '../domains/design/entity/DesignSlice.js';
 import editor from '../domains/editor/entity/EditorSlice.js';
 import events from '../domains/events/entity/EventsSlice.js';
+import pinboard from '../domains/pinboard/entity/PinboardSlice.js';
 import registrations from '../domains/registrations/entity/RegistrationsSlice.js';
 import registrationSettings from '../domains/registrations/entity/RegistrationSettingsSlice.js';
 import formDelivery from '../domains/forms/entity/FormDeliverySlice.js';
@@ -56,6 +57,7 @@ const store = configureStore({
         design,
         editor,
         events,
+        pinboard,
         registrations,
         registrationSettings,
         formBuilder,

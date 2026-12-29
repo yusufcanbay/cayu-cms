@@ -65,6 +65,9 @@ public class ImportService {
     ExportCalendar exportCalendar;
 
     @Inject
+    ExportPinboard exportPinboard;
+
+    @Inject
     SiteBackups siteBackups;
 
     @Inject
@@ -120,7 +123,7 @@ public class ImportService {
      * How the export comes in: an import from a file (the website kept before, everything replaced) — or the website online brought back after a new
      * version was tried ({@code SiteVersions}): its forms stayed in the database all along (with their webhooks), and the own page templates are tools
      * of both versions, so neither is replaced, nor is the calendar (both versions share it, like the media — its categories keep the rights of the
-     * editorial team); nothing to keep before, the new version was kept as a template.
+     * editorial team) and the pinboard, which goes with it; nothing to keep before, the new version was kept as a template.
      */
     record Mode(boolean backup, Set<UUID> keptForms, boolean templates, boolean calendar) {
 
@@ -217,6 +220,7 @@ public class ImportService {
                 .chain(() -> this.siteSettingsService.saveSite(plan.site()))
                 .chain(() -> this.persisted(plan))
                 .chain(() -> this.calendarReplaced(plan))
+                .chain(() -> this.pinboardReplaced(plan))
                 .chain(() -> this.menusSaved(plan.menus()))
                 .chain(() -> this.settingsSaved(plan))
                 // both stay on the server and are no part of the export: they may name a page that is gone now
@@ -284,6 +288,14 @@ public class ImportService {
             return Uni.createFrom().voidItem();
         }
         return this.exportCalendar.replaced(plan.calendar());
+    }
+
+    /** The pinboard of the export — none to replace when going back from a new version (null). */
+    private Uni<Void> pinboardReplaced(final ImportPlan.Plan plan) {
+        if (plan.pinboard() == null) {
+            return Uni.createFrom().voidItem();
+        }
+        return this.exportPinboard.replaced(plan.pinboard());
     }
 
     private Uni<Void> menusSaved(final Map<Menu, List<MenuItemDto>> menus) {

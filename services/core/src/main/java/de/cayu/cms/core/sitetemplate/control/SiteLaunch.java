@@ -30,6 +30,7 @@ import de.cayu.cms.core.content.control.PageRepository;
 import de.cayu.cms.core.content.control.PageService;
 import de.cayu.cms.core.content.entity.Page;
 import de.cayu.cms.core.event.control.EventRepository;
+import de.cayu.cms.core.pinboard.control.PinboardNoteRepository;
 import de.cayu.cms.core.review.control.ReviewService;
 import de.cayu.cms.core.setting.boundary.SiteSettingsDto;
 import de.cayu.cms.core.setting.control.SiteSettingRepository;
@@ -52,6 +53,9 @@ public class SiteLaunch {
 
     @Inject
     EventRepository eventRepository;
+
+    @Inject
+    PinboardNoteRepository pinboardNoteRepository;
 
     @Inject
     SiteSettingRepository siteSettingRepository;
@@ -122,13 +126,15 @@ public class SiteLaunch {
                 .invoke(launched -> Log.infof("website launched: %d pages online", launched.published()));
     }
 
-    /** No more reminder, the dates of the calendar online (those of the template came as drafts); the log keeps who put the website online. */
+    /** No more reminder, the dates of the calendar and the notes of the pinboard online (those of the template came as drafts); the log keeps who put the website online. */
     @WithTransaction
     Uni<Void> launched() {
         final Uni<Boolean> deleted = this.siteSettingRepository.deleteById(KEY);
         return deleted
                 .chain(() -> this.eventRepository.publishDrafts())
                 .invoke(dates -> Log.infof("website launched: %d dates of the calendar online", dates))
+                .chain(() -> this.pinboardNoteRepository.publishDrafts())
+                .invoke(notes -> Log.infof("website launched: %d notes of the pinboard online", notes))
                 .chain(() -> this.auditService.record(AuditAction.PUBLISHED, AuditEntity.SITE_SETTING, KEY));
     }
 

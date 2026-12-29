@@ -62,6 +62,7 @@ import de.cayu.cms.core.form.entity.FormTarget;
 import de.cayu.cms.core.media.boundary.MediaUpdateDto;
 import de.cayu.cms.core.navigation.boundary.MenuItemDto;
 import de.cayu.cms.core.navigation.entity.Menu;
+import de.cayu.cms.core.pinboard.entity.PinboardNote;
 import de.cayu.cms.core.setting.boundary.CustomCssDto;
 import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.setting.boundary.HomePageDto;
@@ -98,6 +99,9 @@ public class ImportPlan {
     ExportCalendar exportCalendar;
 
     @Inject
+    ExportPinboard exportPinboard;
+
+    @Inject
     PageService pageService;
 
     @Inject
@@ -130,7 +134,7 @@ public class ImportPlan {
     record Plan(SiteSettingsDto site, SiteLanguages languages, DesignDto design, List<Page> pages, List<Revision> revisions, List<Form> forms,
                 List<FormTarget> targets, Map<Menu, List<MenuItemDto>> menus, List<PageTemplate> templates, Map<String, JsonNode> settings,
                 List<LanguageWordsDto> words, Map<UUID, ImportArchive.Medium> media, Map<UUID, Map<String, String>> altTexts, int webhooks,
-                ExportCalendar.Calendar calendar) {
+                ExportCalendar.Calendar calendar, List<PinboardNote> pinboard) {
     }
 
     /**
@@ -184,8 +188,9 @@ public class ImportPlan {
         final List<LanguageWordsDto> words = this.words(settings.path(AccessibilityWords.KEY), languages);
         final DesignDto design = this.design(settings);
         final ExportCalendar.Calendar calendar = this.calendar(content, languages, mode);
+        final List<PinboardNote> pinboard = this.pinboard(content, languages, mode);
         return new Plan(site, languages, design, List.copyOf(pages.values()), revisions, forms, targets, menus, templates, kept, words, read.media(),
-                altTexts, webhooks, calendar);
+                altTexts, webhooks, calendar, pinboard);
     }
 
     /** The calendar of the export, checked — an older export has none (the website it came from had none); null: the calendar stays. */
@@ -199,6 +204,22 @@ public class ImportPlan {
         try {
             return this.exportCalendar.read(content.path(ExportJson.CALENDAR), Set.copyOf(languages.views()));
         } catch (final ExportCalendar.BadCalendarException exception) {
+            Log.debugf("import refused: %s", exception.getMessage());
+            throw this.bad();
+        }
+    }
+
+    /** The notes of the export, checked — an older export has none; null: the pinboard stays, like the calendar (Mode). */
+    private List<PinboardNote> pinboard(final JsonNode content, final SiteLanguages languages, final ImportService.Mode mode) {
+        if (!mode.calendar()) {
+            return null;
+        }
+        if (content.path(ExportJson.VERSION).asInt() <= ExportService.WITHOUT_PINBOARD) {
+            return List.of();
+        }
+        try {
+            return this.exportPinboard.read(content.path(ExportJson.PINBOARD), Set.copyOf(languages.views()));
+        } catch (final ExportPinboard.BadPinboardException exception) {
             Log.debugf("import refused: %s", exception.getMessage());
             throw this.bad();
         }

@@ -2,8 +2,8 @@
 
 # Entities — Overview
 
-As of 2026-12-26, source: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1),
-`V2__rights_outlast_their_page.sql` and `V3__form_webhook.sql`.
+As of 2026-12-29, source: `services/core/src/main/resources/db/migration/` — `V1__init.sql` (until 2026-12-18 V1 to V13, merged into one file before version 0.1),
+`V2__rights_outlast_their_page.sql`, `V3__form_webhook.sql` and `V4__pinboard.sql`.
 Solid line = foreign key in the database. Dashed line = reference only in JSON (page content,
 form definition, settings), without a foreign key. The application checks these itself.
 
@@ -34,6 +34,10 @@ erDiagram
     event ||--o{ event_in_category : "in categories"
     event_category ||--o{ event_in_category : "has dates"
     event_category ||--|{ event_category_translation : "name per language"
+    pinboard_note ||--|{ pinboard_note_translation : "title and text per language"
+    pinboard_note ||--o| pinboard_note_image : "with photo"
+    pinboard_note ||--o| pinboard_note_link : "with link"
+    media ||--o{ pinboard_note_image : "on the pinboard"
     app_user ||--o{ user_event_category : "categories (editorial team)"
     event_category ||--o{ user_event_category : "looked after by"
     media ||--o| media_uploader : "uploaded by"
@@ -172,6 +176,26 @@ erDiagram
         UUID user_id PK, FK
         UUID category_id PK "no foreign key (V2): only dates of these categories (#32)"
     }
+    pinboard_note {
+        UUID id PK
+        date visible_until "last day, included"
+        string status "DRAFT | PUBLISHED (no separate online copy)"
+        timestamptz posted_at "put up (also again): newest first"
+    }
+    pinboard_note_translation {
+        UUID note_id PK, FK
+        string language PK
+        string title
+        string text
+    }
+    pinboard_note_image {
+        UUID note_id PK, FK
+        UUID media_id FK
+    }
+    pinboard_note_link {
+        UUID note_id PK, FK
+        string url "address or page:<id>"
+    }
     media_uploader {
         UUID media_id PK, FK
         UUID user_id FK "who uploaded it — with areas only they change/delete it"
@@ -300,6 +324,7 @@ On startup (right after Flyway) `ContentMigration` brings the content up to the 
 |---|---|
 | Person (`app_user`) | Passkeys, password + code, OIDC connection, recovery codes, invitations, areas, categories, mail and open reviews gone; versions and log stay, `user_id` becomes empty |
 | Date (`event`) | title, end, times, place, note, repetition and categories gone |
+| Notice (`pinboard_note`) | title, text, reference to the photo and link gone; the photo itself stays in the media library |
 | Category (`event_category`) | only without dates (else 409); names gone, the assignment to the editorial team stays: who had only this one may change no dates, not suddenly all |
 | Page (`page`) | Translations, versions and menu items for the page gone; sub-items become main items; areas of the editorial team stay: the person stays limited, and if the page comes back under its id (import, new version put aside) the area counts again |
 | Form (`form`) | Additional targets and spam counts gone |

@@ -117,6 +117,7 @@ Blocks:
 | `cayu-post` | post in "Latest posts" |
 | `cayu-logos` | logos |
 | `cayu-donation` | donations |
+| `cayu-pinboard`, `cayu-pinboard__note` | pinboard |
 | `cayu-video` | video |
 | `cayu-divider__line` | divider |
 

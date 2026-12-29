@@ -20,6 +20,8 @@ public final class Components {
     public static final String LATEST_POSTS = "latest-posts";
     /** The bank account for donations. */
     public static final String DONATION = "donation";
+    /** Short notes that take themselves off the website. */
+    public static final String PINBOARD = "pinboard";
 
     // their fields
     /** The text of a text block, a heading or the hero. */
