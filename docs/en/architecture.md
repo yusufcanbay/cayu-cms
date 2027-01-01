@@ -85,7 +85,8 @@ Technology as in Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__
     `/api/admin/preview/assets|media/*` (allowed files only).
   - `GET /api/admin/pages/{id}/preview/website?view=` shows the same draft without markers, the way the website will
     show it (mode `AS_ON_WEBSITE`) — for the preview under "Design", which has no editor around it (otherwise it would show
-    empty fields, e.g. a card link without text).
+    empty fields, e.g. a card link without text). `POST` to the same address with a design (ADMIN only) shows it with that design without
+    saving it: checked as when saving, its stylesheets are kept briefly in memory by `PreviewDesigns` (found by `?v=`).
   - The preview is a `srcdoc` iframe (same origin, no script in the iframe); `FrameEditor` makes
     texts editable (`contenteditable`, pasting plain text only), adds a toolbar per component
     (↑ ↓ settings insert delete) and marks missing texts; `editor-frame.css` only in the editor.
@@ -207,7 +208,8 @@ All tables with mutable data additionally have `date_created`, `date_modified`, 
 | POST | `/{id}/publish`, `/{id}/unpublish` | publish / unpublish (draft stays) |
 | GET | `/{id}/linked-from` | Pages linking to this page (notice before deleting) |
 | GET | `/{id}/preview?view=…` | Draft of a view as HTML for the editor (real theme + edit marks) |
-| GET | `/{id}/preview/website?view=…` | Draft as the website will show it (preview under Design) |
+| GET | `/{id}/preview/website?view=…` | Draft as the website will show it (preview beside the own CSS) |
+| POST | `/{id}/preview/website?view=…` | the same with a design that is only tried out (preview under Design) |
 | GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Revisions |
 | GET | `/{id}/revisions/{rid}/preview` | A revision as HTML |
 | POST | `/{id}/revisions/{rid}/restore` | Restore a revision into the draft |

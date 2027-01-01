@@ -15,6 +15,9 @@ const TEAM = { pageId: 'team', view: 'de' };
 const SAVED = 'saved-1';
 const SAVED_AGAIN = 'saved-2';
 
+/** Somewhere down the page (pixels). */
+const SCROLLED = 700;
+
 /** An answer of the server that comes when the test says so. */
 function answerLater() {
     let answer;
@@ -67,6 +70,28 @@ describe('WebsitePreview', () => {
         preview.forget();
         await preview.show(frame, HOME, SAVED);
         expect(frame.srcdoc).toBe('<p>Start</p>');
+    });
+
+    it('keepsThePlaceScrolledToForTheSamePageOnly', async () => {
+        loadWebsitePreview.mockResolvedValue('<p>Seite</p>');
+        const view = { scrollY: 0, scrollTo: vi.fn() };
+        Object.defineProperty(frame, 'contentWindow', { value: view });
+        const loaded = () => frame.dispatchEvent(new Event('load'));
+        await preview.show(frame, HOME, SAVED);
+        loaded();
+
+        view.scrollY = SCROLLED;
+        await preview.show(frame, HOME, SAVED_AGAIN);
+        // a second choice before the first is drawn: the new document is still at its top
+        view.scrollY = 0;
+        await preview.show(frame, HOME, SAVED);
+        loaded();
+        expect(view.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: SCROLLED }));
+
+        view.scrollY = SCROLLED;
+        await preview.show(frame, TEAM, SAVED);
+        loaded();
+        expect(view.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
     });
 
     it('doesNotReportAFailureOfAPageNoLongerAskedFor', async () => {

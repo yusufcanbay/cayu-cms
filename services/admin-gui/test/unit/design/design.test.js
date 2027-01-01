@@ -15,7 +15,7 @@ import { get as apiGet, put } from '../../../src/shared/services/Action.js';
 import store from '../../../src/store/Store.js';
 import { SITE_COLORS } from '../../../../design-system/js/sitePalette.js';
 import { LOW_CONTRAST, ownAccent, previewChoice, withColors } from '../../../src/domains/design/entity/DesignDraft.js';
-import reducer, { accentChosen, customColorChosen, designChanged, previewMoved } from '../../../src/domains/design/entity/DesignSlice.js';
+import reducer, { accentChosen, customColorChosen, designChanged, isDirty, previewFailed, previewMoved } from '../../../src/domains/design/entity/DesignSlice.js';
 import { openDesign, saveDesignDraft } from '../../../src/domains/design/control/DesignRequests.js';
 
 const PRESET = SITE_COLORS[0];
@@ -61,6 +61,24 @@ describe('DesignSlice', () => {
         expect(state).toMatchObject({ error: null, draft: { color: 'custom' } });
         state = reducer(state, accentChosen(null));
         expect(state.draft.accentColor).toBeNull();
+    });
+
+    it('knowsWhetherAChoiceIsNotAppliedYet', () => {
+        expect(isDirty(opened)).toBe(false);
+        const chosen = reducer(opened, designChanged({ key: 'theme', value: 'solide' }));
+        expect(isDirty(chosen)).toBe(true);
+        expect(isDirty(reducer(chosen, designChanged({ key: 'theme', value: 'klar' })))).toBe(false);
+        expect(isDirty(reducer(chosen, saveDesignDraft.fulfilled(chosen.draft, 's1')))).toBe(false);
+        // an accent and back to automatic: as before, though the computed palettes stay stored
+        const accent = reducer(opened, accentChosen(DARK_OWN));
+        expect(isDirty(accent)).toBe(true);
+        expect(isDirty(reducer(accent, accentChosen(null)))).toBe(false);
+    });
+
+    it('triesThePreviewAgainWithTheNextChoice', () => {
+        const failed = reducer(opened, previewFailed({ fallbackKey: 'design.previewFailed' }));
+        expect(reducer(failed, designChanged({ key: 'theme', value: 'solide' })).previewError).toBeNull();
+        expect(reducer(failed, customColorChosen(DARK_OWN)).previewError).toBeNull();
     });
 
     it('movesThePreviewAndMarksWhenItWasSaved', () => {

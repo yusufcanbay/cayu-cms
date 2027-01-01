@@ -1,5 +1,6 @@
 package de.cayu.cms.core.publish.boundary;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -10,6 +11,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
 
 import io.smallrye.mutiny.Uni;
@@ -22,6 +24,7 @@ import de.cayu.cms.core.media.control.ImageCrops;
 import de.cayu.cms.core.media.control.MediaService;
 import de.cayu.cms.core.media.control.MediaStorage;
 import de.cayu.cms.core.publish.control.PreviewAssets;
+import de.cayu.cms.core.publish.control.PreviewDesigns;
 import de.cayu.cms.core.publish.control.SiteAssets;
 import de.cayu.cms.core.publish.control.SiteLayout;
 import de.cayu.cms.core.publish.control.SiteRenderer;
@@ -63,14 +66,22 @@ public class PreviewAdminResource {
     @Inject
     SiteLayout siteLayout;
 
+    @Inject
+    PreviewDesigns previewDesigns;
+
+    /** {@code version}: as the page links its stylesheets — a design tried out on the design page is found by it, else the saved one counts. */
     @GET
     @Path("/assets/{path: .+}")
-    public Uni<Response> asset(@PathParam("path") final String path) {
+    public Uni<Response> asset(@PathParam("path") final String path, @QueryParam("v") final String version) {
         if (SiteAssets.DESIGN_CSS.equals(path) || SiteAssets.THEME_CSS.equals(path)) {
+            final Optional<DesignDto> triedOut = this.previewDesigns.find(version);
+            if (triedOut.isPresent()) {
+                return Uni.createFrom().item(() -> this.stylesheet(path, triedOut.get()));
+            }
             // the setting is read in its own session (SiteSettingsService.find) — finished even if the browser drops the preview
             final Uni<SiteSetting> lookup = this.siteSettingsService.find(SiteSettingsService.DESIGN);
             final Uni<SiteSetting> found = Uninterrupted.of(lookup);
-            return found.map(design -> this.stylesheet(path, design));
+            return found.map(setting -> this.stylesheet(path, this.siteSettingsService.toDesign(setting)));
         }
         if (SiteAssets.CUSTOM_CSS.equals(path)) {
             final Uni<SiteSetting> lookup = this.siteSettingsService.find(CustomCss.KEY);
@@ -86,13 +97,8 @@ public class PreviewAdminResource {
         return Response.ok(css != null ? css : "", PreviewAssets.css()).build();
     }
 
-    /**
-     * Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version,
-     * {@code <name>-crop-40-25-150.jpg} = a section chosen in the editor (made when first asked for).
-     */
     /** design.css of the chosen design, or theme.css of the chosen theme (known themes only — the design falls back otherwise) with its base. */
-    private Response stylesheet(final String path, final SiteSetting setting) {
-        final DesignDto design = this.siteSettingsService.toDesign(setting);
+    private Response stylesheet(final String path, final DesignDto design) {
         if (SiteAssets.DESIGN_CSS.equals(path)) {
             final String css = this.siteLayout.designCss(design);
             return Response.ok(css, PreviewAssets.css()).build();
@@ -101,6 +107,10 @@ public class PreviewAdminResource {
         return Response.ok(css, PreviewAssets.css()).build();
     }
 
+    /**
+     * Same file names as on the website: {@code <name>.jpg} = original, {@code <name>-960.jpg} = version,
+     * {@code <name>-crop-40-25-150.jpg} = a section chosen in the editor (made when first asked for).
+     */
     @GET
     @Path("/media/{id}/{name}")
     public Uni<Response> media(@PathParam("id") final UUID id, @PathParam("name") final String name) {

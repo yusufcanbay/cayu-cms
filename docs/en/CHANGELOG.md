@@ -12,6 +12,8 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   website by itself. It stays in the admin area and can be put up again. The pinboard shows all notes on a page of its own, or the latest
   three, for example on the home page. Notes can also be changed and deleted one by one right in the page.
   Only your own people can put up notes, and the four-eyes principle applies here too.
+- Design: the preview on the right shows every choice at once, without saving. The website only changes with "Apply". Leaving the page
+  before that asks first. When you set the accent colour back to "Automatic", the colour sketches no longer show the old colour either.
 
 ## 0.4.1 — 2026-12-28
 

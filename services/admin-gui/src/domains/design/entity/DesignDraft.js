@@ -33,6 +33,12 @@ export function withColors(design, changes) {
     return { design: { ...changed, customPalettes: computed }, computed: true, rejected: false };
 }
 
+/** Something chosen that is not on the website yet. The palettes are left out: they only follow from the colours, and stay stored for later. */
+export function differs(draft, saved) {
+    const keys = Object.keys({ ...saved, ...draft }).filter(key => key !== 'customPalettes');
+    return keys.some(key => (draft[key] ?? null) !== (saved[key] ?? null));
+}
+
 /** An accent colour of its own: one that is none of the preset colours. */
 export const ownAccent = (design) => Boolean(design.accentColor) && !SITE_COLORS.some(({ seed }) => seed === design.accentColor);
 

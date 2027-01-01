@@ -71,6 +71,9 @@ export const loadPreview    = (id, view) => get(`/api/admin/pages/${id}/preview?
 /** The draft as the website will show it — no edit marks (the design preview has no editor around it). */
 export const loadWebsitePreview = (id, view) =>
     get(`/api/admin/pages/${id}/preview/website?view=${encodeURIComponent(view)}`).then(response => response.data);
+/** The same with a design that is only tried out — nothing is saved. */
+export const loadDesignPreview = (id, view, design) =>
+    post(`/api/admin/pages/${id}/preview/website?view=${encodeURIComponent(view)}`, design).then(response => response.data);
 export const loadRevisions  = (id)       => get(`/api/admin/pages/${id}/revisions`).then(response => response.data);
 export const loadRevisionPreview = (id, revisionId, view) =>
     get(`/api/admin/pages/${id}/revisions/${revisionId}/preview?view=${encodeURIComponent(view)}`).then(response => response.data);

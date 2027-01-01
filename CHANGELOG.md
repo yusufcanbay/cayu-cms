@@ -11,6 +11,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   Die Pinnwand zeigt alle Zettel auf einer eigenen Seite oder die neuesten drei, zum Beispiel auf der Startseite.
   Ändern und einzeln löschen geht auch direkt in der Seite. Aufhängen können nur Ihre eigenen Leute, das Vier-Augen-Prinzip gilt
   auch hier.
+- Design: Die Vorschau rechts zeigt jede Auswahl sofort, ohne zu speichern. Die Website ändert sich erst mit „Übernehmen“. Wer die Seite
+  vorher verlässt, wird gefragt. Wählen Sie bei der Akzentfarbe wieder „Automatisch“, zeigen auch die Farbskizzen nicht mehr die alte Farbe.
 
 ## 0.4.1 — 28.12.2026
 

@@ -9,12 +9,14 @@ import { markColor } from '../../../../../design-system/js/sitePalette.js';
 import { pageOfLink } from '../entity/PreviewLinks.js';
 import { openDesign, saveDesignDraft } from '../control/DesignRequests.js';
 import { loadCustomCss } from '../control/CustomCssRequests.js';
-import { designChanged, previewFailed, previewMoved, previewRetried } from '../entity/DesignSlice.js';
+import { designChanged, isDirty, previewFailed, previewMoved, previewRetried } from '../entity/DesignSlice.js';
 import { WebsitePreview, previewSection } from './WebsitePreview.js';
 import { accentColors, colorMoods, mainColors } from './ColorChoices.js';
 import { errorBanner, spinner } from '../../../shared/components/PageParts.js';
 import { infoText } from '../../../shared/utils/errorText.js';
 import { keepInPreview } from '../../../shared/utils/previewFrame.js';
+import { UnsavedGuard } from '../../../shared/components/UnsavedGuard.js';
+import { loadDesignPreview } from '../../pages/control/PageControl.js';
 
 // the choices of the design, shared with core (checked there by DesignChoicesTest); the first is the default
 const NAVS = DESIGN_CHOICES.nav.values;
@@ -30,28 +32,41 @@ const LOGO_WIDTH = 480;
 /**
  * Look of the website: theme, colour palette (all checked for contrast), navigation, corners, photos of people, font, logo — with a preview
  * of the home page. Native radio buttons, so arrow keys and screen readers work without extra code. The draft lives in the store
- * (entity/DesignSlice.js); the preview is drawn by the page itself when its page, view or the saved design changed.
+ * (entity/DesignSlice.js); the preview shows it at once, the website only changes with „Übernehmen“.
  */
 class DesignPage extends BaseElement {
     constructor() {
         super();
-        this._preview = new WebsitePreview({ loaded: (doc) => this._stayInPreview(doc), failed: (error) => store.dispatch(previewFailed(error)) });
+        this._preview = new WebsitePreview({ loaded: (doc) => this._stayInPreview(doc), failed: (error) => store.dispatch(previewFailed(error)),
+            load: (pageId, view) => loadDesignPreview(pageId, view, this.state.design) });
+        this._guard = new UnsavedGuard(() => isDirty(store.getState().design));
     }
 
     extractState(state) {
-        return { ...state.design, design: state.design.draft, site: state.site.site, pages: state.pages.list, home: state.site.homePageId,
+        return { ...state.design, design: state.design.draft, dirty: isDirty(state.design), site: state.site.site, pages: state.pages.list, home: state.site.homePageId,
             customCss: state.customCss.saved };
     }
 
     connectedCallback() {
         super.connectedCallback();
+        this._guard.start();
         store.dispatch(openDesign());
         store.dispatch(loadCustomCss());
     }
 
-    /** The preview again when it shows another page or view, or the design was saved (the server draws it with the saved one). */
+    disconnectedCallback() {
+        this._guard.stop();
+        super.disconnectedCallback();
+    }
+
+    onBeforeLeave(_location, commands) {
+        return this._guard.beforeLeave(commands);
+    }
+
+    /** The preview again when it shows another page or view, a choice was made or the design was saved. */
     _refreshPreview() {
-        this._preview.show(this.querySelector('.cayu-design__frame'), this.state.preview, this.state.savedAt);
+        const { preview, design, savedAt } = this.state;
+        this._preview.show(this.querySelector('.cayu-design__frame'), preview, [savedAt, design]);
     }
 
     _retryPreview() {
@@ -93,11 +108,10 @@ class DesignPage extends BaseElement {
             shown.style.setProperty('--cayu-swatch-color', markColor(variant, current));
         }
         this.querySelectorAll('.cayu-scheme-sketch[data-scheme]').forEach((sketch) => {
+            // no computed palette (a preset colour with the automatic accent): the colours of its class again, not those set before
             const colors = design?.customPalettes?.[sketch.dataset.scheme];
-            if (colors) {
-                const shades = [markColor(sketch.dataset.scheme, colors), colors.secondaryContainer, colors.tertiaryContainer];
-                shades.forEach((shade, index) => sketch.style.setProperty(`--cayu-scheme-${index + 1}`, shade));
-            }
+            const shades = colors ? [markColor(sketch.dataset.scheme, colors), colors.secondaryContainer, colors.tertiaryContainer] : ['', '', ''];
+            shades.forEach((shade, index) => sketch.style.setProperty(`--cayu-scheme-${index + 1}`, shade));
         });
     }
 
@@ -124,7 +138,7 @@ class DesignPage extends BaseElement {
     }
 
     view() {
-        const { loading, design, colors, themes, preview, previewError, saving, message, error, customCss } = this.state;
+        const { loading, design, colors, themes, preview, previewError, saving, message, error, customCss, dirty } = this.state;
         if (loading) {
             return spinner();
         }
@@ -262,7 +276,7 @@ class DesignPage extends BaseElement {
                         <button type="submit" class="pf-btn pf-btn--filled" ?disabled="${saving}">${get('design.apply')}</button>
                     </div>
                 </form>
-                ${previewSection(preview, previewError, () => this._retryPreview())}
+                ${previewSection(preview, previewError, () => this._retryPreview(), dirty ? get('design.notApplied') : '')}
             </div>
         `;
     }

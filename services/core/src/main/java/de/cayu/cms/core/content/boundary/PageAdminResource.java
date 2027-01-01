@@ -38,6 +38,8 @@ import de.cayu.cms.core.footer.control.FooterService;
 import de.cayu.cms.core.publish.control.SiteGenerator;
 import de.cayu.cms.core.review.control.ReviewMail;
 import de.cayu.cms.core.review.control.ReviewService;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.control.SiteSettingsService;
 
 /**
  * Admin API for pages and blog posts. Access control follows with the login (phase 3).
@@ -78,6 +80,9 @@ public class PageAdminResource {
 
     @Inject
     ReviewMail reviewMail;
+
+    @Inject
+    SiteSettingsService siteSettingsService;
 
     @GET
     public Uni<List<PageSummaryDto>> getAll(@QueryParam("type") final PageType type) {
@@ -215,6 +220,26 @@ public class PageAdminResource {
 
     private Uni<String> websitePreview(final UUID id, final String view) {
         final Uni<String> made = this.siteGenerator.previewAsOnWebsite(id, view);
+        return Uninterrupted.of(made);
+    }
+
+    /** The same with a design that is only tried out on the design page (admins, like saving it) — nothing is saved. */
+    @POST
+    @InArea
+    @Path("/{id}/preview/website")
+    @Produces(MediaType.TEXT_HTML)
+    @RolesAllowed(Role.ADMIN_NAME)
+    public Uni<String> previewWithDesign(@PathParam("id") final UUID id, @QueryParam("view") final String view, @NotNull @Valid final DesignDto given) {
+        final DesignDto design = this.siteSettingsService.checkedDesign(given);
+        final Uni<Void> required = this.pageService.requireView(id, view);
+        final Uni<Void> checked = Uninterrupted.of(required);
+        return checked
+                .flatMap(ignored -> this.designPreview(id, view, design))
+                .onItem().ifNull().failWith(NotFoundException::new);
+    }
+
+    private Uni<String> designPreview(final UUID id, final String view, final DesignDto design) {
+        final Uni<String> made = this.siteGenerator.previewWithDesign(id, view, design);
         return Uninterrupted.of(made);
     }
 

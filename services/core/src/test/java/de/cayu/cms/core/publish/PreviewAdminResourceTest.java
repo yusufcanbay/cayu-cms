@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 import jakarta.inject.Inject;
@@ -18,6 +20,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.vertx.VertxContextSupport;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 
 import de.cayu.cms.core.TestSettings;
 import de.cayu.cms.core.content.entity.Page;
@@ -58,6 +61,56 @@ class PreviewAdminResourceTest {
         assertThat(html).contains("<div class=\"cayu-hero__lead cayu-text\" data-cayu-field=\"text\"></div>");
         assertThat(html).contains("data-cayu-field=\"items[0].title\">Karte A</h2>");
         assertThat(html).contains("href=\"/api/admin/preview/assets/theme.css?v=");
+    }
+
+    @Test
+    void aDesignTriedOutShowsInThePreviewAndIsNotSaved() {
+        final String id = this.createPage("vorschau-design", List.of());
+        TestSettings.whileSet("design", "{\"color\": \"blue\", \"theme\": \"klar\"}", () -> {
+            final String html = this.previewWith(id, design("teal", "solide")).then().statusCode(200).contentType(containsString("text/html"))
+                    .extract().asString();
+            assertThat(html).contains("cayu-nav-side").contains("cayu-corners-square").doesNotContain("data-cayu-field");
+            // the stylesheets as the page links them are those of the design tried out
+            given().when().get(stylesheet(html, "design.css")).then().statusCode(200).body(containsString("palette \"teal\""));
+            given().when().get(stylesheet(html, "theme.css")).then().statusCode(200).body(containsString("Theme \"Solide\""));
+
+            // everywhere else the saved one stays
+            given().when().get("/api/admin/settings/design").then().statusCode(200).body("color", is("blue")).body("theme", is("klar"));
+            final String saved = given().queryParam("view", "de").when().get("/api/admin/pages/" + id + "/preview/website")
+                    .then().statusCode(200).extract().asString();
+            assertThat(saved).contains("cayu-nav-top");
+            given().when().get(stylesheet(saved, "design.css")).then().statusCode(200).body(containsString("palette \"blue\""));
+        });
+    }
+
+    @Test
+    void aDesignTriedOutIsCheckedLikeASavedOne() {
+        final String id = this.createPage("vorschau-design-falsch", List.of());
+        this.previewWith(id, design("nocolour", "klar")).then().statusCode(400).body("code", is("design.unknownColor"));
+        this.previewWith(id, design("teal", "nostyle")).then().statusCode(400).body("code", is("design.unknownTheme"));
+        this.previewWith("0192f3c4-0000-7000-8000-000000000000", design("teal", "klar")).then().statusCode(404);
+    }
+
+    @Test
+    @TestSecurity(user = "test-editor", roles = "EDITOR")
+    void onlyAdminsTryOutDesigns() {
+        this.previewWith("0192f3c4-0000-7000-8000-000000000000", design("teal", "klar")).then().statusCode(403);
+    }
+
+    private static Map<String, Object> design(final String color, final String theme) {
+        return Map.of("color", color, "theme", theme, "corners", "square", "font", "roboto", "nav", "side", "showName", true);
+    }
+
+    private Response previewWith(final String pageId, final Map<String, Object> design) {
+        return given().contentType(ContentType.JSON).body(design).queryParam("view", "de").when().post("/api/admin/pages/" + pageId + "/preview/website");
+    }
+
+    /** The address of a stylesheet as the page links it, with its version. */
+    private static String stylesheet(final String html, final String name) {
+        // the link up to the closing quote: "/api/admin/preview/assets/design.css?v=00d9ea542bb6" ✓, without a version ✗
+        final Matcher link = Pattern.compile("/api/admin/preview/assets/" + Pattern.quote(name) + "\\?v=[0-9a-f]+").matcher(html);
+        assertThat(link.find()).as(name).isTrue();
+        return link.group();
     }
 
     @Test

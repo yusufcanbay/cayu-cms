@@ -450,7 +450,7 @@ public class SiteLayout {
      * Short hash of the stylesheets, appended as {@code ?v=} — browsers keep /assets/ for a week (Caddy), so a new
      * design or a new version of the theme must come under a new address to be seen at once.
      */
-    private String assetVersion(final SiteModel model) {
+    String assetVersion(final SiteModel model) {
         final String theme = this.themes.themeOf(model);
         final String themeHash = this.themeAssetHashes.computeIfAbsent(theme, key -> this.sha256(
                 this.themes.readAsset(SiteThemes.TOKENS_CSS), this.themes.themeCss(key),

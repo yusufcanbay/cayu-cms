@@ -1069,6 +1069,19 @@ cayu-editor-footer-panel {
     min-width: 0;
 }
 
+/* above the frame while a choice is not applied yet; the empty line stays for screen readers, without taking room */
+.cayu-design__preview-note {
+    margin: 0;
+    padding: var(--pf-space-3) var(--pf-space-6);
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font: var(--md-sys-typescale-body-medium);
+}
+
+.cayu-design__preview-note:empty {
+    padding: 0;
+}
+
 /* why the preview could not be loaded and the button to try again, above the frame */
 .cayu-design__preview-error {
     display: flex;

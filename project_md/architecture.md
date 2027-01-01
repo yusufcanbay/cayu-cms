@@ -83,7 +83,8 @@ Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.
     `/api/admin/preview/assets|media/*` (nur erlaubte Dateien).
   - `GET /api/admin/pages/{id}/preview/website?view=` zeigt denselben Entwurf ohne Markierungen, so wie die Website ihn
     zeigen wird (Modus `AS_ON_WEBSITE`) — für die Vorschau unter „Design“, um die kein Editor steht (sonst stünden dort
-    leere Felder, z. B. ein Karten-Link ohne Text).
+    leere Felder, z. B. ein Karten-Link ohne Text). `POST` auf dieselbe Adresse mit einem Design (nur ADMIN) zeigt ihn mit diesem Design, ohne
+    es zu speichern: geprüft wie beim Speichern, die Stil-Dateien dazu merkt sich `PreviewDesigns` kurz im Speicher (gefunden über `?v=`).
   - Die Vorschau steht als `srcdoc`-iframe (gleicher Ursprung, kein Skript im iframe); `FrameEditor` macht
     Texte bearbeitbar (`contenteditable`, beim Einfügen nur reiner Text), setzt pro Komponente eine Leiste
     (↑ ↓ Einstellungen Einfügen Löschen) und markiert fehlende Texte; `editor-frame.css` nur im Editor.
@@ -205,7 +206,8 @@ Alle Tabellen mit veränderlichen Daten haben zusätzlich `date_created`, `date_
 | POST | `/{id}/publish`, `/{id}/unpublish` | veröffentlichen / zurückziehen (Entwurf bleibt) |
 | GET | `/{id}/linked-from` | Seiten, die auf diese Seite verlinken (Hinweis vor dem Löschen) |
 | GET | `/{id}/preview?view=…` | Entwurf einer Ansicht als HTML für den Editor (echtes Theme + Bearbeiten-Marken) |
-| GET | `/{id}/preview/website?view=…` | Entwurf, wie die Website ihn zeigen wird (Vorschau unter Design) |
+| GET | `/{id}/preview/website?view=…` | Entwurf, wie die Website ihn zeigen wird (Vorschau beim eigenen CSS) |
+| POST | `/{id}/preview/website?view=…` | dasselbe mit einem Design, das nur ausprobiert wird (Vorschau unter Design) |
 | GET | `/{id}/revisions`, `/{id}/revisions/{rid}` | Versionen |
 | GET | `/{id}/revisions/{rid}/preview` | eine Version als HTML |
 | POST | `/{id}/revisions/{rid}/restore` | Version in den Entwurf zurückholen |

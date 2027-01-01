@@ -14,6 +14,7 @@ import io.smallrye.mutiny.Uni;
 
 import de.cayu.cms.core.common.Workers;
 import de.cayu.cms.core.extension.control.ExtensionContent;
+import de.cayu.cms.core.setting.boundary.DesignDto;
 import de.cayu.cms.core.version.control.ParkedSite;
 
 /**
@@ -37,6 +38,12 @@ public class SiteGenerator {
 
     @Inject
     SiteRenderer siteRenderer;
+
+    @Inject
+    SiteLayout siteLayout;
+
+    @Inject
+    PreviewDesigns previewDesigns;
 
     @Inject
     SiteWriter siteWriter;
@@ -103,6 +110,27 @@ public class SiteGenerator {
     public Uni<String> previewAsOnWebsite(final UUID pageId, final String view) {
         final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view).flatMap(this::withExtensions);
         return this.onWorker(loaded, this::renderAsOnWebsite);
+    }
+
+    /**
+     * Like {@link #previewAsOnWebsite(UUID, String)}, with a design that is not saved (checked before: SiteSettingsService.checkedDesign) — the
+     * design page shows a choice at once, the website stays as it is.
+     */
+    public Uni<String> previewWithDesign(final UUID pageId, final String view, final DesignDto design) {
+        final Uni<SiteModelLoader.Preview> loaded = this.siteModelLoader.loadPreview(pageId, view)
+                .invoke(preview -> this.tryOut(preview, design))
+                .flatMap(this::withExtensions);
+        return this.onWorker(loaded, this::renderAsOnWebsite);
+    }
+
+    /** The loaded model is this preview's own, so the design is set on it; its stylesheets are asked for by their version afterwards. */
+    private void tryOut(final SiteModelLoader.Preview preview, final DesignDto design) {
+        if (preview == null) {
+            return;
+        }
+        final SiteModel model = preview.model().setDesign(design).setTheme(design.theme());
+        final String version = this.siteLayout.assetVersion(model);
+        this.previewDesigns.keep(version, design);
     }
 
     private String renderAsOnWebsite(final SiteModelLoader.Preview preview) {

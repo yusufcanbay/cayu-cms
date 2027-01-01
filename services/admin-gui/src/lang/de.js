@@ -1457,6 +1457,7 @@ export default {
         apply:       'Übernehmen',
         saved:       'Das Design ist übernommen — auch auf der Website.',
         preview:     'Vorschau',
+        notApplied:  'Nur in der Vorschau. Auf der Website ändert sich erst etwas, wenn Sie unten links auf „Übernehmen“ klicken.',
         previewTitle:'Vorschau der Startseite',
         previewFailed: 'Die Vorschau konnte nicht geladen werden.',
         previewRetry: 'Vorschau neu laden',

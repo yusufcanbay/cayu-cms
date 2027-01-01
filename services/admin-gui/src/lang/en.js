@@ -1457,6 +1457,7 @@ export default {
         apply:       'Apply',
         saved:       'The design is applied — on the website too.',
         preview:     'Preview',
+        notApplied:  'Only in the preview. The website changes when you click “Apply” at the bottom left.',
         previewTitle:'Preview of the home page',
         previewFailed: 'The preview could not be loaded.',
         previewRetry: 'Load the preview again',
