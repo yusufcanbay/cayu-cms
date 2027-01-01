@@ -18,7 +18,7 @@ import de.cayu.cms.core.setting.control.CustomPalette;
  * {@code accentColor} (a second colour for the accent tiles) the admin computes the palettes of a preset colour the same
  * way. {@code stickyHeader} = the header stays at the top while scrolling (on wide screens only). {@code contactBar} = a
  * narrow bar above the header with phone and mail of the main address and a link to the opening hours (ticket #24; off by default). {@code width} = how wide the pages may get on
- * large screens (missing: as before).
+ * large screens (missing: as before). {@code headerTone} = the colour of the header with the menu, whatever the background (missing: as the theme draws it).
  */
 public record DesignDto(
         @NotNull @Pattern(regexp = COLOR_KEY) String color,
@@ -38,7 +38,8 @@ public record DesignDto(
         Boolean stickyHeader,
         Boolean contactBar,
         Footer footer,
-        Width width
+        Width width,
+        HeaderTone headerTone
 ) {
 
     /** Left out of a request or file: false / 0, as before — Jackson 3 refuses a missing primitive, so these are wrappers, never null after this. */
@@ -53,7 +54,7 @@ public record DesignDto(
     public static final String COLOR_KEY = "^[a-z]{2,20}$";
 
     public static final DesignDto DEFAULT = new DesignDto("blue", Scheme.CALM, Corners.ROUNDED, Font.ROBOTO, Nav.TOP, null, true, "klar",
-            null, null, Background.TINTED, null, Portraits.THEME, false, false, Footer.SIMPLE, Width.NORMAL);
+            null, null, Background.TINTED, null, Portraits.THEME, false, false, Footer.SIMPLE, Width.NORMAL, HeaderTone.THEME);
 
     /** Palettes computed by the admin are in use: an own colour, or a second colour for the accent. */
     public boolean usesComputedPalettes() {

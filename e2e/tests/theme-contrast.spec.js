@@ -17,6 +17,10 @@ const COLORS = json('design-system/css/colors/index.json');
 // the files of a colour: calm, vivid, brand (services/design-system/js/sitePalette.js, VARIANTS)
 const VARIANT_SUFFIXES = ['', '-vivid', '-brand'];
 const BACKGROUNDS = ['', 'cayu-surface-white', 'cayu-surface-colored'];
+// the colours of the header, each once per palette: none of them follows the background. The scheme "brand" has a main colour of its own there
+const HEADER = json('design-system/design-choices.json').headerTone;
+const headerTones = palette => HEADER.values.slice(1).map(tone => HEADER.class + tone)
+    .map(name => (name === `${HEADER.class}primary` && palette.endsWith('-brand') ? `${name} ${HEADER.class}brand` : name));
 // WCAG 2.2: 1.4.3 text (AA), 1.4.11 what is not text, so the focus ring
 const TEXT_MINIMUM = 4.5;
 const RING_MINIMUM = 3;
@@ -36,7 +40,9 @@ const SAMPLE = `
         <a class="cayu-nav__link" href="#">Seite</a>
         <a class="cayu-nav__link" href="#" aria-current="page">Diese Seite</a>
         <a class="cayu-nav__link cayu-nav__link--section" href="#">Bereich</a>
-        <nav class="cayu-nav"><a class="cayu-nav__link cayu-nav__link--button" href="#">Als Knopf</a></nav>
+        <nav class="cayu-nav"><ul class="cayu-nav__list"><li><a class="cayu-nav__link cayu-nav__link--button" href="#">Als Knopf</a></li></ul>
+            <ul class="cayu-nav__mobile-list"><li><a class="cayu-nav__link cayu-nav__link--button" href="#">Als Knopf im Menü</a></li>
+                <li><a class="cayu-nav__link" href="#" aria-current="page">Diese Seite im Menü</a></li></ul></nav>
         <a class="cayu-search-link" href="#">Suche</a>
         <a class="cayu-search-link" href="#" aria-current="page">Suche offen</a>
         <a class="cayu-easy-link" href="#">Leichte Sprache</a>
@@ -60,7 +66,7 @@ const SAMPLE = `
     ${['', 'cayu-footer--dark', 'cayu-footer--black'].map(footer).join('')}`;
 
 /** Runs in the page: what is too weak right now, as readable lines. */
-function tooWeak({ textMinimum, ringMinimum }) {
+function tooWeak({ within, textMinimum, ringMinimum }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
     // painted over white: under the dark veil of a large hero a white photo is the worst case for light text
     const painted = (colors) => {
@@ -103,10 +109,11 @@ function tooWeak({ textMinimum, ringMinimum }) {
             weak.push({ line: `${what}: ${place(element)}`, ratio: Math.round(ratio * 100) / 100 });
         }
     };
-    for (const element of document.querySelectorAll('a, p, button, .cayu-contact-bar li')) {
+    const all = selector => document.querySelector(within).querySelectorAll(selector);
+    for (const element of all('a, p, button, .cayu-contact-bar li')) {
         compare('Text', element, getComputedStyle(element).color, layers(element), textMinimum);
     }
-    for (const element of document.querySelectorAll('a, button')) {
+    for (const element of all('a, button')) {
         element.focus();
         const style = getComputedStyle(element);
         // a ring with a negative offset lies inside the element, else around it
@@ -130,11 +137,12 @@ for (const theme of THEMES) {
             await page.emulateMedia({ contrast });
             for (const palette of COLORS.flatMap(color => VARIANT_SUFFIXES.map(suffix => color + suffix))) {
                 await page.evaluate(css => document.getElementById('palette').textContent = css, read(`design-system/css/colors/${palette}.css`));
-                for (const background of BACKGROUNDS) {
-                    await page.evaluate(name => document.body.className = `cayu-body ${name}`, background);
-                    for (const { line, ratio } of await page.evaluate(tooWeak, { textMinimum: TEXT_MINIMUM, ringMinimum: RING_MINIMUM })) {
+                const looks = [...BACKGROUNDS.map(name => ({ name, within: 'body' })), ...headerTones(palette).map(name => ({ name, within: 'header' }))];
+                for (const { name: look, within } of looks) {
+                    await page.evaluate(name => document.body.className = `cayu-body ${name}`, look);
+                    for (const { line, ratio } of await page.evaluate(tooWeak, { within, textMinimum: TEXT_MINIMUM, ringMinimum: RING_MINIMUM })) {
                         if (ratio < (worst.get(line)?.ratio ?? Infinity)) {
-                            worst.set(line, { ratio, where: `${palette} ${background} ${contrast}` });
+                            worst.set(line, { ratio, where: `${palette} ${look} ${contrast}` });
                         }
                     }
                 }

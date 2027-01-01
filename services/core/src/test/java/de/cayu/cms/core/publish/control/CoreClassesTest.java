@@ -16,9 +16,9 @@ class CoreClassesTest {
 
     /** Every other theme builds on klar: its CSS comes first (SiteRenderer), so the base styles are there for all. */
     @Test
-    void theBaseThemeStylesBodyAndStickyHeader() throws IOException {
+    void theBaseThemeStylesBodyAndHeader() throws IOException {
         final String css = Files.readString(KLAR);
-        assertThat(css).contains("." + CoreClasses.BODY).contains("." + CoreClasses.STICKY_HEADER);
+        assertThat(css).contains("." + CoreClasses.BODY).contains("." + CoreClasses.STICKY_HEADER).contains("." + CoreClasses.BRAND_HEADER);
     }
 
     @Test

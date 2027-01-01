@@ -14,6 +14,10 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
   Only your own people can put up notes, and the four-eyes principle applies here too.
 - Design: the preview on the right shows every choice at once, without saving. The website only changes with "Apply". Leaving the page
   before that asks first. When you set the accent colour back to "Automatic", the colour sketches no longer show the old colour either.
+- Design, "Colour of the menu": the header with logo and menu can have a colour of its own, whatever the background of the page: white,
+  lightly tinted, in your main colour or dark. Without a choice it stays the way the style shows it, so your website looks the same after
+  the update.
+- Contact bar: on a phone, telephone, email and opening hours are a little further apart and easier to tap.
 
 ## 0.4.1 — 2026-12-28
 

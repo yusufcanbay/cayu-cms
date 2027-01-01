@@ -13,6 +13,10 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
   auch hier.
 - Design: Die Vorschau rechts zeigt jede Auswahl sofort, ohne zu speichern. Die Website ändert sich erst mit „Übernehmen“. Wer die Seite
   vorher verlässt, wird gefragt. Wählen Sie bei der Akzentfarbe wieder „Automatisch“, zeigen auch die Farbskizzen nicht mehr die alte Farbe.
+- Design, „Farbe des Menüs“: Der Kopf mit Logo und Menü hat auf Wunsch seine eigene Farbe, unabhängig vom Hintergrund der Seite: weiß,
+  hell getönt, in Ihrer Hauptfarbe oder dunkel. Ohne Auswahl bleibt er, wie der Stil ihn zeigt. Ihre Website sieht nach dem Update also
+  gleich aus.
+- Kontaktleiste: Am Handy stehen Telefon, E-Mail und Öffnungszeiten etwas weiter auseinander und lassen sich sicherer antippen.
 
 ## 0.4.1 — 28.12.2026
 

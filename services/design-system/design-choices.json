@@ -5,6 +5,7 @@
   "font": { "class": "cayu-font-", "values": ["roboto", "atkinson", "inter", "nunito", "barlow", "lexend", "opensans", "fira", "merriweather", "source", "elegant", "system"] },
   "nav": { "class": "cayu-nav-", "values": ["top", "centered", "side", "hamburger", "panel"] },
   "background": { "class": "cayu-surface-", "values": ["tinted", "white", "colored"] },
+  "headerTone": { "class": "cayu-header-tone-", "values": ["theme", "white", "tinted", "primary", "dark"] },
   "portraits": { "class": "cayu-portraits-", "values": ["theme", "round", "rounded", "square"] },
   "footer": { "values": ["simple", "columns"] },
   "width": { "class": "cayu-width-", "values": ["normal", "wide", "wider"] }

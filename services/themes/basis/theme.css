@@ -3073,7 +3073,8 @@ img.cayu-text-image__image {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--pf-space-1) var(--pf-space-6);
+    /* between the rows on a phone: with the 16px of a line, links are 24px apart (WCAG 2.5.8) */
+    gap: var(--pf-space-2) var(--pf-space-6);
     margin-block: 0;
     padding-block: var(--pf-space-1);
     list-style: none;
@@ -3239,6 +3240,94 @@ img.cayu-text-image__image {
 
 .cayu-header .cayu-nav .cayu-nav__link.cayu-nav__link--button:not([aria-current="page"]):hover {
     background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-primary) var(--md-sys-state-hover-opacity), transparent) 0 0);
+}
+
+/* ── Colour of the header (design: headerTone) ─────────────────────────────── */
+
+/*
+ * Chosen apart from the background of the pages, the same in every theme (the class of <body> makes these rules win over a theme's own header).
+ * A tone says which surface, text and lines the header has; the menus opened from it are a light surface of their own, so they set them back.
+ * "theme" has no class. Every tone is measured in every palette: e2e/tests/theme-contrast.spec.js.
+ */
+.cayu-header-tone-white .cayu-header {
+    /* white in every palette and on every background */
+    --cayu-header-surface: var(--md-sys-color-surface-container-lowest);
+}
+
+.cayu-header-tone-tinted .cayu-header {
+    /* from the container, not the surfaces: those lose their colour with the background "white" */
+    --cayu-header-surface: color-mix(in srgb, var(--md-sys-color-secondary-container) 50%, var(--pf-color-white));
+}
+
+.cayu-header-tone-primary .cayu-header {
+    --cayu-header-surface: var(--md-sys-color-primary);
+    --cayu-header-text: var(--md-sys-color-on-primary);
+}
+
+/* the chosen colour itself, like the tiles of the scheme "brand" */
+.cayu-header-tone-primary.cayu-header-tone-brand .cayu-header {
+    --cayu-header-surface: var(--md-sys-color-primary-container);
+    --cayu-header-text: var(--md-sys-color-on-primary-container);
+}
+
+.cayu-header-tone-dark .cayu-header {
+    --cayu-header-surface: var(--md-sys-color-inverse-surface);
+    --cayu-header-text: var(--md-sys-color-inverse-on-surface);
+}
+
+:is(.cayu-header-tone-white, .cayu-header-tone-tinted) .cayu-header {
+    --cayu-header-text: var(--md-sys-color-on-surface);
+    --cayu-header-line: var(--md-sys-color-outline);
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
+}
+
+:is(.cayu-header-tone-primary, .cayu-header-tone-dark) .cayu-header {
+    --cayu-header-line: var(--cayu-header-text);
+    --pf-focus-ring: 3px solid var(--cayu-header-text);
+}
+
+[class*="cayu-header-tone-"] .cayu-header {
+    background: var(--cayu-header-surface);
+    color: var(--cayu-header-text);
+}
+
+[class*="cayu-header-tone-"] .cayu-header :is(.cayu-nav__mobile-list, .cayu-languages__list):not(.cayu-panel__list) {
+    --cayu-header-text: var(--md-sys-color-on-surface);
+    --pf-focus-ring: var(--pf-focus-ring-on-light);
+    background: var(--md-sys-color-surface-container);
+}
+
+[class*="cayu-header-tone-"] .cayu-header :is(.cayu-header__brand, .cayu-nav__link, .cayu-languages__link, .cayu-search-link, .cayu-easy-link,
+    .cayu-nav__toggle, .cayu-languages__toggle):not([aria-current], .cayu-nav__link--section) {
+    color: var(--cayu-header-text);
+}
+
+[class*="cayu-header-tone-"] .cayu-header :is(.cayu-search-link:not([aria-current]), .cayu-easy-link, .cayu-nav__toggle, .cayu-languages__toggle) {
+    border-color: var(--cayu-header-line);
+}
+
+/* where one is: the M3 active indicator (pill), also in the themes that only underline it — their line in the main colour would vanish here */
+:is(.cayu-header-tone-tinted, .cayu-header-tone-primary, .cayu-header-tone-dark) .cayu-header .cayu-nav__link:is([aria-current="page"], .cayu-nav__link--section) {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* an entry shown as a button is filled with the main colour: on a header in that colour the other way round (not in the open menu, that is light) */
+.cayu-header-tone-primary .cayu-header .cayu-nav .cayu-nav__list .cayu-nav__link.cayu-nav__link--button:not([aria-current="page"]) {
+    background: var(--cayu-header-text);
+    color: var(--cayu-header-surface);
+}
+
+/* the contact bar has the main colour as well: a line keeps the two apart */
+.cayu-header-tone-primary .cayu-contact-bar {
+    border-bottom: 1px solid currentColor;
+}
+
+@media (prefers-contrast: more) {
+    /* the containers of the high contrast palettes are dark: half mixed with white they would suit no text */
+    .cayu-header-tone-tinted .cayu-header {
+        --cayu-header-surface: var(--md-sys-color-surface-container);
+    }
 }
 
 /* ── Footer with columns (design: footer = columns) ────────────────────────── */

@@ -67,7 +67,7 @@ kümmert sich CaYu.
 - **Formulare nach Wunsch:** Mit dem Formular-Baukasten entstehen beliebige Formulare – Anmeldung, Anfrage,
   Rückmeldung. Felder für Text, E-Mail, Telefon, Nachricht, Auswahl, Ankreuzfeld, Datum und Zahl, dazu Hinweistexte,
   Pflichtfelder, mehrere Schritte und Felder, die nur bei einer bestimmten Antwort erscheinen. Alles barrierefrei.
-- **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift und Menü-Art. Jede Farbe – auch die
+- **Aussehen:** 8 Stile, 16 fertige Farben oder eine eigene Farbe, Logo, Schrift, Menü-Art und eine eigene Farbe für das Menü. Jede Farbe – auch die
   eigene – wird auf ausreichenden Kontrast geprüft. Man kann also nichts Unlesbares auswählen. Das Symbol im
   Browser-Tab (Favicon) entsteht von selbst aus dem Logo oder dem Anfangsbuchstaben. Das Logo darf auch eine
   SVG-Zeichnung sein; sie wird beim Hochladen gesäubert.

@@ -39,6 +39,7 @@ import de.cayu.cms.core.publish.control.SiteModel.PageView;
 import de.cayu.cms.core.publish.control.SiteRenderer.Mode;
 import de.cayu.cms.core.setting.boundary.Background;
 import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.boundary.HeaderTone;
 import de.cayu.cms.core.setting.boundary.Nav;
 import de.cayu.cms.core.setting.boundary.Portraits;
 import de.cayu.cms.core.setting.boundary.Scheme;
@@ -427,7 +428,7 @@ public class SiteLayout {
         return design.corners().htmlClass() + " " + design.font().htmlClass();
     }
     /**
-     * Classes of {@code <body>} from the design: menu, background, shape of portraits and width (each only when chosen), sticky header —
+     * Classes of {@code <body>} from the design: menu, background, shape of portraits, width and colour of the header (each only when chosen), sticky header —
      * the themes and palettes style them (design-choices.json).
      */
     private static String bodyClasses(final DesignDto design) {
@@ -440,6 +441,13 @@ public class SiteLayout {
         final Width width = Objects.requireNonNullElse(design.width(), Width.NORMAL);
         if (width != Width.NORMAL) {
             classes.add(width.bodyClass());
+        }
+        final HeaderTone headerTone = Objects.requireNonNullElse(design.headerTone(), HeaderTone.THEME);
+        if (headerTone != HeaderTone.THEME) {
+            classes.add(headerTone.bodyClass());
+        }
+        if (headerTone == HeaderTone.PRIMARY && design.scheme() == Scheme.BRAND) {
+            classes.add(CoreClasses.BRAND_HEADER);
         }
         if (design.stickyHeader()) {
             classes.add(CoreClasses.STICKY_HEADER);

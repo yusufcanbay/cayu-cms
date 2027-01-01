@@ -1294,6 +1294,76 @@ test('accentColourAndBackgroundAreChosenInTheDesignAndReachTheWebsite', async ({
     }
 });
 
+test('colourOfTheHeaderIsChosenApartFromTheBackground', async ({ page }) => {
+    const before = await loadDesign();
+    const looks = () => page.evaluate(() => {
+        const style = (selector, property) => getComputedStyle(document.querySelector(selector))[property];
+        return { header: style('.cayu-header', 'backgroundColor'), link: style('.cayu-header .cayu-header__brand', 'color'), page: style('body', 'backgroundColor') };
+    });
+    const choose = async (tone) => {
+        await page.goto('/admin/design');
+        await colourGroup(page, 'Farbe des Menüs').locator('label').filter({ has: page.getByText(tone, { exact: true }) }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        await page.goto(SITE.contact);
+    };
+    try {
+        await saveDesign({ ...before, color: 'blue', scheme: 'vivid', background: 'white', headerTone: 'theme' });
+        await page.goto(SITE.contact);
+        const asInTheme = await looks();
+
+        await choose('Hauptfarbe');
+        expect((await loadDesign())).toMatchObject({ headerTone: 'primary', background: 'white' });
+        const primary = await looks();
+        expect(primary.header).not.toBe(asInTheme.header);
+        expect(primary.link).toBe('rgb(255, 255, 255)');
+        // the page itself stays as it was
+        expect(primary.page).toBe(asInTheme.page);
+
+        // another background: the header keeps its colour
+        await saveDesign({ ...await loadDesign(), background: 'colored' });
+        await page.goto(SITE.contact);
+        const onColour = await looks();
+        expect(onColour.page).not.toBe(primary.page);
+        expect(onColour.header).toBe(primary.header);
+
+        await saveDesign({ ...await loadDesign(), background: 'white' });
+        await choose('Wie im Stil');
+        expect(await looks()).toEqual(asInTheme);
+    } finally {
+        await saveDesign(before);
+    }
+});
+
+test('everyColourOfTheHeaderIsAccessibleInEveryMenu', async ({ page }) => {
+    test.setTimeout(300_000);
+    const before = await loadDesign();
+    const navs = ['top', 'centered', 'side', 'hamburger', 'panel'];
+    const tones = ['white', 'tinted', 'primary', 'dark'];
+    const found = {};
+    try {
+        // every colour with every menu, the styles taking turns
+        for (const [index, { nav, headerTone }] of navs.flatMap(nav => tones.map(headerTone => ({ nav, headerTone }))).entries()) {
+            const theme = THEMES[index % THEMES.length];
+            const scheme = SCHEMES[index % SCHEMES.length];
+            await saveDesign({ ...before, nav, headerTone, theme, scheme, color: 'amber', background: 'white', contactBar: true });
+            for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+                await page.setViewportSize(viewport);
+                await page.goto(SITE.contact);
+                const menu = page.getByRole('navigation', { name: 'Hauptmenü' });
+                if (!(await menu.getByRole('link', { name: 'Kontakt' }).first().isVisible())) {
+                    await menu.getByText('Menü', { exact: true }).filter({ visible: true }).click();
+                    await expect(menu.getByRole('link', { name: 'Kontakt' }).filter({ visible: true }).first()).toBeVisible();
+                }
+                found[`${theme} ${scheme} ${nav} ${headerTone} ${viewport.width}`] = await violations(page);
+            }
+        }
+    } finally {
+        await saveDesign(before);
+    }
+    expect(Object.entries(found).filter(([, problems]) => problems.length > 0)).toEqual([]);
+});
+
 test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ page }) => {
     const before = await loadDesign();
     // a team of its own: one person with a photo, one without — whatever the website has

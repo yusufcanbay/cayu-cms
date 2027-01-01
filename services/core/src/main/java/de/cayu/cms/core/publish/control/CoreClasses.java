@@ -10,6 +10,11 @@ final class CoreClasses {
     static final String BODY = "cayu-body";
     /** On {@code <body>} when the header stays at the top while scrolling (basis/theme.css, the others build on it). */
     static final String STICKY_HEADER = "cayu-header-sticky";
+    /**
+     * On {@code <body>} beside the header in the main colour when the design shows the chosen colour itself (scheme "brand"): the header then has it
+     * too, like the tiles — the palette's own main colour is a darker one there (a yellow's is brown).
+     */
+    static final String BRAND_HEADER = "cayu-header-tone-brand";
     /** Around a block in the editor preview (editor-frame.css of the admin). */
     static final String EDIT_BLOCK = "cayu-edit-block";
     /**

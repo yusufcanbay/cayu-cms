@@ -65,6 +65,8 @@ const TEXTS = [
     ['design.cornerOptions.*', DESIGN.corners.values],
     ['design.fontOptions.*', DESIGN.font.values],
     ['design.fontHints.*', DESIGN.font.values],
+    ['design.headerTones.*.name', DESIGN.headerTone.values],
+    ['design.headerTones.*.description', DESIGN.headerTone.values],
     ['design.portraitOptions.*.name', DESIGN.portraits.values],
     ['design.portraitOptions.*.description', DESIGN.portraits.values],
     ['design.widths.*.name', DESIGN.width.values],

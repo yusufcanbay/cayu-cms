@@ -467,6 +467,11 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
 - **Sticky header** (`design.stickyHeader`): class `cayu-header-sticky` on `<body>`; the header only stays at the top from 64rem
   width and 40rem height (on a phone it would cover too much), never with side navigation.
   `scroll-padding-top`, so that jump targets and focus are not hidden under it (WCAG 2.4.11).
+- **Colour of the menu** (`design.headerTone`: `theme`, `white`, `tinted`, `primary`, `dark`): the header apart from the background of the
+  page. Class `cayu-header-tone-…` on `<body>`, none for `theme` (default, also when the value is missing — everything looks the same after
+  an update). `basis/theme.css` turns it into surface, text, lines and focus ring for all styles; opened menus stay light. With the colour
+  mood `brand` + `primary`, `cayu-header-tone-brand` is added: the header in the chosen colour itself instead of the darker main colour of
+  the palette. Contrast of every colour in every style: `e2e/tests/theme-contrast.spec.js`.
 - **Button in the menu** (`menu_item.button`, in the menu "Show as button" („Als Knopf zeigen“)): a main item of the main menu as a filled
   M3 button in the main color (`cayu-nav__link--button`), in every style and in the mobile menu; on its own
   page a menu item like the others, marked as usual in the style. Footer and sub-items: `menu.buttonOnlyMain`. Included in website templates.

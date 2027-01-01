@@ -67,7 +67,7 @@ chair of the club. They write texts and add photos – CaYu takes care of securi
 - **Forms as you like:** The form builder lets you create any form – registration, inquiry,
   feedback. Fields for text, email, phone, message, choice, checkbox, date and number, plus hint texts,
   required fields, multiple steps and fields that appear only for a particular answer. All accessible.
-- **Appearance:** 8 styles, 16 ready-made colors or a custom color, logo, font and menu type. Every color – including your
+- **Appearance:** 8 styles, 16 ready-made colors or a custom color, logo, font, menu type and a color of its own for the menu. Every color – including your
   own – is checked for sufficient contrast. So you can't choose anything unreadable. The icon in the browser tab
   (favicon) is made automatically from the logo or the first letter. The logo may also be an SVG drawing; it is
   cleaned on upload.

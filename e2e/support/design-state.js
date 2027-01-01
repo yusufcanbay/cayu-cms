@@ -21,7 +21,7 @@ const KEPT = join(tmpdir(), 'cayu-e2e-design.json');
 /** Every design setting at the server's default (DesignDto.DEFAULT) — a new setting belongs in here too. */
 export const START_DESIGN = { color: 'blue', scheme: 'calm', accentColor: null, background: 'tinted', theme: 'klar',
     font: 'roboto', corners: 'rounded', nav: 'top', logoId: null, showName: true, portraits: 'theme', stickyHeader: false, contactBar: false,
-    footer: 'simple', width: 'normal' };
+    footer: 'simple', width: 'normal', headerTone: 'theme' };
 
 /** The languages of the demo (site template "demo"): German with easy language, and English. */
 export const START_SITE = { name: 'Hausarztpraxis Dr. Muster', defaultLanguage: 'de', languages: ['de', 'en'],

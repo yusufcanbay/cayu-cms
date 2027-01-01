@@ -174,6 +174,27 @@ class DesignTest {
     }
 
     @Test
+    void colourOfTheHeaderIsAClassOfThePagesOnlyWhenChosen() throws IOException {
+        final Map<String, Object> design = new HashMap<>(Map.of("color", "amber", "scheme", "vivid", "corners", "rounded", "font", "roboto", "nav", "top",
+                "showName", true, "background", "white", "headerTone", "primary"));
+        this.save(design).then().statusCode(200).body("headerTone", is("primary"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-white cayu-header-tone-primary\">");
+        // "brand" shows the chosen colour itself: the header too — only the one in the main colour
+        design.put("scheme", "brand");
+        this.save(design).then().statusCode(200);
+        assertThat(this.read("404.html")).contains("cayu-header-tone-primary cayu-header-tone-brand\">");
+        design.put("headerTone", "dark");
+        this.save(design).then().statusCode(200);
+        assertThat(this.read("404.html")).contains("cayu-header-tone-dark\">");
+        // without a choice: as the theme draws it, no class
+        design.remove("headerTone");
+        this.save(design).then().statusCode(200).body("headerTone", is("theme"));
+        assertThat(this.read("404.html")).contains("<body class=\"cayu-body cayu-nav-top cayu-surface-white\">");
+        design.put("headerTone", "pink");
+        this.save(design).then().statusCode(400);
+    }
+
+    @Test
     void headerStaysAtTheTopAndFooterShowsColumnsWithWhatThePagesSay() throws IOException {
         // the main address and a page with opening hours: the footer shows them — nothing typed twice
         final TestAddresses address = TestAddresses.main(Map.of("name", "Praxis Muster", "street", "Fußzeilenweg 1", "postalCode", "12345",

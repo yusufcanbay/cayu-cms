@@ -22,6 +22,7 @@ import { loadDesignPreview } from '../../pages/control/PageControl.js';
 const NAVS = DESIGN_CHOICES.nav.values;
 const SCHEMES = DESIGN_CHOICES.scheme.values;
 const BACKGROUNDS = DESIGN_CHOICES.background.values;
+const HEADER_TONES = DESIGN_CHOICES.headerTone.values;
 const CORNERS = DESIGN_CHOICES.corners.values;
 const PORTRAITS = DESIGN_CHOICES.portraits.values;
 const WIDTHS = DESIGN_CHOICES.width.values;
@@ -178,6 +179,16 @@ class DesignPage extends BaseElement {
                             ${this._radios('background', BACKGROUNDS, design.background ?? BACKGROUNDS[0], (background) => html`
                                 <span class="cayu-choice__label">${get(`design.backgrounds.${background}.name`)}</span>
                                 <span class="pf-hint pf-hint--small">${get(`design.backgrounds.${background}.description`)}</span>`)}
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="cayu-design__group" aria-describedby="cayu-design-header-tone-hint">
+                        <legend class="pf-section__title">${get('design.headerTone')}</legend>
+                        <span class="pf-hint" id="cayu-design-header-tone-hint">${get('design.headerToneHint')}</span>
+                        <div class="cayu-choices">
+                            ${this._radios('headerTone', HEADER_TONES, design.headerTone ?? HEADER_TONES[0], (tone) => html`
+                                <span class="cayu-choice__label">${get(`design.headerTones.${tone}.name`)}</span>
+                                <span class="pf-hint pf-hint--small">${get(`design.headerTones.${tone}.description`)}</span>`)}
                         </div>
                     </fieldset>
 

@@ -467,6 +467,11 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
 - **Mitlaufender Kopf** (`design.stickyHeader`): Klasse `cayu-header-sticky` am `<body>`; der Kopf bleibt nur ab 64rem
   Breite und 40rem Höhe oben (auf dem Handy würde er zu viel verdecken), nie bei der seitlichen Navigation.
   `scroll-padding-top`, damit Sprungziele und Fokus nicht unter ihm liegen (WCAG 2.4.11).
+- **Farbe des Menüs** (`design.headerTone`: `theme`, `white`, `tinted`, `primary`, `dark`): der Kopf unabhängig vom Hintergrund der
+  Seite. Klasse `cayu-header-tone-…` am `<body>`, keine bei `theme` (Standard, auch wenn der Wert fehlt — nach einem Update sieht alles
+  gleich aus). `basis/theme.css` setzt daraus Fläche, Schrift, Linien und Fokusring für alle Stile; geöffnete Menüs bleiben hell. Bei
+  Farbwirkung `brand` + `primary` kommt `cayu-header-tone-brand` dazu: der Kopf in der gewählten Farbe selbst statt in der dunkleren
+  Hauptfarbe der Palette. Kontrast jeder Farbe in jedem Stil: `e2e/tests/theme-contrast.spec.js`.
 - **Knopf im Menü** (`menu_item.button`, im Menü „Als Knopf zeigen“): ein Hauptpunkt des Hauptmenüs als gefüllter
   M3-Knopf in der Hauptfarbe (`cayu-nav__link--button`), in jedem Stil und im Handy-Menü; auf seiner eigenen
   Seite ein Menüpunkt wie die anderen, markiert wie im Stil üblich. Fußzeile und Unterpunkte: `menu.buttonOnlyMain`. Kommt mit in Website-Vorlagen.

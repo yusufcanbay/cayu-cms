@@ -24,6 +24,7 @@ public final class SiteJson {
     public static final String FONT = "font";
     public static final String NAV = "nav";
     public static final String BACKGROUND = "background";
+    public static final String HEADER_TONE = "headerTone";
     public static final String PORTRAITS = "portraits";
     public static final String FOOTER = "footer";
     public static final String WIDTH = "width";
