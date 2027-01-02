@@ -18,7 +18,8 @@ class CoreClassesTest {
     @Test
     void theBaseThemeStylesBodyAndHeader() throws IOException {
         final String css = Files.readString(KLAR);
-        assertThat(css).contains("." + CoreClasses.BODY).contains("." + CoreClasses.STICKY_HEADER).contains("." + CoreClasses.BRAND_HEADER);
+        assertThat(css).contains("." + CoreClasses.BODY).contains("." + CoreClasses.STICKY_HEADER).contains("." + CoreClasses.BRAND_HEADER)
+                .contains("." + CoreClasses.HEADER_ON_PHOTO);
     }
 
     @Test

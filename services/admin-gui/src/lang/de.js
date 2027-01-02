@@ -1426,6 +1426,8 @@ export default {
             primary: { name: 'Hauptfarbe', description: 'Kräftig in Ihrer Farbe.' },
             dark:    { name: 'Dunkel', description: 'Dunkle Fläche mit heller Schrift, passend zur dunklen Fußzeile.' },
         },
+        headerOnPhoto: 'Über dem Startbild durchsichtig',
+        headerOnPhotoHint: 'Beginnt eine Seite mit einem Hintergrundbild über die ganze Breite (Baustein „Hero“), liegen Logo und Menü darauf und laufen beim Scrollen nicht mit. Dafür braucht es ein helles Logo. Alle anderen Seiten zeigen die Farbe von oben. Beim Menü an der Seite ohne Wirkung.',
         navigation:  'Navigation',
         nav:         { top: 'Oben', centered: 'Oben zentriert', side: 'Seitlich links', hamburger: 'Immer Menü-Knopf', panel: 'Leiste rechts' },
         navHint:     { top: 'Logo links, Menü rechts', centered: 'Logo mittig, Menü darunter', side: 'Menü als Spalte (große Bildschirme)', hamburger: 'Menü auch am Computer hinter einem Knopf', panel: 'Knopf öffnet rechts eine Leiste, Unterseiten zum Aufklappen' },

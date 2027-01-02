@@ -1475,6 +1475,7 @@ img.cayu-text-image__image {
  * The bottom edge as a shape: cut off with clip-path, so the page shows through whatever lies below (no colour to
  * match, no image — the website's CSP allows none from data:). The text keeps a gap of the same height above the cut.
  * Curve and wave need shape(); a browser without it shows the straight edge — nothing gets lost.
+ * --cayu-hero-above: how far the photo reaches up behind the header (design: headerOnPhoto), else nothing.
  */
 .cayu-hero--edge-curve,
 .cayu-hero--edge-wave,
@@ -1484,19 +1485,21 @@ img.cayu-text-image__image {
 }
 
 .cayu-hero--edge-slant {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cayu-hero-edge)), 0 100%);
+    clip-path: polygon(0 calc(-1 * var(--cayu-hero-above, 0rem)), 100% calc(-1 * var(--cayu-hero-above, 0rem)), 100% calc(100% - var(--cayu-hero-edge)), 0 100%);
 }
 
 @supports (clip-path: shape(from 0 0, line to 100% 0)) {
     /* deepest in the middle, the sides a step higher */
     .cayu-hero--edge-curve {
-        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge)),
+        clip-path: shape(from 0 calc(-1 * var(--cayu-hero-above, 0rem)), line to 100% calc(-1 * var(--cayu-hero-above, 0rem)),
+            line to 100% calc(100% - var(--cayu-hero-edge)),
             curve to 0 calc(100% - var(--cayu-hero-edge)) with 50% calc(100% + var(--cayu-hero-edge)), close);
     }
 
     /* one wave: down on the right, up on the left */
     .cayu-hero--edge-wave {
-        clip-path: shape(from 0 0, line to 100% 0, line to 100% calc(100% - var(--cayu-hero-edge) / 2),
+        clip-path: shape(from 0 calc(-1 * var(--cayu-hero-above, 0rem)), line to 100% calc(-1 * var(--cayu-hero-above, 0rem)),
+            line to 100% calc(100% - var(--cayu-hero-edge) / 2),
             curve to 50% calc(100% - var(--cayu-hero-edge) / 2) with 75% calc(100% + var(--cayu-hero-edge) / 2),
             curve to 0 calc(100% - var(--cayu-hero-edge) / 2) with 25% calc(100% - var(--cayu-hero-edge) * 1.5), close);
     }
@@ -3288,7 +3291,7 @@ img.cayu-text-image__image {
     --cayu-header-text: var(--md-sys-color-on-primary-container);
 }
 
-.cayu-header-tone-dark .cayu-header {
+:is(.cayu-header-tone-dark, .cayu-header-on-photo) .cayu-header {
     --cayu-header-surface: var(--md-sys-color-inverse-surface);
     --cayu-header-text: var(--md-sys-color-inverse-on-surface);
 }
@@ -3299,33 +3302,33 @@ img.cayu-text-image__image {
     --pf-focus-ring: var(--pf-focus-ring-on-light);
 }
 
-:is(.cayu-header-tone-primary, .cayu-header-tone-dark) .cayu-header {
+:is(.cayu-header-tone-primary, .cayu-header-tone-dark, .cayu-header-on-photo) .cayu-header {
     --cayu-header-line: var(--cayu-header-text);
     --pf-focus-ring: 3px solid var(--cayu-header-text);
 }
 
-[class*="cayu-header-tone-"] .cayu-header {
+:is([class*="cayu-header-tone-"], .cayu-header-on-photo) .cayu-header {
     background: var(--cayu-header-surface);
     color: var(--cayu-header-text);
 }
 
-[class*="cayu-header-tone-"] .cayu-header :is(.cayu-nav__mobile-list, .cayu-languages__list):not(.cayu-panel__list) {
+:is([class*="cayu-header-tone-"], .cayu-header-on-photo) .cayu-header :is(.cayu-nav__mobile-list, .cayu-languages__list):not(.cayu-panel__list) {
     --cayu-header-text: var(--md-sys-color-on-surface);
     --pf-focus-ring: var(--pf-focus-ring-on-light);
     background: var(--md-sys-color-surface-container);
 }
 
-[class*="cayu-header-tone-"] .cayu-header :is(.cayu-header__brand, .cayu-nav__link, .cayu-languages__link, .cayu-search-link, .cayu-easy-link,
+:is([class*="cayu-header-tone-"], .cayu-header-on-photo) .cayu-header :is(.cayu-header__brand, .cayu-nav__link, .cayu-languages__link, .cayu-search-link, .cayu-easy-link,
     .cayu-nav__toggle, .cayu-languages__toggle):not([aria-current], .cayu-nav__link--section) {
     color: var(--cayu-header-text);
 }
 
-[class*="cayu-header-tone-"] .cayu-header :is(.cayu-search-link:not([aria-current]), .cayu-easy-link, .cayu-nav__toggle, .cayu-languages__toggle) {
+:is([class*="cayu-header-tone-"], .cayu-header-on-photo) .cayu-header :is(.cayu-search-link:not([aria-current]), .cayu-easy-link, .cayu-nav__toggle, .cayu-languages__toggle) {
     border-color: var(--cayu-header-line);
 }
 
 /* where one is: the M3 active indicator (pill), also in the themes that only underline it — their line in the main colour would vanish here */
-:is(.cayu-header-tone-tinted, .cayu-header-tone-primary, .cayu-header-tone-dark) .cayu-header .cayu-nav__link:is([aria-current="page"], .cayu-nav__link--section) {
+:is(.cayu-header-tone-tinted, .cayu-header-tone-primary, .cayu-header-tone-dark, .cayu-header-on-photo) .cayu-header .cayu-nav__link:is([aria-current="page"], .cayu-nav__link--section) {
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
 }
@@ -3346,6 +3349,70 @@ img.cayu-text-image__image {
     .cayu-header-tone-tinted .cayu-header {
         --cayu-header-surface: var(--md-sys-color-surface-container);
     }
+}
+
+/*
+ * headerOnPhoto: the header lies on the photo the page starts with (core sets the class only on such pages). It keeps its place and its dark surface; the
+ * photo with its veil reaches up over that surface, only logo and menu stand above it. So the text never covers the hero's, however high the header
+ * gets, and it is always on dark — also while the photo loads or where it does not reach.
+ */
+.cayu-header-on-photo .cayu-header {
+    /* no layer of its own (some styles lift it, with glass or a shadow): its surface would lie on the photo */
+    position: static;
+    z-index: auto;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.cayu-header-on-photo :is(.cayu-header__inner, .cayu-contact-bar) {
+    position: relative;
+    z-index: 1;
+}
+
+/* CSS cannot ask how high the header is: room for the usual ones, by the arrangement of the menu. What is too much is cut off at the top of the
+   page, what is missing shows the dark surface */
+.cayu-header-on-photo {
+    --cayu-header-photo-room: 14rem;
+}
+
+@media (width > 48rem) {
+    .cayu-header-on-photo {
+        --cayu-header-photo-room: 11rem;
+    }
+
+    .cayu-header-on-photo.cayu-nav-centered {
+        --cayu-header-photo-room: 16rem;
+    }
+
+    .cayu-header-on-photo:is(.cayu-nav-hamburger, .cayu-nav-panel) {
+        --cayu-header-photo-room: 8rem;
+    }
+}
+
+/* the first block — in the editor inside its frame */
+.cayu-header-on-photo .cayu-main > :is(.cayu-hero--cover, .cayu-edit-block):first-child {
+    --cayu-hero-above: var(--cayu-header-photo-room);
+}
+
+.cayu-header-on-photo .cayu-main > .cayu-hero--cover:first-child,
+.cayu-header-on-photo .cayu-main > .cayu-edit-block:first-child > .cayu-hero--cover {
+    /* open to the top only: what the slow zoom moves out at the sides must not widen the page, at the bottom clip-path cuts it */
+    overflow: clip visible;
+}
+
+.cayu-header-on-photo .cayu-hero--edge-straight {
+    clip-path: inset(calc(-1 * var(--cayu-hero-above, 0rem)) 0 0);
+}
+
+.cayu-header-on-photo .cayu-hero--cover::before {
+    top: calc(-1 * var(--cayu-hero-above, 0rem));
+}
+
+.cayu-header-on-photo .cayu-hero__backdrop {
+    top: calc(-1 * var(--cayu-hero-above, 0rem));
+    height: calc(100% + var(--cayu-hero-above, 0rem));
 }
 
 /* ── Footer with columns (design: footer = columns) ────────────────────────── */

@@ -10,6 +10,8 @@ final class CoreClasses {
     static final String BODY = "cayu-body";
     /** On {@code <body>} when the header stays at the top while scrolling (basis/theme.css, the others build on it). */
     static final String STICKY_HEADER = "cayu-header-sticky";
+    /** On {@code <body>} of a page whose header lies see-through on the photo it starts with — then without a colour of its own. */
+    static final String HEADER_ON_PHOTO = "cayu-header-on-photo";
     /**
      * On {@code <body>} beside the header in the main colour when the design shows the chosen colour itself (scheme "brand"): the header then has it
      * too, like the tiles — the palette's own main colour is a darker one there (a yellow's is brown).

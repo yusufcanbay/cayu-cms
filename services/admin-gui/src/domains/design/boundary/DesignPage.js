@@ -190,6 +190,13 @@ class DesignPage extends BaseElement {
                                 <span class="cayu-choice__label">${get(`design.headerTones.${tone}.name`)}</span>
                                 <span class="pf-hint pf-hint--small">${get(`design.headerTones.${tone}.description`)}</span>`)}
                         </div>
+                        <label class="pf-checkbox">
+                            <input class="pf-checkbox__input" type="checkbox" .checked="${design.headerOnPhoto}"
+                                aria-describedby="cayu-design-header-photo-hint" @change="${(event) => this._change('headerOnPhoto', event.target.checked)}">
+                            <span class="pf-checkbox__box" aria-hidden="true"></span>
+                            <span class="pf-checkbox__label">${get('design.headerOnPhoto')}</span>
+                        </label>
+                        <span class="pf-hint" id="cayu-design-header-photo-hint">${get('design.headerOnPhotoHint')}</span>
                     </fieldset>
 
                     <fieldset class="cayu-design__group">

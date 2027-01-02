@@ -16,6 +16,8 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Design, „Farbe des Menüs“: Der Kopf mit Logo und Menü hat auf Wunsch seine eigene Farbe, unabhängig vom Hintergrund der Seite: weiß,
   hell getönt, in Ihrer Hauptfarbe oder dunkel. Ohne Auswahl bleibt er, wie der Stil ihn zeigt. Ihre Website sieht nach dem Update also
   gleich aus.
+- Design, „Über dem Startbild durchsichtig“: Beginnt eine Seite mit einem großen Hintergrundbild, liegen Logo und Menü durchsichtig
+  darauf. Dafür braucht es ein helles Logo. Auf allen anderen Seiten zeigt der Kopf die „Farbe des Menüs“.
 - Baustein „Hero“ mit Hintergrundbild: Der Text kann auf der halben Breite bleiben. So verdeckt er am großen Bildschirm nicht, was das Foto
   auf der anderen Seite zeigt.
 - Karten: Hohe und breite Fotos nebeneinander lassen sich auf dieselbe Form zuschneiden („Form der Bilder“). Dann stehen die Titel

@@ -22,6 +22,7 @@ import jakarta.inject.Inject;
 import io.quarkus.logging.Log;
 import io.quarkus.qute.RawString;
 import io.quarkus.qute.Template;
+import io.quarkus.qute.TemplateInstance;
 
 import de.cayu.cms.core.common.Languages;
 import de.cayu.cms.core.component.control.ComponentRegistry;
@@ -37,6 +38,8 @@ import de.cayu.cms.core.form.control.FormJson;
 import de.cayu.cms.core.media.control.ImageCrops.Crop;
 import de.cayu.cms.core.publish.control.SiteModel.MediaFile;
 import de.cayu.cms.core.publish.control.SiteModel.PageView;
+import de.cayu.cms.core.setting.boundary.DesignDto;
+import de.cayu.cms.core.setting.boundary.Nav;
 
 /**
  * Renders a {@link SiteModel} with the selected theme into the files of the public website (relative path →
@@ -84,6 +87,12 @@ public class SiteRenderer {
     private static final Pattern BLOCK_TYPE = Pattern.compile("^[a-z0-9-]{1,50}$");
     /** Length of a UUID — what comes after it in the used media is a section ({@code -crop-…}). */
     private static final int MEDIA_ID_LENGTH = 36;
+    /** What the hero (components/hero.json) is asked for the header on its photo: its photo, as background of the text, and not as a tile. */
+    private static final String HERO_IMAGE = "image";
+    private static final String HERO_IMAGE_STYLE = "imageStyle";
+    private static final String HERO_COVER = "cover";
+    private static final String HERO_COVER_SIZE = "coverSize";
+    private static final String HERO_TILE = "tile";
 
     @Inject
     SiteThemes themes;
@@ -227,7 +236,11 @@ public class SiteRenderer {
         if (page.type() == PageType.POST && page.postDate() != null) {
             postDate = this.blockTemplates.dateData(page.postDate(), model.country().locale(page.htmlLang()));
         }
-        return this.layout.layoutInstance(layout, model, page.view(), page.path(), mode)
+        final TemplateInstance instance = this.layout.layoutInstance(layout, model, page.view(), page.path(), mode);
+        if (this.headerLiesOnPhoto(model, page)) {
+            instance.data(TemplateData.BODY_CLASSES, SiteLayout.bodyClassesOnPhoto(model.design()));
+        }
+        return instance
                 .data(TemplateData.POST_DATE, postDate)
                 .data(TemplateData.HERO_FIRST, this.startsWithHero(page))
                 .data(TemplateData.TITLE, page.title())
@@ -292,6 +305,27 @@ public class SiteRenderer {
     /** A hero at the top carries the page's h1 — the layout then leaves out its own title (only one h1). */
     private boolean startsWithHero(final PageView page) {
         return !page.blocks().isEmpty() && Components.HERO.equals(page.blocks().get(0).path(BlockJson.TYPE).asString());
+    }
+
+    /**
+     * The design puts the header on the photo (headerOnPhoto) and this page has one right below it, over the whole width: not with the menu at the
+     * side (no header above the page) and not where the tabs of a section stand between the two.
+     */
+    private boolean headerLiesOnPhoto(final SiteModel model, final PageView page) {
+        final DesignDto design = model.design();
+        if (!design.headerOnPhoto() || design.nav() == Nav.SIDE || !this.startsWithHero(page)) {
+            return false;
+        }
+        if (MenuWay.section(model.mainMenus().getOrDefault(page.view(), List.of()), page.path()) != null) {
+            return false;
+        }
+        final JsonNode hero = page.blocks().get(0);
+        final JsonNode options = hero.path(BlockJson.OPTIONS);
+        final boolean photoBehindText = HERO_COVER.equals(options.path(HERO_IMAGE_STYLE).asString(""));
+        final boolean wholeWidth = !HERO_TILE.equals(options.path(HERO_COVER_SIZE).asString(""));
+        // a photo that is gone leaves a hero without one
+        final String photo = hero.path(BlockJson.DATA).path(HERO_IMAGE).asString("");
+        return photoBehindText && wholeWidth && model.media().containsKey(photo);
     }
 
     /**

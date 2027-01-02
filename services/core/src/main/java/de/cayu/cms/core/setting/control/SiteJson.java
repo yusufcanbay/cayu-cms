@@ -38,6 +38,8 @@ public final class SiteJson {
     /** Setting "design": the style (theme) and whether the header stays on top when scrolling. */
     public static final String THEME = "theme";
     public static final String STICKY_HEADER = "stickyHeader";
+    /** Setting "design": the header lies see-through on the photo a page starts with (missing: off). */
+    public static final String HEADER_ON_PHOTO = "headerOnPhoto";
     /** Setting "design": the bar with phone, mail and opening hours above the header (missing: off — as every website was before). */
     public static final String CONTACT_BAR = "contactBar";
 

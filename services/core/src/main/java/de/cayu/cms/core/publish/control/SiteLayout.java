@@ -432,16 +432,7 @@ public class SiteLayout {
      * the themes and palettes style them (design-choices.json).
      */
     private static String bodyClasses(final DesignDto design) {
-        final List<String> classes = new ArrayList<>(List.of(CoreClasses.BODY, design.nav().bodyClass(),
-                Objects.requireNonNullElse(design.background(), Background.TINTED).bodyClass()));
-        final Portraits portraits = Objects.requireNonNullElse(design.portraits(), Portraits.THEME);
-        if (portraits != Portraits.THEME) {
-            classes.add(portraits.bodyClass());
-        }
-        final Width width = Objects.requireNonNullElse(design.width(), Width.NORMAL);
-        if (width != Width.NORMAL) {
-            classes.add(width.bodyClass());
-        }
+        final List<String> classes = classesOfEveryPage(design);
         final HeaderTone headerTone = Objects.requireNonNullElse(design.headerTone(), HeaderTone.THEME);
         if (headerTone != HeaderTone.THEME) {
             classes.add(headerTone.bodyClass());
@@ -453,6 +444,30 @@ public class SiteLayout {
             classes.add(CoreClasses.STICKY_HEADER);
         }
         return String.join(" ", classes);
+    }
+
+    /**
+     * The same for a page whose header lies on its first photo: no colour of its own there, and it scrolls away with the photo — its light text would
+     * end up on the light page.
+     */
+    static String bodyClassesOnPhoto(final DesignDto design) {
+        final List<String> classes = classesOfEveryPage(design);
+        classes.add(CoreClasses.HEADER_ON_PHOTO);
+        return String.join(" ", classes);
+    }
+
+    private static List<String> classesOfEveryPage(final DesignDto design) {
+        final List<String> classes = new ArrayList<>(List.of(CoreClasses.BODY, design.nav().bodyClass(),
+                Objects.requireNonNullElse(design.background(), Background.TINTED).bodyClass()));
+        final Portraits portraits = Objects.requireNonNullElse(design.portraits(), Portraits.THEME);
+        if (portraits != Portraits.THEME) {
+            classes.add(portraits.bodyClass());
+        }
+        final Width width = Objects.requireNonNullElse(design.width(), Width.NORMAL);
+        if (width != Width.NORMAL) {
+            classes.add(width.bodyClass());
+        }
+        return classes;
     }
     /**
      * Short hash of the stylesheets, appended as {@code ?v=} — browsers keep /assets/ for a week (Caddy), so a new

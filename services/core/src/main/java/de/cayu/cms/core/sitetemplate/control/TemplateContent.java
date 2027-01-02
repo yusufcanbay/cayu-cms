@@ -296,7 +296,8 @@ public class TemplateContent {
                 given.path(SiteJson.ACCENT_COLOR).asString(null), DesignChoice.read(given, SiteJson.PORTRAITS, base.portraits()),
                 given.path(SiteJson.STICKY_HEADER).asBoolean(base.stickyHeader()),
                 given.path(SiteJson.CONTACT_BAR).asBoolean(base.contactBar()), DesignChoice.read(given, SiteJson.FOOTER, base.footer()),
-                DesignChoice.read(given, SiteJson.WIDTH, base.width()), DesignChoice.read(given, SiteJson.HEADER_TONE, base.headerTone()));
+                DesignChoice.read(given, SiteJson.WIDTH, base.width()), DesignChoice.read(given, SiteJson.HEADER_TONE, base.headerTone()),
+                given.path(SiteJson.HEADER_ON_PHOTO).asBoolean(base.headerOnPhoto()));
     }
 
     /** The basics a template is shown with before it is applied ({@code "example"}), as placeholder name → value. */

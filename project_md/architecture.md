@@ -473,6 +473,11 @@ anzusehen. Verwaltung unter `/admin/site-templates` (nur Admins), Auswahl auch �
   gleich aus). `basis/theme.css` setzt daraus Fläche, Schrift, Linien und Fokusring für alle Stile; geöffnete Menüs bleiben hell. Bei
   Farbwirkung `brand` + `primary` kommt `cayu-header-tone-brand` dazu: der Kopf in der gewählten Farbe selbst statt in der dunkleren
   Hauptfarbe der Palette. Kontrast jeder Farbe in jedem Stil: `e2e/tests/theme-contrast.spec.js`.
+  **Über dem Startbild durchsichtig** (`design.headerOnPhoto`, Klasse `cayu-header-on-photo`): durchsichtig auf dem Foto, mit dem die Seite beginnt. Die Klasse setzt `SiteRenderer.headerLiesOnPhoto`
+  je Seite: erster Baustein ist ein Hero mit Hintergrundbild über die ganze Breite (nicht `tile`), Menü nicht seitlich, keine Reiter eines
+  Bereichs dazwischen — alle anderen Seiten in der gewählten Farbe. Der Kopf behält seinen Platz und seine dunkle Fläche, Foto und Schleier reichen per CSS
+  nach oben darüber (`--cayu-hero-above`): so verdeckt er nie den Text des Heros, und die helle Schrift steht auch ohne geladenes Foto auf
+  Dunkel. Er läuft nicht mit (`cayu-header-sticky` fehlt dort). Ein zweites, helles Logo gibt es mit Absicht nicht, der Hinweis steht im Design.
 - **Knopf im Menü** (`menu_item.button`, im Menü „Als Knopf zeigen“): ein Hauptpunkt des Hauptmenüs als gefüllter
   M3-Knopf in der Hauptfarbe (`cayu-nav__link--button`), in jedem Stil und im Handy-Menü; auf seiner eigenen
   Seite ein Menüpunkt wie die anderen, markiert wie im Stil üblich. Fußzeile und Unterpunkte: `menu.buttonOnlyMain`. Kommt mit in Website-Vorlagen.

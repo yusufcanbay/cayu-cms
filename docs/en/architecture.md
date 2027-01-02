@@ -473,6 +473,11 @@ website. Managed under `/admin/site-templates` (admins only), also selectable ab
   an update). `basis/theme.css` turns it into surface, text, lines and focus ring for all styles; opened menus stay light. With the colour
   mood `brand` + `primary`, `cayu-header-tone-brand` is added: the header in the chosen colour itself instead of the darker main colour of
   the palette. Contrast of every colour in every style: `e2e/tests/theme-contrast.spec.js`.
+  **See-through over the start image** (`design.headerOnPhoto`, class `cayu-header-on-photo`): see-through on the photo the page starts with. `SiteRenderer.headerLiesOnPhoto` sets the class per
+  page: the first block is a hero with a background image over the whole width (not `tile`), the menu is not at the side, no tabs of a
+  section in between — all other pages in the chosen colour. The header keeps its place and its dark surface, photo and veil reach up over it by
+  CSS (`--cayu-hero-above`): so it never covers the text of the hero, and the light text is on dark even before the photo has loaded. It does
+  not stay at the top (no `cayu-header-sticky` there). There is no second, light logo on purpose; the design page says so.
 - **Button in the menu** (`menu_item.button`, in the menu "Show as button" („Als Knopf zeigen“)): a main item of the main menu as a filled
   M3 button in the main color (`cayu-nav__link--button`), in every style and in the mobile menu; on its own
   page a menu item like the others, marked as usual in the style. Footer and sub-items: `menu.buttonOnlyMain`. Included in website templates.

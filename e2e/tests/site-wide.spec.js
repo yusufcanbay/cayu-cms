@@ -1364,6 +1364,71 @@ test('everyColourOfTheHeaderIsAccessibleInEveryMenu', async ({ page }) => {
     expect(Object.entries(found).filter(([, problems]) => problems.length > 0)).toEqual([]);
 });
 
+test('headerLiesSeeThroughOnThePhotoAPageStartsWith', async ({ page }) => {
+    test.setTimeout(300_000);
+    const before = await loadDesign();
+    // white: the worst photo for light text
+    const photo = await uploadMedia('e2e-startbild.png', png(1600, 900, [255, 255, 255]), { de: 'Startbild' });
+    const start = await createPageWith(uniqueSlug('e2e-startbild'), { de: { title: 'Startbild' } }, [{
+        type: 'hero', id: 'h1', data: { heading: { de: 'Willkommen bei uns' }, text: { de: '<p>Schön, dass Sie da sind.</p>' }, image: photo.id },
+        options: { imageStyle: 'cover', edge: 'wave' } }]);
+    await publishPage(start.id);
+    const path = `/${start.translations.de.slug}/`;
+    const headerLook = () => page.locator('.cayu-header').evaluate((header) => {
+        const { position, backgroundColor, color } = getComputedStyle(header);
+        return { position, backgroundColor, color };
+    });
+    const measure = () => page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        // the topmost layer in the middle of the header that is not its text: the hero with its photo
+        const brand = box('.cayu-header__brand');
+        const behind = document.elementsFromPoint(brand.left + brand.width / 2, brand.top + brand.height / 2);
+        const hero = document.querySelector('.cayu-hero');
+        return {
+            photoReachesTheTop: box('.cayu-hero__backdrop').top <= 0,
+            photoLiesOnTheHeader: behind.findIndex(element => hero.contains(element)) < behind.findIndex(element => element.matches('.cayu-header'))
+                && behind.some(element => hero.contains(element)),
+            menuCanBeClicked: behind[0].closest('.cayu-header__brand') !== null,
+            textIsBelowTheHeader: box('.cayu-hero__heading').top >= box('.cayu-header').bottom,
+            noSidewaysScrolling: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        };
+    });
+    const found = {};
+    try {
+        await saveDesign({ ...before, theme: 'klar', nav: 'top', headerTone: 'primary', headerOnPhoto: false, stickyHeader: true });
+        await page.goto(SITE.contact);
+        const inTheChosenColour = await headerLook();
+        await page.goto('/admin/design');
+        await page.getByText('Über dem Startbild durchsichtig', { exact: true }).click();
+        await page.getByRole('button', { name: 'Übernehmen' }).click();
+        await expect(page.getByText('Das Design ist übernommen — auch auf der Website.')).toBeVisible();
+        expect(await loadDesign()).toMatchObject({ headerOnPhoto: true, headerTone: 'primary' });
+        // a page without such a photo keeps the chosen colour
+        await page.goto(SITE.contact);
+        expect(await headerLook()).toEqual(inTheChosenColour);
+
+        const navs = ['top', 'centered', 'hamburger', 'panel'];
+        for (const [index, { nav, theme }] of THEMES.flatMap(theme => navs.map(nav => ({ nav, theme }))).entries()) {
+            // the contact bar and the colours taking turns
+            await saveDesign({ ...before, nav, theme, headerTone: 'white', headerOnPhoto: true, stickyHeader: true, contactBar: index % 2 === 0, scheme: SCHEMES[index % SCHEMES.length] });
+            for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+                await page.setViewportSize(viewport);
+                await page.goto(path);
+                const look = `${theme} ${nav} ${viewport.width}`;
+                expect(await measure(), look).toEqual({
+                    photoReachesTheTop: true, photoLiesOnTheHeader: true, menuCanBeClicked: true, textIsBelowTheHeader: true, noSidewaysScrolling: true });
+                await expect(page.locator('.cayu-header'), look).toHaveCSS('position', 'static');
+                found[look] = await violations(page);
+            }
+        }
+    } finally {
+        await saveDesign(before);
+        await deletePage(start.id);
+        await deleteMedia(photo.id);
+    }
+    expect(Object.entries(found).filter(([, problems]) => problems.length > 0)).toEqual([]);
+});
+
 test('shapeOfPhotosOfPeopleIsChosenInTheDesignAndWinsOverTheTheme', async ({ page }) => {
     const before = await loadDesign();
     // a team of its own: one person with a photo, one without — whatever the website has

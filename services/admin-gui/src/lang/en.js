@@ -1426,6 +1426,8 @@ export default {
             primary: { name: 'Main colour', description: 'Strong, in your colour.' },
             dark:    { name: 'Dark', description: 'Dark area with light text, matching the dark footer.' },
         },
+        headerOnPhoto: 'See-through over the start image',
+        headerOnPhotoHint: 'When a page starts with a background image across the full width (block “Hero”), logo and menu lie on it and do not stay in view while scrolling. This needs a light logo. All other pages show the colour from above. No effect with the menu at the side.',
         navigation:  'Navigation',
         nav:         { top: 'Top', centered: 'Top centred', side: 'Side, left', hamburger: 'Always menu button', panel: 'Panel, right' },
         navHint:     { top: 'Logo left, menu right', centered: 'Logo centred, menu below', side: 'Menu as a column (large screens)', hamburger: 'Menu behind a button, also on computers', panel: 'A button opens a panel on the right, sub pages to open' },

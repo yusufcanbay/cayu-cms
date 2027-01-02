@@ -19,7 +19,9 @@ const VARIANT_SUFFIXES = ['', '-vivid', '-brand'];
 const BACKGROUNDS = ['', 'cayu-surface-white', 'cayu-surface-colored'];
 // the colours of the header, each once per palette: none of them follows the background. The scheme "brand" has a main colour of its own there
 const HEADER = json('design-system/design-choices.json').headerTone;
-const headerTones = palette => HEADER.values.slice(1).map(tone => HEADER.class + tone)
+// and the see-through one over a photo (headerOnPhoto), which has none of them
+const ON_PHOTO = 'cayu-header-on-photo';
+const headerTones = palette => [...HEADER.values.slice(1).map(tone => HEADER.class + tone), ON_PHOTO]
     .map(name => (name === `${HEADER.class}primary` && palette.endsWith('-brand') ? `${name} ${HEADER.class}brand` : name));
 // WCAG 2.2: 1.4.3 text (AA), 1.4.11 what is not text, so the focus ring
 const TEXT_MINIMUM = 4.5;
@@ -66,7 +68,7 @@ const SAMPLE = `
     ${['', 'cayu-footer--dark', 'cayu-footer--black'].map(footer).join('')}`;
 
 /** Runs in the page: what is too weak right now, as readable lines. */
-function tooWeak({ within, textMinimum, ringMinimum }) {
+function tooWeak({ onPhotoClass, within, textMinimum, ringMinimum }) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
     // painted over white: under the dark veil of a large hero a white photo is the worst case for light text
     const painted = (colors) => {
@@ -86,14 +88,20 @@ function tooWeak({ within, textMinimum, ringMinimum }) {
         const [light, dark] = [luminance(one), luminance(other)].sort((first, second) => second - first);
         return (light + 0.05) / (dark + 0.05);
     };
+    const veil = hero => getComputedStyle(hero, '::before').backgroundColor;
+    // design headerOnPhoto: the hero's photo and veil lie over the surface of the header — of its own only what stands above them has a background
+    const onPhoto = document.body.classList.contains(onPhotoClass);
     // every background from the page up to the element
     const layers = (element) => {
         const found = [];
         for (let at = element; at; at = at.parentElement) {
+            if (onPhoto && at.classList.contains('cayu-header')) {
+                return [veil(document.querySelector('.cayu-hero--cover')), ...found];
+            }
             found.unshift(getComputedStyle(at).backgroundColor);
             if (at.classList.contains('cayu-hero--cover')) {
                 // the veil over the photo, which itself is the white below
-                return [getComputedStyle(at, '::before').backgroundColor, ...found.slice(1)];
+                return [veil(at), ...found.slice(1)];
             }
         }
         return found;
@@ -140,7 +148,7 @@ for (const theme of THEMES) {
                 const looks = [...BACKGROUNDS.map(name => ({ name, within: 'body' })), ...headerTones(palette).map(name => ({ name, within: 'header' }))];
                 for (const { name: look, within } of looks) {
                     await page.evaluate(name => document.body.className = `cayu-body ${name}`, look);
-                    for (const { line, ratio } of await page.evaluate(tooWeak, { within, textMinimum: TEXT_MINIMUM, ringMinimum: RING_MINIMUM })) {
+                    for (const { line, ratio } of await page.evaluate(tooWeak, { onPhotoClass: ON_PHOTO, within, textMinimum: TEXT_MINIMUM, ringMinimum: RING_MINIMUM })) {
                         if (ratio < (worst.get(line)?.ratio ?? Infinity)) {
                             worst.set(line, { ratio, where: `${palette} ${look} ${contrast}` });
                         }
