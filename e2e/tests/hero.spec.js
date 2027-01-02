@@ -67,6 +67,38 @@ test('backgroundImageMovesOnceAndKeepsTheTextReadable', async ({ page: browser }
     expect(await violations(browser)).toEqual([]);
 });
 
+/** From this width on (64rem) the text may stay on half of it; one pixel less is too narrow. */
+const HALF_TEXT_FROM = 1024;
+const WINDOW_HEIGHT = 800;
+
+/** How much of the room inside the hero the text takes (1 = all of it). */
+async function textShare(browser) {
+    return browser.locator('.cayu-hero--cover .cayu-hero__text').evaluate(text => {
+        const inner = getComputedStyle(text.parentElement);
+        const room = text.parentElement.clientWidth - parseFloat(inner.paddingLeft) - parseFloat(inner.paddingRight);
+        return text.getBoundingClientRect().width / room;
+    });
+}
+
+test('textStaysOnHalfTheWidthOnlyOnLargeScreens', async ({ page: browser }) => {
+    await heroPage({ imageStyle: 'cover', textWidth: 'half' });
+    await publishPage(page.id);
+    await browser.setViewportSize({ width: HALF_TEXT_FROM, height: WINDOW_HEIGHT });
+    await browser.goto(`/${page.translations.de.slug}/`);
+    expect(await textShare(browser)).toBeCloseTo(0.5, 2);
+
+    await browser.setViewportSize({ width: HALF_TEXT_FROM - 1, height: WINDOW_HEIGHT });
+    expect(await textShare(browser)).toBeCloseTo(1, 2);
+});
+
+test('textUsesTheWholeWidthWithoutAChoice', async ({ page: browser }) => {
+    await heroPage({ imageStyle: 'cover' });
+    await publishPage(page.id);
+    await browser.setViewportSize({ width: HALF_TEXT_FROM, height: WINDOW_HEIGHT });
+    await browser.goto(`/${page.translations.de.slug}/`);
+    expect(await textShare(browser)).toBeCloseTo(1, 2);
+});
+
 test('moreImagesChangeAndCanBePaused', async ({ page: browser }) => {
     photo = await uploadMedia('e2e-bild1.png', png(1600, 900, [200, 60, 60]), { de: 'Empfang' });
     more = [];

@@ -16,6 +16,11 @@ Was in CaYu CMS neu ist, in Alltags-Sprache. Die Einzelheiten stehen in der Git-
 - Design, „Farbe des Menüs“: Der Kopf mit Logo und Menü hat auf Wunsch seine eigene Farbe, unabhängig vom Hintergrund der Seite: weiß,
   hell getönt, in Ihrer Hauptfarbe oder dunkel. Ohne Auswahl bleibt er, wie der Stil ihn zeigt. Ihre Website sieht nach dem Update also
   gleich aus.
+- Baustein „Hero“ mit Hintergrundbild: Der Text kann auf der halben Breite bleiben. So verdeckt er am großen Bildschirm nicht, was das Foto
+  auf der anderen Seite zeigt.
+- Karten: Hohe und breite Fotos nebeneinander lassen sich auf dieselbe Form zuschneiden („Form der Bilder“). Dann stehen die Titel
+  darunter auf einer Höhe.
+- Symbole: WhatsApp gibt es jetzt auch für Knöpfe, Karten und das Menü.
 - Kontaktleiste: Am Handy stehen Telefon, E-Mail und Öffnungszeiten etwas weiter auseinander und lassen sich sicherer antippen.
 
 ## 0.4.1 — 28.12.2026

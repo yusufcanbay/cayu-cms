@@ -89,6 +89,10 @@
       "options.columns" : {
         "kind" : "choice",
         "choices" : [ 2, 3, 4 ]
+      },
+      "options.imageShape" : {
+        "kind" : "choice",
+        "choices" : [ "original", "same" ]
       }
     },
     "contact-box" : {
@@ -379,6 +383,10 @@
       "options.motion" : {
         "kind" : "choice",
         "choices" : [ "zoom", "pan", "none" ]
+      },
+      "options.textWidth" : {
+        "kind" : "choice",
+        "choices" : [ "full", "half" ]
       }
     },
     "image" : {

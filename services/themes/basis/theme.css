@@ -1273,6 +1273,13 @@ img.cayu-text-image__image {
     border-radius: var(--md-sys-shape-corner-medium);
 }
 
+/* upright and wide photos side by side: all cut to the same shape, so the titles below stand in one line */
+.cayu-cards--same-images .cayu-card__image {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
 /* An icon in a round tonal container, like M3 — decoration, the title says what it is about */
 .cayu-card__icon {
     display: inline-flex;
@@ -1524,6 +1531,17 @@ img.cayu-text-image__image {
     width: 100%;
     /* a flex item never grows wider than the hero because of a long word */
     min-width: 0;
+}
+
+/* the text beside what the photo shows, not across it — on a phone there is no room beside it */
+@media (min-width: 64rem) {
+    .cayu-hero--text-half .cayu-hero__text {
+        max-width: 50%;
+    }
+
+    .cayu-hero--text-half.cayu-align-center .cayu-hero__text {
+        margin-inline: auto;
+    }
 }
 
 .cayu-hero--cover a:not(.cayu-button) {

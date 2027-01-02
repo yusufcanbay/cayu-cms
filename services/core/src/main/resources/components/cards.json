@@ -19,6 +19,7 @@
   },
   "options": {
     "columns": { "kind": "choice", "choices": [2, 3, 4], "default": 3 },
+    "imageShape": { "kind": "choice", "choices": ["original", "same"], "default": "original" },
     "background": { "kind": "choice", "choices": ["surface", "accent"], "default": "surface" }
   }
 }

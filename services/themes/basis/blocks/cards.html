@@ -4,7 +4,7 @@
 {#if heading || edit.active}
     <h2 class="cayu-heading"{edit.field('heading')}>{heading}</h2>
 {/if}
-    <ul class="cayu-cards cayu-cards--{options.columns}" role="list">
+    <ul class="cayu-cards cayu-cards--{options.columns}{#if options.imageShape == 'same'} cayu-cards--same-images{/if}" role="list">
 {#for item in data.items.orEmpty}
       <li class="cayu-card"{edit.entry('items', item_index)}>
 {#if item.image}

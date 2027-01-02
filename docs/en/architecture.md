@@ -136,11 +136,12 @@ Technology as in Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__
   name is stored (checked against the list), the website gets the SVG inline (`aria-hidden`, decoration — the title
   says what it is about) in the round secondary container as in M3. Admin: selection dialog with search (name and search terms such as "Kontakt" in the
   admin language and the English name), group headings and a grid of named buttons (arrow keys); list via
-  `GET /api/admin/components/icons`. New icons: add names in the script and in `lang/*.js`, never remove
+  `GET /api/admin/components/icons`. Brands are only included where buttons need them (`whatsapp`). New icons: add names in the script and in `lang/*.js`, never remove
   existing ones (stored names).
 - **Hero with background image** (option `imageStyle: cover`): the image fills the hero, overlaid with a darkening of 62 % of the
   scrim color (black) — so light text is WCAG AA even on a white photo. Size `coverSize`: `full` (full
-  width, ~85 % of the window height, large heading; default) or `tile` (card). Motion `motion`: `zoom`, `pan`,
+  width, ~85 % of the window height, large heading; default) or `tile` (card). `textWidth: half` keeps the text on half the width
+  from 64rem on (default `full`), so the other half of the photo stays free. Motion `motion`: `zoom`, `pan`,
   `none` — pure CSS, once for 5 seconds (WCAG 2.2.2, no pause button needed), none with "reduce motion".
   With the list `slides` (up to 7 more, i.e. 8 images — each one is loaded) the images alternate: ~6 s each, 1 s
   cross-fade, gentle zoom (with `none` only cross-fade), endless — hence a "Pause slideshow" („Bildwechsel anhalten“) button (checkbox,

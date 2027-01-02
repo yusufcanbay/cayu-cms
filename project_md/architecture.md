@@ -134,11 +134,12 @@ Technik wie Praxisflow: Hibernate Reactive + Panache, Mutiny, Flyway (`V1__init.
   wird nur der Name (geprüft gegen die Liste), die Website bekommt das SVG inline (`aria-hidden`, Schmuck — der Titel
   sagt, worum es geht) im runden Sekundär-Container wie bei M3. Admin: Auswahl-Dialog mit Suche (Name und Suchbegriffe wie „Kontakt“ in der
   Admin-Sprache und englischer Name), Gruppen-Überschriften und Raster benannter Knöpfe (Pfeiltasten); Liste über
-  `GET /api/admin/components/icons`. Neue Symbole: Namen im Skript und in `lang/*.js` ergänzen, bestehende nie
+  `GET /api/admin/components/icons`. Marken sind nur dabei, wo sie auf Knöpfen gebraucht werden (`whatsapp`). Neue Symbole: Namen im Skript und in `lang/*.js` ergänzen, bestehende nie
   entfernen (gespeicherte Namen).
 - **Hero mit Hintergrundbild** (Option `imageStyle: cover`): Bild füllt den Hero, darüber eine Abdunklung aus 62 % der
   Scrim-Farbe (schwarz) — so ist helle Schrift auch auf einem weißen Foto WCAG AA. Größe `coverSize`: `full` (ganze
-  Breite, ~85 % der Fensterhöhe, große Überschrift; Standard) oder `tile` (Kachel). Bewegung `motion`: `zoom`, `pan`,
+  Breite, ~85 % der Fensterhöhe, große Überschrift; Standard) oder `tile` (Kachel). `textWidth: half` hält den Text ab 64rem auf der halben
+  Breite (Standard `full`), die andere Hälfte des Fotos bleibt frei. Bewegung `motion`: `zoom`, `pan`,
   `none` — reines CSS, einmal 5 Sekunden (WCAG 2.2.2, kein Pause-Knopf nötig), bei „Bewegung reduzieren“ keine.
   Mit der Liste `slides` (bis 7 weitere, also 8 Bilder — jedes wird geladen) wechseln die Bilder: je ~6 s, 1 s
   Überblendung, sanfter Zoom (bei `none` nur Überblendung), endlos — daher ein Knopf „Bildwechsel anhalten“ (Checkbox,

@@ -17,6 +17,11 @@ What is new in CaYu CMS, in everyday language. The details are in the Git histor
 - Design, "Colour of the menu": the header with logo and menu can have a colour of its own, whatever the background of the page: white,
   lightly tinted, in your main colour or dark. Without a choice it stays the way the style shows it, so your website looks the same after
   the update.
+- Block "Hero" with a background image: the text can stay on half the width. On a large screen it then no longer covers what the photo
+  shows on the other side.
+- Cards: upright and wide photos side by side can be cropped to the same shape ("Shape of the images"). The titles below then stand
+  in one line.
+- Icons: WhatsApp is now available for buttons, cards and the menu too.
 - Contact bar: on a phone, telephone, email and opening hours are a little further apart and easier to tap.
 
 ## 0.4.1 — 2026-12-28

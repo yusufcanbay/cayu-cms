@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
  * Grouped for the admin's icon choice; general and health first (most websites are practices and small businesses).
  */
 export const SITE_ICON_GROUPS = {
-    general: ['phone', 'phone-call', 'device-mobile', 'mail', 'mail-opened', 'address-book', 'message', 'messages', 'map-pin', 'map', 'route',
+    general: ['phone', 'phone-call', 'device-mobile', 'mail', 'mail-opened', 'address-book', 'message', 'messages', 'whatsapp', 'map-pin', 'map', 'route',
         'clock', 'calendar', 'calendar-event', 'calendar-time', 'alarm', 'hourglass', 'info-circle', 'help-circle',
         'at', 'world', 'language', 'link', 'circle-check', 'check', 'star', 'heart', 'thumb-up', 'plus',
         'arrow-right', 'search', 'settings', 'bell', 'flag', 'bookmark', 'wifi', 'shield', 'rocket', 'target',
@@ -49,6 +49,9 @@ export const SITE_ICON_GROUPS = {
         'diamond', 'crown'],
 };
 
+/** Icons of the choice that are a brand: Tabler names them brand-<key>. WhatsApp: many small businesses take enquiries there, on a button or card. */
+const BRANDS = new Set(['whatsapp']);
+
 /**
  * The attributes of the <svg> around each icon — the drawing style of Tabler's outline icons (24×24, lines 2 wide, round ends) in the text colour.
  * Written beside the icons, so core and the admin wrap them the same way; whether an icon is decoration (aria-hidden) each decides itself.
@@ -79,7 +82,7 @@ function inner(name) {
 
 const icons = {};
 for (const name of Object.values(SITE_ICON_GROUPS).flat()) {
-    icons[name] = inner(name);
+    icons[name] = inner(BRANDS.has(name) ? `brand-${name}` : name);
 }
 const platforms = JSON.parse(readFileSync(join(here, '..', '..', 'contracts', 'social.json'), 'utf8')).platforms;
 const social = {};
